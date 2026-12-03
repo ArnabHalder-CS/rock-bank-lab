@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+bank.db
+statements/
+secrets/
+internal/
+uploads/
+.env

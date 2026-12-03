@@ -1,0 +1,43 @@
+MIT License
+
+Copyright (c) 2026 Ledgerline Bank (training lab project)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+---
+
+ADDITIONAL RESPONSIBLE-USE CLAUSE (applies on top of the MIT terms above):
+
+This software is an intentionally vulnerable application built for security
+education (classroom labs, CTF-style practice, pentesting coursework). By
+using, copying, or deploying it, you agree that:
+
+1. You will run it only on systems you own or are explicitly authorized to
+   test (your own machine, an isolated VM/container, or a lab network you
+   control). You will not deploy it on a public-facing server without an
+   access-control layer limiting who can reach it.
+2. You will not use any technique, payload, or flag from this project
+   against any system, account, or network you do not own or do not have
+   explicit written permission to test.
+3. You understand this software contains working examples of SQL injection,
+   remote-code-execution-capable deserialization, SSRF, XXE, and other
+   vulnerability classes, and that running it exposes whatever host it's on
+   to those risks for as long as it's reachable.
+4. The authors provide this for educational purposes only and accept no
+   responsibility for misuse.

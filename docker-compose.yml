@@ -1,0 +1,8 @@
+# Run with: docker compose up
+# Visit http://127.0.0.1:5000 -- keep this on an isolated/host-only network.
+version: "3.8"
+services:
+  ledgerline:
+    build: .
+    ports:
+      - "127.0.0.1:5000:5000"
