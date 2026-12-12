@@ -607,8 +607,8 @@
         name: "Docker / Docker Compose",
         asset_name: "ROCK-BANK-LAB-v2.0.0-docker.zip",
         download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-docker.zip",
-        size_human: "130.9 KB",
-        sha256: "fa8ae0bcdaf85d573b2aa1d7b038814f35d265c932fa60763c8f462d1752d97b",
+        size_human: "126.8 KB",
+        sha256: "31ee2241bba9fb553a0560219159957a89e3928f80cc09243d6b323dcb0db404",
         available: true,
         verified: false,
         status: "packaged",
@@ -619,13 +619,13 @@
         name: "macOS Package",
         asset_name: "ROCK-BANK-LAB-v2.0.0-macos.zip",
         download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-macos.zip",
-        size_human: "130.9 KB",
-        sha256: "fa8ae0bcdaf85d573b2aa1d7b038814f35d265c932fa60763c8f462d1752d97b",
+        size_human: "125.8 KB",
+        sha256: "3b442e14b06b21d41c5be3cee41d1f42dcf44fba909707cc0210478e10a9669f",
         available: true,
         verified: false,
         status: "packaged",
         status_label: "RELEASE ARCHIVE READY",
-        guide_url: null
+        guide_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf"
       }
     },
     documentation: {
@@ -633,9 +633,10 @@
       windows_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf", size_human: "66.3 KB", verified: true },
       linux_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf", size_human: "68.1 KB", verified: true },
       docker_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf", size_human: "67.0 KB", verified: true },
+      macos_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf", size_human: "78.5 KB", verified: true },
       commands_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Commands-Examples.pdf", size_human: "58.7 KB", verified: true },
       troubleshooting_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Troubleshooting-Guide.pdf", size_human: "62.8 KB", verified: true },
-      checksums: { download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt", size_human: "1.2 KB", verified: true }
+      checksums: { download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt", size_human: "1.3 KB", verified: true }
     }
   };
 

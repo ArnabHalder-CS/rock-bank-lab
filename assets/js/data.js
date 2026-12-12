@@ -187,7 +187,7 @@ window.ROCK_BANK_DATA = {
       platform: "Linux, Windows (Docker Desktop), macOS",
       requirements: "Docker Engine 24+, Compose v2, 2 GB RAM, localhost port binding",
       version: "v2.0.0",
-      size: "130.9 KB",
+      size: "126.8 KB",
       guideTitle: "Docker Compose Setup Overview",
       guideSummary: "Extract the ZIP, copy .env.example to .env, and run docker compose up -d --build.",
       status: "available"
@@ -203,7 +203,7 @@ window.ROCK_BANK_DATA = {
       platform: "macOS 13+ (Apple Silicon M-series & Intel x86_64)",
       requirements: "Python 3.10+, Xcode Command Line Tools (if compiling native wheels)",
       version: "v2.0.0",
-      size: "130.9 KB",
+      size: "125.8 KB",
       guideTitle: "macOS Setup Guidance",
       guideSummary: "Extract the ZIP, run chmod +x install_macos.sh start_macos.sh stop_macos.sh reset_macos.sh && ./install_macos.sh.",
       status: "available"
@@ -218,7 +218,7 @@ window.ROCK_BANK_DATA = {
       platform: "All supported student platforms",
       requirements: "Modern web browser or PDF reader",
       version: "v2.0.0",
-      size: "6 PDFs + SHA256SUMS",
+      size: "7 PDFs + SHA256SUMS",
       guideTitle: "Documentation Centre",
       guideSummary: "Browse the Documentation Centre below to open or download verified PDF guides and SHA-256 checksums.",
       status: "scroll_docs"
@@ -252,6 +252,13 @@ window.ROCK_BANK_DATA = {
       type: "PDF GUIDE",
       title: "Docker Setup Guide PDF",
       desc: "Container orchestration guide, loopback port binding, persistent volumes, and reset commands.",
+      status: "available"
+    },
+    {
+      manifestKey: "macos_guide",
+      type: "PDF GUIDE",
+      title: "macOS Setup Guide PDF",
+      desc: "Native Apple Silicon and Intel macOS setup walkthrough, brew prerequisites, and stop/reset commands.",
       status: "available"
     },
     {

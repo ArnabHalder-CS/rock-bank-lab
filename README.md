@@ -41,7 +41,7 @@ Key capabilities included in the portal:
 | **Windows 10 / 11** | [`ROCK-BANK-LAB-v2.0.0-windows.zip`](https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-windows.zip) | [Windows Guide PDF](downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf) | Verified Release + SHA-256 Modal |
 | **Linux (Ubuntu / Kali)** | [`ROCK-BANK-LAB-v2.0.0-linux.tar.gz`](https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-linux.tar.gz) | [Linux Guide PDF](downloads/docs/ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf) | Archive Ready + SHA-256 Modal |
 | **Docker / Compose** | [`ROCK-BANK-LAB-v2.0.0-docker.zip`](https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-docker.zip) | [Docker Guide PDF](downloads/docs/ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf) | Archive Ready + SHA-256 Modal |
-| **macOS (Intel & Silicon)** | [`ROCK-BANK-LAB-v2.0.0-macos.zip`](https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-macos.zip) | [`release.json`](release.json) | Archive Ready + SHA-256 Modal |
+| **macOS (Intel & Silicon)** | [`ROCK-BANK-LAB-v2.0.0-macos.zip`](https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-macos.zip) | [macOS Guide PDF](downloads/docs/ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf) | Archive Ready + SHA-256 Modal |
 
 Full checksum manifest: [`SHA256SUMS.txt`](https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt).
 
@@ -55,7 +55,7 @@ Full checksum manifest: [`SHA256SUMS.txt`](https://github.com/ArnabHalder-CS/roc
 | `release.json` | Single source of truth connecting downloads, file sizes, SHA-256 checksums, and setup PDFs |
 | `assets/css/` | Black, Crimson & Steel design tokens (`tokens.css`), layout styles (`styles.css`), legal pages (`legal.css`) |
 | `assets/js/` | Objective curriculum catalog (`data.js`) and manifest hydration / SHA-256 modal logic (`main.js`) |
-| `downloads/docs/` | Six verified student PDF guides (`Installation`, `Windows`, `Linux`, `Docker`, `Commands`, `Troubleshooting`) |
+| `downloads/docs/` | Seven verified student PDF guides (`Installation`, `Windows`, `Linux`, `Docker`, `macOS`, `Commands`, `Troubleshooting`) |
 | `docs/release-notes.html` | Formatted v2.0.0 public release notes |
 | `legal/` | Standalone Terms, Privacy, Disclaimer, and Lab Safety Policy pages |
 | `serve_website.py` | Local static preview server bound cleanly to port `4173` |
