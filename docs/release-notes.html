@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Release Notes — Be a Mastermind (ROCK BANK LAB v2.0.0)</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="stylesheet" href="../assets/css/legal.css">
+</head>
+<body class="legal-shell">
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <img class="brand__mark" src="../assets/img/favicon.svg" alt="" width="38" height="38">
+        <span class="brand__text">
+          <span class="brand__name">BE A MASTERMIND</span>
+          <span class="brand__sub">ROCK BANK LAB · DOCS</span>
+        </span>
+      </a>
+      <a class="btn btn--outline-crimson btn--sm" href="../index.html">← Back to Website</a>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <div class="legal-container">
+      <a class="legal-back" href="../index.html#documentation">← Back to Documentation Centre</a>
+
+      <div class="legal-header">
+        <span class="section-kicker">DOCUMENTATION &amp; CHANGELOG</span>
+        <h1>Release Notes — v2.0.0</h1>
+        <p class="legal-meta">Release Date: 2026-12-11 · Verified Windows Distribution + Public Website Integration</p>
+      </div>
+
+      <div class="legal-notice">
+        <strong>Release Assets (v2.0.0):</strong> Downloadable packages are published for Windows (<code>ROCK-BANK-LAB-v2.0.0-windows.zip</code> — tested end-to-end on Windows), Linux (<code>ROCK-BANK-LAB-v2.0.0-linux.tar.gz</code>), Docker (<code>ROCK-BANK-LAB-v2.0.0-docker.zip</code>), and macOS (<code>ROCK-BANK-LAB-v2.0.0-macos.zip</code>), plus six setup PDFs and SHA-256 checksums.
+      </div>
+
+      <section class="legal-section">
+        <h2>ROCK BANK LAB v2.0.0 — Training Platform &amp; Windows Release</h2>
+        <ul>
+          <li>Unified local entry point at <code>http://127.0.0.1:8080</code> routing CyberLab Academy (<code>:5001</code>) and isolated <code>bank.*</code> target traffic (<code>:5000</code>) with <code>ProxyFix</code> support for Google OAuth callbacks.</li>
+          <li>One-step Windows automation: <code>install_windows.bat</code>, <code>start_lab.bat</code>, <code>stop_lab.bat</code>, <code>reset_lab.bat</code>, and <code>.env.example</code>.</li>
+          <li>Clean package staging excluding development SQLite databases, session secrets, OAuth credentials, Python caches, test files, and confidential instructor solutions.</li>
+          <li>Hardened Student Academy with <code>bcrypt</code> hashing, CSRF tokens, optional Google OAuth 2.0, Career Paths, Attack Box, achievements, leaderboard, and Instructor Administration Panel with CSV export.</li>
+          <li>All 20 intentional retail-banking security objectives preserved and verified inside <code>bank/</code>.</li>
+        </ul>
+      </section>
+
+      <section class="legal-section">
+        <h2>Public Website v2.0.0 — Release Integration</h2>
+        <ul>
+          <li>Connected Download Centre and Documentation Centre dynamically to <code>release.json</code> and <code>downloads/SHA256SUMS.txt</code>.</li>
+          <li>Published verified downloadable PDF guides (Installation, Windows Setup, Linux Setup, VirtualBox Provisioning, Commands &amp; Examples, Troubleshooting).</li>
+          <li>Added standalone website server (<code>serve_website.py</code> on port <code>4173</code>) isolated from the training platform ports (<code>8080</code> / <code>5000</code> / <code>5001</code>).</li>
+        </ul>
+      </section>
+
+      <section class="legal-section">
+        <h2>Pending Platform Milestones</h2>
+        <ul>
+          <li>Live execution testing of the non-root Linux scripts (<code>install_linux.sh</code>) on Ubuntu 24.04 LTS / Kali Linux.</li>
+          <li>Building and exporting a pre-tested VirtualBox <code>.ova</code> appliance from the included <code>vm/</code> provisioning suite.</li>
+          <li>Docker Compose packaging and macOS host validation.</li>
+        </ul>
+      </section>
+
+      <nav class="legal-footer-nav" aria-label="Legal and documentation links">
+        <a href="https://github.com/ArnabHalder-CS/rock-bank-lab/releases/tag/v2.0.0" target="_blank" rel="noopener">GitHub Release v2.0.0</a>
+        <a href="https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt" target="_blank" rel="noopener">SHA256SUMS.txt</a>
+        <a href="../legal/terms.html">Terms and Conditions</a>
+        <a href="../legal/privacy.html">Privacy Policy</a>
+        <a href="../legal/disclaimer.html">Disclaimer</a>
+        <a href="../legal/lab-safety.html">Lab Safety Policy</a>
+      </nav>
+    </div>
+  </main>
+</body>
+</html>

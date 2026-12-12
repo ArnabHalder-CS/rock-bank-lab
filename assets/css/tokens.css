@@ -1,0 +1,62 @@
+/* ==========================================================================
+   BE A MASTERMIND (ROCK BANK LAB) — Black, Crimson & Steel Design Tokens
+   Zero External Font Dependencies
+   ========================================================================== */
+
+:root {
+  /* Core Black & Steel Surfaces */
+  --bg-ground: #06070a;
+  --bg-surface: #0b0d12;
+  --bg-panel: #10131a;
+  --bg-panel-elevated: #161a24;
+  --bg-panel-hover: #1b202c;
+  --bg-glass: rgba(6, 7, 10, 0.88);
+
+  /* Steel Text Hierarchy */
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+
+  /* Crimson Accents */
+  --crimson-700: #991b1b;
+  --crimson-600: #b91c1c;
+  --crimson-500: #dc2626;
+  --crimson-400: #ef4444;
+  --crimson-300: #f87171;
+  --crimson-glow: rgba(220, 38, 38, 0.28);
+
+  /* Supporting Telemetry Accents */
+  --steel-400: #94a3b8;
+  --emerald-400: #22c55e;
+  --amber-400: #f59e0b;
+  --cyan-400: #38bdf8;
+
+  /* Structural Borders */
+  --border-hairline: rgba(156, 163, 175, 0.14);
+  --border-strong: rgba(156, 163, 175, 0.28);
+  --border-crimson: rgba(239, 68, 68, 0.38);
+  --border-crimson-bright: rgba(248, 113, 113, 0.68);
+
+  /* Difficulty Tier Badges */
+  --tier-foundation: #38bdf8;
+  --tier-practitioner: #f59e0b;
+  --tier-advanced: #fb923c;
+  --tier-expert: #ef4444;
+
+  /* Typography — Clean System Condensed/Display & Technical Monospace */
+  --font-display: "Impact", "Segoe UI Variable Display", "Bahnschrift", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-heading: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Cascadia Code", "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Layout & Motion */
+  --container-max: 1240px;
+  --nav-height: 74px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-fast: 150ms var(--ease-snappy);
+  --transition-med: 260ms var(--ease-snappy);
+}

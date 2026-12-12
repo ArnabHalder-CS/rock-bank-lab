@@ -1,0 +1,11 @@
+673e5c6e246bc0096942ae1c6d96009dae9708719cc03d0a1b85dd1db5b5b4b7  ROCK-BANK-LAB-v2.0.0-windows.zip
+f7372e1118ed6e9ebbf48d8133c37ae5badde5f653c8c97d726a3ccfcace4a21  ROCK-BANK-LAB-v2.0.0-linux.tar.gz
+fa8ae0bcdaf85d573b2aa1d7b038814f35d265c932fa60763c8f462d1752d97b  ROCK-BANK-LAB-v2.0.0-docker.zip
+fa8ae0bcdaf85d573b2aa1d7b038814f35d265c932fa60763c8f462d1752d97b  ROCK-BANK-LAB-v2.0.0-macos.zip
+4a97c5835bd0ff4193961379a786fd75ad87f49b4493fe41bf21d45464bd418a  ROCK-BANK-LAB-v2.0.0-instructor-docs.zip
+7887d8121cee11166f30cfb81201f41d3eb31b21d7b3f1da08094227f9d88bb1  docs-pdf/ROCK-BANK-LAB-v2.0.0-Commands-Examples.pdf
+1ca0e5f1a882771b28a5abeb3771ea70975bfb048f6cde678d9244e78067175d  docs-pdf/ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf
+230cf1fd5a8b73ae92e32c3356d6a5b953234e488c0e631e9f5d15e040d222a4  docs-pdf/ROCK-BANK-LAB-v2.0.0-Installation-Guide.pdf
+7f2f113de2ca41794c73c87b7cba9eafdd72a5312bc9736b691b2bbfb6b6b29b  docs-pdf/ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf
+5561d7838037ab802b2c277f0b903e8e1f6b0a18609f5b46331592bdd0a27d30  docs-pdf/ROCK-BANK-LAB-v2.0.0-Troubleshooting-Guide.pdf
+bc4d2dcad0868867f056c9ad132c5dd9017c5c15707adf515275bfc7bc2fd31e  docs-pdf/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf

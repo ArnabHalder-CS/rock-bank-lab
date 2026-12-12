@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab Safety Policy — Be a Mastermind (ROCK BANK LAB)</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <link rel="stylesheet" href="../assets/css/tokens.css">
+  <link rel="stylesheet" href="../assets/css/styles.css">
+  <link rel="stylesheet" href="../assets/css/legal.css">
+</head>
+<body class="legal-shell">
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <img class="brand__mark" src="../assets/img/favicon.svg" alt="" width="38" height="38">
+        <span class="brand__text">
+          <span class="brand__name">BE A MASTERMIND</span>
+          <span class="brand__sub">ROCK BANK LAB · LEGAL</span>
+        </span>
+      </a>
+      <a class="btn btn--outline-crimson btn--sm" href="../index.html">← Back to Website</a>
+    </div>
+  </header>
+
+  <main class="legal-main">
+    <div class="legal-container">
+      <a class="legal-back" href="../index.html">← Back to Be a Mastermind</a>
+
+      <div class="legal-header">
+        <span class="section-kicker">ISOLATION &amp; SAFE OPERATION</span>
+        <h1>Lab Safety Policy</h1>
+        <p class="legal-meta">ROCK BANK LAB · Operational Safety Guidelines · Last Updated: December 2026</p>
+      </div>
+
+      <div class="legal-notice">
+        <strong>Critical Isolation Rule:</strong> Always run the intentionally vulnerable ROCK BANK LAB application inside a disposable virtual machine or dedicated local container bound strictly to loopback (<code>127.0.0.1</code>).
+      </div>
+
+      <section class="legal-section">
+        <h2>1. Mandatory Network Isolation</h2>
+        <ul>
+          <li>Bind the lab server exclusively to <code>127.0.0.1</code> or an isolated Host-Only virtual adapter.</li>
+          <li>Never expose the training application to the public internet, campus Wi-Fi, or shared corporate LANs.</li>
+          <li>Use virtual machine snapshots before testing file-upload, deserialization, or state-modifying exercises.</li>
+        </ul>
+      </section>
+
+      <section class="legal-section">
+        <h2>2. Host System Hygiene</h2>
+        <ul>
+          <li>Do not run the vulnerable lab directly on a primary workstation holding sensitive SSH keys, personal documents, or production browser sessions.</li>
+          <li>Never reuse real passwords when registering on the local student assessment portal or synthetic bank accounts.</li>
+        </ul>
+      </section>
+
+      <section class="legal-section">
+        <h2>3. Responsible Disclosure &amp; Ethical Conduct</h2>
+        <p>Skills gained in ROCK BANK LAB must only be exercised in authorized educational labs, sanctioned capture-the-flag events, or professional engagements covered by written authorization.</p>
+      </section>
+
+      <section class="legal-section">
+        <h2>4. Reporting Safety Issues</h2>
+        <p>If you identify an unintended safety hazard in any future public package or documentation, contact <code>security-lab@rockbanklab.example</code> (placeholder contact address).</p>
+      </section>
+
+      <nav class="legal-footer-nav" aria-label="Legal pages">
+        <a href="terms.html">Terms and Conditions</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="disclaimer.html">Disclaimer</a>
+        <a href="lab-safety.html">Lab Safety Policy</a>
+        <a href="../docs/release-notes.html">Release Notes</a>
+      </nav>
+    </div>
+  </main>
+</body>
+</html>

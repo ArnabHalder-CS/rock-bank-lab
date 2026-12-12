@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="10" fill="#07080c"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="8.5" stroke="#dc2626" stroke-opacity="0.45" stroke-width="1.5"/>
+  <!-- Twin Crimson Rock Peaks Emblem -->
+  <path d="M8 47L26.5 15L39 36.5L46 25.5L56 47H8Z" fill="#14161e" stroke="#ef4444" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M26.5 15L32.5 29L25.5 34L22 28.5L26.5 15Z" fill="#ef4444"/>
+  <path d="M46 25.5L51 39.5L44.5 42L41.5 36.5L46 25.5Z" fill="#dc2626"/>
+  <path d="M13 47L26.5 24L35.5 39" stroke="#f8fafc" stroke-opacity="0.7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="8" y1="47" x2="56" y2="47" stroke="#ef4444" stroke-width="2"/>
+</svg>

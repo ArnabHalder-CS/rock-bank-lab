@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+backups_*/
+screenshots/
+downloads/*.zip
+downloads/*.tar.gz
+.DS_Store
+Thumbs.db

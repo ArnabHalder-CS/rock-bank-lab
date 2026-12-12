@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Be a Mastermind — An advanced offensive security training platform featuring the ROCK BANK simulated banking lab with 20 hands-on vulnerabilities.">
+  <title>Be a Mastermind — ROCK BANK Offensive Security Lab (v2.0.0)</title>
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- ======================================================================
+       HEADER & NAVIGATION
+       ====================================================================== -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="Be a Mastermind home">
+        <img class="brand__mark" src="assets/img/favicon.svg" alt="" width="38" height="38">
+        <span class="brand__text">
+          <span class="brand__name">BE A MASTERMIND</span>
+          <span class="brand__sub">ROCK BANK LAB</span>
+        </span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="#top" class="is-active">Home</a></li>
+          <li><a href="#downloads">Download</a></li>
+          <li><a href="#documentation">Docs</a></li>
+          <li><a href="#objectives">Objectives</a></li>
+          <li><a href="#introduction">About</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn--outline-crimson btn--sm" href="#downloads">Launch Lab →</a>
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="mobile-drawer"
+          aria-label="Toggle navigation menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-drawer" class="mobile-drawer" aria-hidden="true">
+    <a class="mobile-drawer__link" href="#top"><span>Home</span><span>→</span></a>
+    <a class="mobile-drawer__link" href="#introduction"><span>About Be a Mastermind</span><span>→</span></a>
+    <a class="mobile-drawer__link" href="#objectives"><span>20 ROCK BANK Objectives</span><span>→</span></a>
+    <a class="mobile-drawer__link" href="#why-lab"><span>Why Practice Here</span><span>→</span></a>
+    <a class="mobile-drawer__link" href="#downloads"><span>Download Centre</span><span>→</span></a>
+    <a class="mobile-drawer__link" href="#how-it-works"><span>How It Works</span><span>→</span></a>
+    <a class="mobile-drawer__link" href="#documentation"><span>Documentation</span><span>→</span></a>
+    <a class="btn btn--primary mobile-drawer__cta" href="#downloads">Launch ROCK BANK Lab</a>
+  </div>
+
+  <main id="main-content">
+    <!-- ====================================================================
+         SLIDE 1 — HERO (Exact Black, Crimson & Steel Concept)
+         ==================================================================== -->
+    <section id="top" class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+
+      <div class="container">
+        <div class="hero-main">
+          <span class="hero-lab-badge">FEATURED LAB: ROCK BANK · V2.0.0</span>
+
+          <h1 class="hero-title">
+            BE A MASTERMIND <span class="hero-title__version">2.0</span>
+          </h1>
+
+          <p class="hero-slogan">HACK. LEARN. IMPROVE.</p>
+
+          <p class="hero-copy">
+            An advanced offensive security lab built around the realistic <strong>ROCK BANK</strong> simulated banking target and 20 hands-on vulnerabilities. Think like an attacker, test safely on localhost, and understand like a security engineer.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn--primary" href="#downloads">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download Now
+            </a>
+            <a class="btn btn--secondary" href="#objectives">Explore Lab →</a>
+          </div>
+
+          <p class="hero-disclaimer">
+            20 Vulnerabilities · One Simulated Banking Environment · Local Isolation Only (127.0.0.1:8080)
+          </p>
+        </div>
+      </div>
+
+      <!-- Bottom 4-Column Feature Bar -->
+      <div class="hero-feature-bar">
+        <div class="container">
+          <div class="hero-feature-grid">
+            <a class="hero-feature-item" href="#how-it-works">
+              <div class="hero-feature-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg>
+              </div>
+              <div class="hero-feature-text">
+                <strong>Attack Box</strong>
+                <span>Dual-origin target workspace</span>
+              </div>
+            </a>
+
+            <a class="hero-feature-item" href="#introduction">
+              <div class="hero-feature-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 3 2 8 22 8 12 3"/><line x1="4" y1="10" x2="4" y2="18"/><line x1="9" y1="10" x2="9" y2="18"/><line x1="15" y1="10" x2="15" y2="18"/><line x1="20" y1="10" x2="20" y2="18"/><line x1="2" y1="20" x2="22" y2="20"/></svg>
+              </div>
+              <div class="hero-feature-text">
+                <strong>ROCK Bank Lab</strong>
+                <span>Simulated Indian banking target</span>
+              </div>
+            </a>
+
+            <a class="hero-feature-item" href="#objectives">
+              <div class="hero-feature-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <div class="hero-feature-text">
+                <strong>Security Training</strong>
+                <span>20 offensive &amp; defense labs</span>
+              </div>
+            </a>
+
+            <a class="hero-feature-item" href="#why-lab">
+              <div class="hero-feature-icon" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 3v18h18"/><rect x="7" y="13" width="3" height="5"/><rect x="12" y="9" width="3" height="9"/><rect x="17" y="5" width="3" height="13"/></svg>
+              </div>
+              <div class="hero-feature-text">
+                <strong>Progress Tracking</strong>
+                <span>Career paths &amp; scoring</span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SLIDE 2 — PRODUCT INTRODUCTION (Interactive Orbital Diagram + Stream)
+         ==================================================================== -->
+    <section id="introduction" class="section section--surface">
+      <div class="container">
+        <div class="orbital-split">
+          <div class="orbital-stage reveal" aria-label="Interactive ROCK BANK learning architecture diagram">
+            <div class="orbital-ring orbital-ring--outer"></div>
+            <div class="orbital-ring orbital-ring--mid"></div>
+            <div class="orbital-ring orbital-ring--inner"></div>
+
+            <button class="orbital-node orbital-node--n1 is-active" type="button" data-orbital-node="01" aria-label="Module 01 Realistic banking workflows">01</button>
+            <button class="orbital-node orbital-node--n2" type="button" data-orbital-node="02" aria-label="Module 02 Live attack investigation">02</button>
+            <button class="orbital-node orbital-node--n3" type="button" data-orbital-node="03" aria-label="Module 03 Progressive learning objectives">03</button>
+            <button class="orbital-node orbital-node--n4" type="button" data-orbital-node="04" aria-label="Module 04 Security analysis and remediation">04</button>
+
+            <div class="orbital-hub">
+              <span id="orbital-hub-tag" class="orbital-hub__tag">MODULE 01</span>
+              <h3 id="orbital-hub-title" class="orbital-hub__title">Realistic Banking Workflows</h3>
+              <p id="orbital-hub-sub" class="orbital-hub__sub">Transfers, statements, card disputes, cashback, support &amp; onboarding.</p>
+            </div>
+          </div>
+
+          <div class="reveal">
+            <span class="section-kicker">ABOUT BE A MASTERMIND · ROCK BANK LAB</span>
+            <h2 class="section-title">
+              Beyond Theory.<br>
+              <span class="section-title__accent">Into Practical Security.</span>
+            </h2>
+            <p class="section-lead">
+              Memorizing definitions rarely prepares students for real bugs. <strong>Be a Mastermind</strong> puts you inside the synthetic <strong>ROCK BANK</strong> retail-banking target so you see how flaws occur and how engineers fix them.
+            </p>
+
+            <div class="intro-stream">
+              <button class="intro-stream-item is-active" type="button" data-orbital-item="01">
+                <span class="intro-stream-dot">01</span>
+                <div>
+                  <h3>Realistic banking workflows</h3>
+                  <p>Investigate synthetic account dashboards, fund transfers, statements, card disputes, cashback, support tickets, and onboarding.</p>
+                </div>
+              </button>
+
+              <button class="intro-stream-item" type="button" data-orbital-item="02">
+                <span class="intro-stream-dot">02</span>
+                <div>
+                  <h3>Hands-on vulnerability investigation</h3>
+                  <p>Inspect HTTP traffic, session cookies, JWT claims, XML parsers, and authorization logic inside an isolated local range.</p>
+                </div>
+              </button>
+
+              <button class="intro-stream-item" type="button" data-orbital-item="03">
+                <span class="intro-stream-dot">03</span>
+                <div>
+                  <h3>Progressive learning objectives</h3>
+                  <p>Advance across 20 structured challenges from Foundation to Expert inside the Be a Mastermind Academy dashboard.</p>
+                </div>
+              </button>
+
+              <button class="intro-stream-item" type="button" data-orbital-item="04">
+                <span class="intro-stream-dot">04</span>
+                <div>
+                  <h3>Security analysis and remediation</h3>
+                  <p>Connect every flaw in ROCK BANK to its root architectural cause and unlock engineering remediation guidance upon completion.</p>
+                </div>
+              </button>
+            </div>
+
+            <div class="sim-strip">
+              <span><strong>Simulated Educational Lab:</strong> Synthetic demo data only — not a real bank or financial service.</span>
+              <a class="btn btn--secondary btn--sm" href="legal/lab-safety.html">Lab Safety Policy →</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SLIDE 3 — 20 LEARNING OBJECTIVES (Circular-Medallion Security Ledger)
+         ==================================================================== -->
+    <section id="objectives" class="section section--ground">
+      <div class="container">
+        <div class="section-header-center reveal">
+          <span class="section-kicker">ROCK BANK CURRICULUM MATRIX</span>
+          <h2 class="section-title">
+            One Environment.<br>
+            <span class="section-title__accent">Twenty Security Challenges.</span>
+          </h2>
+          <p class="section-lead">
+            Every objective maps to a distinct web application security vulnerability embedded inside ROCK BANK workflows. Filter by tier or search by keyword.
+          </p>
+        </div>
+
+        <div class="objectives-controls reveal">
+          <div class="objectives-toolbar" role="group" aria-label="Filter objectives by difficulty level">
+            <button class="filter-pill is-active" type="button" data-tier-filter="all" aria-pressed="true">All 20</button>
+            <button class="filter-pill" type="button" data-tier-filter="foundation" aria-pressed="false">Foundation (01–05)</button>
+            <button class="filter-pill" type="button" data-tier-filter="practitioner" aria-pressed="false">Practitioner (06–10)</button>
+            <button class="filter-pill" type="button" data-tier-filter="advanced" aria-pressed="false">Advanced (11–15)</button>
+            <button class="filter-pill" type="button" data-tier-filter="expert" aria-pressed="false">Expert (16–20)</button>
+          </div>
+
+          <div class="objectives-search-wrap">
+            <label class="sr-only" for="objectives-search">Search learning objectives</label>
+            <input
+              id="objectives-search"
+              class="objectives-search"
+              type="search"
+              placeholder="Search (e.g. SQL, SSRF, JWT, Race)..."
+            >
+            <span id="objectives-count" class="objectives-count">20 / 20 shown</span>
+          </div>
+        </div>
+
+        <div id="objectives-container" class="reveal"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SLIDE 4 — WHY BE A MASTERMIND (Radial Mastery Wheel + Editorial Pillars)
+         ==================================================================== -->
+    <section id="why-lab" class="section section--surface">
+      <div class="container">
+        <div class="section-header-center reveal">
+          <span class="section-kicker">WHY BE A MASTERMIND?</span>
+          <h2 class="section-title">
+            Build Skills Through<br>
+            <span class="section-title__accent">Realistic Practice.</span>
+          </h2>
+          <p class="section-lead">
+            Designed for security students and aspiring application security engineers who want structured offensive and defensive practice inside one cohesive banking domain.
+          </p>
+        </div>
+
+        <div class="why-layout reveal">
+          <div class="radial-wheel" aria-hidden="true">
+            <div class="radial-wheel__track"></div>
+            <span class="radial-spoke radial-spoke--1">01</span>
+            <span class="radial-spoke radial-spoke--2">02</span>
+            <span class="radial-spoke radial-spoke--3">03</span>
+            <span class="radial-spoke radial-spoke--4">04</span>
+            <span class="radial-spoke radial-spoke--5">05</span>
+            <span class="radial-spoke radial-spoke--6">06</span>
+            <div class="radial-wheel__center">
+              <strong>6×</strong>
+              <span>Core Security Skill Pillars</span>
+            </div>
+          </div>
+
+          <div class="benefits-columns">
+            <article class="benefit-pillar">
+              <span class="benefit-pillar__tag">01 · APPSEC PRACTICE</span>
+              <h3>Hands-on web application security experience</h3>
+              <p>Test authentication, authorization, session state, parsers, and APIs inside one connected banking application.</p>
+            </article>
+
+            <article class="benefit-pillar">
+              <span class="benefit-pillar__tag">02 · BANKING CONTEXT</span>
+              <h3>Understanding how vulnerabilities affect banking workflows</h3>
+              <p>Observe why an IDOR on account statements or a race condition on cashback creates real integrity impact.</p>
+            </article>
+
+            <article class="benefit-pillar">
+              <span class="benefit-pillar__tag">03 · PENTEST METHOD</span>
+              <h3>Practical penetration-testing methodology</h3>
+              <p>Practice endpoint discovery, hypothesis formation, safe validation, and structured note-taking across 20 targets.</p>
+            </article>
+
+            <article class="benefit-pillar">
+              <span class="benefit-pillar__tag">04 · REMEDIATION</span>
+              <h3>Learning vulnerability impact and remediation</h3>
+              <p>Connect offensive findings to defensive fixes—parameterized SQL, server-side role checks, and atomic locks.</p>
+            </article>
+
+            <article class="benefit-pillar">
+              <span class="benefit-pillar__tag">05 · INTERVIEW READINESS</span>
+              <h3>Better preparation for cybersecurity interviews</h3>
+              <p>Gain concrete first-hand examples to explain web risks, exploit preconditions, and defensive trade-offs.</p>
+            </article>
+
+            <article class="benefit-pillar">
+              <span class="benefit-pillar__tag">06 · DOCUMENTED WORK</span>
+              <h3>Portfolio development through documented learning</h3>
+              <p>Compile structured personal observations, impact summaries, and remediation notes from your lab sessions.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SLIDE 5 — ENVIRONMENT AND DOWNLOAD CENTRE
+         ==================================================================== -->
+    <section id="downloads" class="section section--ground">
+      <div class="container">
+        <div class="download-layout">
+          <div class="download-sticky reveal">
+            <span class="section-kicker">ENVIRONMENT &amp; DOWNLOAD CENTRE</span>
+            <h2 class="section-title">
+              Choose Your<br>
+              <span class="section-title__accent">Environment.</span>
+            </h2>
+            <p class="section-lead">
+              Download the <strong>Be a Mastermind — ROCK BANK v2.0.0</strong> package for Windows, Linux, Docker, or macOS from <code>release.json</code>.
+            </p>
+
+            <div id="verified-spotlight" class="verified-spotlight">
+              <span class="verified-spotlight__badge">● VERIFIED WINDOWS RELEASE</span>
+              <h3>Windows / Unified Lab Package</h3>
+              <p id="spotlight-meta">Loading verified release manifest...</p>
+              <pre class="spotlight-cmd">install_windows.bat
+start_lab.bat
+# Unified entry: http://127.0.0.1:8080</pre>
+              <div class="spotlight-actions">
+                <a id="spotlight-download" class="btn btn--primary btn--sm" href="https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-windows.zip" download>Download Windows v2.0.0 ↓</a>
+                <button id="spotlight-sha" class="btn btn--secondary btn--sm" type="button" hidden>Verify SHA-256</button>
+                <a id="spotlight-guide" class="btn btn--outline-crimson btn--sm" href="downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf" target="_blank" rel="noopener">Setup PDF ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <div id="env-list" class="env-list reveal"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SLIDE 6 — HOW IT WORKS (Connected Circular Node Pipeline)
+         ==================================================================== -->
+    <section id="how-it-works" class="section section--surface">
+      <div class="container">
+        <div class="section-header-center reveal">
+          <span class="section-kicker">OPERATIONAL PIPELINE</span>
+          <h2 class="section-title">
+            Seven Clear Steps.<br>
+            <span class="section-title__accent">From Install to Remediation.</span>
+          </h2>
+          <p class="section-lead">
+            One local entry point launches the Be a Mastermind dashboard while keeping ROCK BANK isolated behind Attack Box.
+          </p>
+        </div>
+
+        <div class="pipeline-rail reveal">
+          <div class="pipeline-node">
+            <span class="pipeline-circle">01</span>
+            <h3>Explore the platform.</h3>
+            <p>Review the 20 ROCK BANK objectives and lab safety boundaries.</p>
+          </div>
+
+          <div class="pipeline-node">
+            <span class="pipeline-circle">02</span>
+            <h3>Choose your environment.</h3>
+            <p>Pick Windows, Linux, Docker Compose, or macOS package.</p>
+          </div>
+
+          <div class="pipeline-node">
+            <span class="pipeline-circle">03</span>
+            <h3>Download and install.</h3>
+            <p>Verify the SHA-256 digest and initialize clean local databases.</p>
+          </div>
+
+          <div class="pipeline-node">
+            <span class="pipeline-circle">04</span>
+            <h3>Register on platform.</h3>
+            <p>Open <code>127.0.0.1:8080</code> and register your student account.</p>
+          </div>
+
+          <div class="pipeline-node">
+            <span class="pipeline-circle">05</span>
+            <h3>Investigate ROCK BANK.</h3>
+            <p>Launch the isolated banking target through Attack Box.</p>
+          </div>
+
+          <div class="pipeline-node">
+            <span class="pipeline-circle">06</span>
+            <h3>Submit &amp; track progress.</h3>
+            <p>Verify captured flags to update scores and career paths.</p>
+          </div>
+
+          <div class="pipeline-node">
+            <span class="pipeline-circle">07</span>
+            <h3>Unlock remediation.</h3>
+            <p>Study root causes and defensive code fixes per objective.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SLIDE 7 — DOCUMENTATION CENTRE (Hairline Shelf with Circular Medallions)
+         ==================================================================== -->
+    <section id="documentation" class="section section--ground">
+      <div class="container">
+        <div class="section-header-center reveal">
+          <span class="section-kicker">DOCUMENTATION CENTRE</span>
+          <h2 class="section-title">
+            Everything You Need<br>
+            <span class="section-title__accent">to Get Started.</span>
+          </h2>
+          <p class="section-lead">
+            Verified installation PDFs, student commands, troubleshooting manuals, release notes, and SHA-256 verification checksums. Unverified items stay marked Coming Soon.
+          </p>
+        </div>
+
+        <div id="docs-grid" class="docs-shelf reveal"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SLIDE 8 — FINAL PROMOTIONAL SECTION (Crimson Radar Halo)
+         ==================================================================== -->
+    <section class="promo-section">
+      <div class="promo-halo" aria-hidden="true"></div>
+      <div class="container promo-box reveal">
+        <span class="section-kicker">BECOME A MASTERMIND</span>
+        <h2 class="section-title">
+          Your Next Security Challenge<br>
+          <span class="section-title__accent">Starts Here.</span>
+        </h2>
+        <p class="section-lead">
+          Stop limiting your learning to theory. Explore the ROCK BANK simulated banking environment and discover how application security works.
+        </p>
+
+        <div class="promo-actions">
+          <a class="btn btn--primary" href="#objectives">Explore Learning Objectives →</a>
+          <a class="btn btn--secondary" href="#downloads">Get the Lab</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       SLIDE 9 — MULTI-COLUMN FOOTER
+       ====================================================================== -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-about">
+          <a class="brand" href="#top">
+            <img class="brand__mark" src="assets/img/favicon.svg" alt="" width="34" height="34">
+            <span class="brand__text">
+              <span class="brand__name">BE A MASTERMIND</span>
+              <span class="brand__sub">ROCK BANK LAB</span>
+            </span>
+          </a>
+          <p>
+            An educational offensive security platform featuring the simulated ROCK BANK Indian banking lab for hands-on vulnerability investigation and defensive engineering.
+          </p>
+          <div class="footer-disclaimer">
+            Educational simulation only. Be a Mastermind and ROCK BANK LAB do not operate any real bank, financial institution, or payment service. Never enter real personal or financial data.
+          </div>
+        </div>
+
+        <div class="footer-col">
+          <h4>Lab Navigation</h4>
+          <ul class="footer-list">
+            <li><a href="#introduction">About Be a Mastermind</a></li>
+            <li><a href="#objectives">ROCK BANK Objectives</a></li>
+            <li><a href="#why-lab">Why Practice Here</a></li>
+            <li><a href="#downloads">Download Centre</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Documentation &amp; Contact</h4>
+          <ul class="footer-list">
+            <li><a href="#documentation">Documentation Centre</a></li>
+            <li><a href="docs/release-notes.html">Release Notes</a></li>
+            <li><a href="https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256 Checksums</a></li>
+            <li><a href="mailto:support@rockbanklab.example">support@rockbanklab.example</a></li>
+            <li><a href="mailto:security-lab@rockbanklab.example">security-lab@rockbanklab.example</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Legal &amp; Safety</h4>
+          <ul class="footer-list">
+            <li><a href="legal/terms.html">Terms and Conditions</a></li>
+            <li><a href="legal/privacy.html">Privacy Policy</a></li>
+            <li><a href="legal/disclaimer.html">Disclaimer</a></li>
+            <li><a href="legal/lab-safety.html">Lab Safety Policy</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Be a Mastermind · Featuring ROCK BANK LAB (Simulated Environment)</span>
+        <span>Public Website v2.0.0 · Verified Windows Release v2.0.0</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Status / SHA-256 Verification Modal -->
+  <div id="status-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <span id="modal-eyebrow" class="section-kicker">STATUS</span>
+          <h3 id="modal-title" class="modal-title">Package Status</h3>
+        </div>
+        <button id="modal-close" class="modal-close" type="button" aria-label="Close dialog">✕</button>
+      </div>
+      <p id="modal-body" class="modal-body"></p>
+      <pre id="modal-meta" class="modal-meta"></pre>
+      <div class="modal-foot">
+        <button id="modal-ok" class="btn btn--primary btn--sm" type="button">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
