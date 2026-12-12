@@ -1,0 +1,3 @@
+-r bank/requirements.txt
+-r platform/requirements.txt
+pytest>=8.0,<10.0

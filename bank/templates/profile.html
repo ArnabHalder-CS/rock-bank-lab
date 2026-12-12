@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}Profile -- ROCK Bank{% endblock %}
+{% block content %}<main style="max-width:460px">
+<h1 style="font-size:26px">Profile</h1>
+<div class="panel"><form method="post">
+  <div class="field"><label>Display name</label><input name="display_name" value="{{row.display_name}}"></div>
+  <div class="field"><label>Bio</label><textarea name="bio" rows="3">{{row.bio or ''}}</textarea></div>
+  <input type="hidden" name="is_premium" value="{{row.is_premium}}">
+  <button class="btn btn-primary">Save</button>
+  {% if msg %}<p class="ok" style="margin-top:12px">{{msg}}</p>{% endif %}
+</form>
+<p class="muted" style="margin-top:14px">Premium status: {{ "Yes" if row.is_premium else "No" }} &middot; daily limit &#8377;{{row.daily_limit}}</p>
+{% if mass_flag %}<p class="muted">{{mass_flag}}</p>{% endif %}
+</div>
+</main>{% endblock %}

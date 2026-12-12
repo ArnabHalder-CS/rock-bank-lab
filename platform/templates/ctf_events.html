@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}CTF Events -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h1>CTF Events &amp; Challenge Waves</h1>
+    <p class="muted">Themed offensive &amp; defensive missions built directly on the 20 ROCK Bank objectives.</p>
+  </div>
+</div>
+
+<div class="paths-grid">
+  {% for ev in events %}
+  <article class="path-card">
+    <div class="path-top">
+      <span class="badge badge-ok">{{ ev.status }}</span>
+      <span class="badge badge-orange">{{ ev.total_pts }} pts</span>
+    </div>
+    <h3>{{ ev.title }}</h3>
+    <p>{{ ev.summary }}</p>
+    <div class="muted">{{ ev.done }} / {{ ev.total }} flags captured ({{ ev.percent }}%)</div>
+    <div class="bar"><div class="bar-fill bar-fill-orange" style="width:{{ ev.percent }}%"></div></div>
+    <div style="margin-top:8px">
+      {% for o in ev.objs %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--border)">
+          <a href="{{ url_for('lab_detail', slug=o.slug) }}">{{ o.title }}</a>
+          {% if o.slug in completed_by_slug %}<span class="badge badge-ok">Solved</span>{% else %}<span class="badge">Open</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

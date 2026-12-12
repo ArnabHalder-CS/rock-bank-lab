@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Admin -- ROCK Bank{% endblock %}
+{% block content %}<main>
+<h1 style="font-size:26px">Admin overview</h1>
+<div class="grid">
+  <div class="panel"><div class="muted">Customers</div><div class="num" style="font-size:26px;font-family:Georgia,serif">{{s.customers}}</div></div>
+  <div class="panel"><div class="muted">Accounts</div><div class="num" style="font-size:26px;font-family:Georgia,serif">{{s.accounts}}</div></div>
+  <div class="panel"><div class="muted">Open tickets</div><div class="num" style="font-size:26px;font-family:Georgia,serif">{{s.tickets}}</div></div>
+</div>
+{% if session_flag %}<p class="muted" style="margin-top:14px">Session audit: {{session_flag}}</p>{% endif %}
+<h2 style="font-size:18px;margin-top:24px">All support tickets</h2>
+{% for t in tickets %}<div class="panel" style="margin-bottom:10px"><b>{{t.subject}}</b><p>{{t.body|safe}}</p></div>{% endfor %}
+{% if xss_flag %}<p class="muted">{{xss_flag}}</p>{% endif %}
+</main>{% endblock %}

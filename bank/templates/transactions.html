@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Transactions -- ROCK Bank{% endblock %}
+{% block content %}<main>
+<h1 style="font-size:26px">Transaction history</h1>
+<div class="panel">
+<form method="get" style="display:flex;gap:10px;margin-bottom:14px">
+  <input name="q" value="{{q}}" placeholder="Search description...">
+  <button class="btn btn-light">Search</button>
+</form>
+{{ highlight|safe }}
+<table>{% for t in rows %}<tr><td>{{t.description}}</td><td class="num {{'credit' if t.amount>0 else 'debit'}}">{{"%.2f"|format(t.amount)}}</td></tr>
+{% else %}<tr><td class="muted">No matching transactions.</td></tr>{% endfor %}</table>
+</div>
+</main>{% endblock %}

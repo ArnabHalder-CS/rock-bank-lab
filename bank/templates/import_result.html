@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Import result -- ROCK Bank{% endblock %}
+{% block content %}<main>
+<h1 style="font-size:24px">Import result</h1>
+<div class="panel"><pre>{{out}}</pre></div>
+<a href="{{ url_for('statements') }}">Back to statements</a>
+</main>{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Support -- ROCK Bank{% endblock %}
+{% block content %}<main>
+<h1 style="font-size:26px">Customer support</h1>
+<div class="panel" style="margin-bottom:20px"><form method="post">
+  <div class="field"><label>Subject</label><input name="subject"></div>
+  <div class="field"><label>Message</label><textarea name="body" rows="3"></textarea></div>
+  <button class="btn btn-primary">Submit</button>
+</form></div>
+<h2 style="font-size:18px">Recent tickets</h2>
+{% for t in tickets %}<div class="panel" style="margin-bottom:12px"><b>{{t.subject}}</b><p style="margin-top:8px">{{t.body|safe}}</p></div>
+{% else %}<p class="muted">No tickets yet.</p>{% endfor %}
+</main>{% endblock %}

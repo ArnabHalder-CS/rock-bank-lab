@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}{{ row.number_masked if row else "Account not found" }} -- ROCK Bank{% endblock %}
+{% block content %}<main>
+{% if row %}
+<h1 style="font-size:24px">{{row.number_masked}}</h1>
+<p class="muted">Holder: {{row.display_name}}</p>
+<div class="ledger"><div class="label">Balance</div><div class="amount num">&#8377; {{"%.2f"|format(row.balance)}}</div></div>
+{% if idor_flag %}<p class="muted">Compliance note: cross-account view logged ({{idor_flag}})</p>{% endif %}
+<div class="panel"><table>
+{% for t in txns %}<tr><td>{{t.description}}</td><td class="num {{'credit' if t.amount>0 else 'debit'}}">{{"%.2f"|format(t.amount)}}</td></tr>
+{% else %}<tr><td class="muted">No transactions.</td></tr>{% endfor %}
+</table></div>
+{% else %}
+<h1 style="font-size:24px">Account not found</h1>
+<div class="panel"><p class="muted">The requested account does not exist.</p><a class="btn btn-light" href="{{ url_for('accounts') }}">Back to accounts</a></div>
+{% endif %}
+</main>{% endblock %}

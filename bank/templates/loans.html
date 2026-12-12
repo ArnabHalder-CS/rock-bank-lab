@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Loans -- ROCK Bank{% endblock %}
+{% block content %}<main style="max-width:520px">
+<h1 style="font-size:26px">Loan eligibility</h1>
+<div class="panel"><p class="muted">We check your eligibility against the credit bureau feed you specify
+  (useful if your employer uses a private scoring partner).</p>
+<form method="post">
+  <div class="field"><label>Credit bureau URL</label><input name="bureau_url" placeholder="https://bureau.example/score"></div>
+  <button class="btn btn-primary">Check eligibility</button>
+</form>
+{% if result %}<pre style="margin-top:14px">{{result}}</pre>{% endif %}
+</div>
+</main>{% endblock %}

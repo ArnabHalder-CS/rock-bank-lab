@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }} -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:540px;margin:24px auto">
+  <h1>Error {{ code }}</h1>
+  <p>{{ message }}</p>
+  <a class="btn btn-ghost" href="{{ url_for('home') }}">Return Home</a>
+</div>
+{% endblock %}
+{% block public_content %}
+<div class="auth-box">
+  <div class="panel">
+    <h1>Error {{ code }}</h1>
+    <p>{{ message }}</p>
+    <a class="btn btn-ghost" href="{{ url_for('home') }}">Return Home</a>
+  </div>
+</div>
+{% endblock %}

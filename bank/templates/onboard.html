@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Staff onboarding -- ROCK Bank{% endblock %}
+{% block content %}<main style="max-width:420px">
+<h1 style="font-size:24px">Staff onboarding</h1>
+<p class="muted">This link was issued for role: {{row.intended_role}}.</p>
+<div class="panel"><form method="post">
+  <div class="field"><label>Username</label><input name="username"></div>
+  <div class="field"><label>Password</label><input name="password" type="password"></div>
+  <input type="hidden" name="role" value="{{row.intended_role}}">
+  <button class="btn btn-primary">Accept &amp; create account</button>
+  {% if error %}<p class="err" style="margin-top:12px">{{error}}</p>{% endif %}
+</form></div>
+</main>{% endblock %}

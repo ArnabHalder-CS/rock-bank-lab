@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Notifications -- ROCK Bank{% endblock %}
+{% block content %}<main style="max-width:460px">
+<h1 style="font-size:26px">Notification preferences</h1>
+<div class="panel"><form method="post">
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><input type="checkbox" name="email" style="width:auto"> Email alerts</label>
+  <label style="display:flex;gap:8px;align-items:center;margin-bottom:14px"><input type="checkbox" name="sms" style="width:auto"> SMS alerts</label>
+  <button class="btn btn-primary">Save preferences</button>
+</form>
+{% if prefs %}<pre style="margin-top:14px">{{prefs}}</pre>{% endif %}
+{% if deserial_flag %}<p class="muted">{{deserial_flag}}</p>{% endif %}
+</div>
+</main>{% endblock %}

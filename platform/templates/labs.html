@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Vulnerability Labs -- ROCK BANK ACADEMY{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+  <h1>20 Vulnerability Objectives</h1>
+  <span class="badge">{{ stats.completed_count }} / {{ stats.total_active }} Completed</span>
+</div>
+
+<div class="panel">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+    <div style="flex:1;min-width:180px">
+      <label class="muted">Category</label>
+      <select name="category">
+        <option value="">All Categories</option>
+        {% for c in categories %}<option value="{{ c }}" {{ 'selected' if cat_filter == c }}>{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div style="min-width:150px">
+      <label class="muted">Difficulty</label>
+      <select name="difficulty">
+        <option value="">All Levels</option>
+        {% for d in ['Beginner', 'Intermediate', 'Advanced'] %}<option value="{{ d }}" {{ 'selected' if diff_filter == d }}>{{ d }}</option>{% endfor %}
+      </select>
+    </div>
+    <div style="min-width:150px">
+      <label class="muted">Status</label>
+      <select name="status">
+        <option value="">All Statuses</option>
+        {% for s in ['Completed', 'Pending', 'Disabled'] %}<option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Filter</button>
+    <a class="btn btn-light" href="{{ url_for('labs') }}">Reset</a>
+  </form>
+</div>
+
+<div class="panel">
+  <table>
+    <thead><tr><th>#</th><th>Objective</th><th>Category</th><th>Difficulty</th><th>Points</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for item in items %}
+      <tr>
+        <td>{{ "%02d"|format(item.id) }}</td>
+        <td><strong>{{ item.title }}</strong><div class="muted">{{ item.target_route }}</div></td>
+        <td>{{ item.category }}</td>
+        <td><span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span></td>
+        <td>{{ item.points }}</td>
+        <td>
+          {% if item.status == 'Completed' %}<span class="badge badge-ok">Completed</span>
+          {% elif item.status == 'Pending' %}<span class="badge badge-warn">Pending</span>
+          {% else %}<span class="badge">Disabled</span>{% endif %}
+        </td>
+        <td><a class="btn btn-light btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">Open Lab</a></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">No labs match your filter criteria.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

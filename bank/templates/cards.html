@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Cards -- ROCK Bank{% endblock %}
+{% block content %}<main style="max-width:460px">
+<h1 style="font-size:26px">Your card</h1>
+<div class="panel" style="background:var(--brown);color:var(--ivory);margin-bottom:18px">
+  <div class="muted" style="color:#D9CFC2">Debit card</div>
+  <div style="font:600 19px/1 monospace;margin-top:6px">&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull; {{ row.number_masked[-4:] if row else '4521' }}</div>
+</div>
+<div class="panel">
+  <h3 style="font-size:16px">Raise a transaction dispute</h3>
+  <form method="post" enctype="multipart/form-data">
+    <div class="field"><label>Upload evidence</label><input type="file" name="proof"></div>
+    <button class="btn btn-light">Submit dispute</button>
+  </form>
+  {% if msg %}<p class="ok" style="margin-top:12px">{{msg}}</p>{% endif %}
+</div>
+</main>{% endblock %}

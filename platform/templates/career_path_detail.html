@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ cp.title }} -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div style="margin-bottom:14px"><a href="{{ url_for('career_paths') }}">&larr; Back to Career Paths</a></div>
+
+<div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:14px">
+    <div>
+      <div class="welcome-eyebrow">CAREER PATH &bull; {{ cp.difficulty|upper }}</div>
+      <h1>{{ cp.title }}</h1>
+      <p class="muted" style="max-width:65ch">{{ cp.description }}</p>
+    </div>
+    <div style="min-width:200px">
+      <div class="muted">Track Completion: <strong style="color:#fff">{{ done_cnt }} / {{ modules|length }} ({{ pct }}%)</strong></div>
+      <div class="bar"><div class="bar-fill" style="width:{{ pct }}%"></div></div>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('attack_box') }}">Launch Attack Box</a>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Path Modules</h2>
+  <table>
+    <thead><tr><th>#</th><th>Module / Objective</th><th>Category</th><th>Difficulty</th><th>Points</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for m in modules %}
+      <tr>
+        <td>{{ "%02d"|format(loop.index) }}</td>
+        <td><strong>{{ m.title }}</strong><div class="muted">{{ m.target_route }}</div></td>
+        <td>{{ m.category }}</td>
+        <td><span class="badge {{ 'badge-ok' if m.difficulty=='Beginner' else ('badge-warn' if m.difficulty=='Intermediate' else 'badge-err') }}">{{ m.difficulty }}</span></td>
+        <td>{{ m.points }}</td>
+        <td>
+          {% if m.done %}<span class="badge badge-ok">Completed</span>
+          {% elif not m.enabled %}<span class="badge">Paused</span>
+          {% else %}<span class="badge badge-warn">Pending</span>{% endif %}
+        </td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('lab_detail', slug=m.slug) }}">Start Module</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

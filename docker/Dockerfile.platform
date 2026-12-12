@@ -1,0 +1,28 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOST=0.0.0.0 \
+    PORT=5001 \
+    PLATFORM_DB=/data/platform.db \
+    PLATFORM_SECRET_FILE=/data/.platform_secret
+
+WORKDIR /app/platform
+
+RUN useradd --system --create-home --home-dir /app --shell /usr/sbin/nologin rockbank && \
+    mkdir -p /data && chown -R rockbank:rockbank /app /data
+
+COPY platform/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY platform/ /app/platform/
+RUN rm -f /app/platform/platform.db /app/platform/.platform_secret && \
+    chown -R rockbank:rockbank /app/platform /data
+
+USER rockbank
+EXPOSE 5001
+
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/', timeout=2)" || exit 1
+
+CMD ["python", "app.py"]

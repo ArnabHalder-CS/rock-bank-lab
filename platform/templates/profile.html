@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Profile &amp; Account -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<h1>Student Profile &amp; Account Linking</h1>
+<div class="grid-2">
+  <div class="panel">
+    <h2>Account Details</h2>
+    <p class="muted">Username: <strong>{{ u.username }}</strong> &middot; Auth: <span class="badge badge-blue">{{ u.auth_provider }}</span> &middot; Score: <strong>{{ stats.total_score }}/{{ stats.max_score }}</strong></p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="update_info">
+      <div class="field"><label>Display Name</label><input name="full_name" value="{{ u.full_name }}" required></div>
+      <div class="field"><label>Email</label><input name="email" type="email" value="{{ u.email }}" required></div>
+      <button class="btn btn-orange" type="submit">Update Profile</button>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>Password &amp; Google Account Linking</h2>
+    <form method="post" style="margin-bottom:18px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="change_password">
+      {% if has_local_password %}
+        <div class="field"><label>Current Password</label><input name="current_password" type="password" required></div>
+      {% else %}
+        <p class="muted">Your account currently signs in via Google only. Set a local password below to enable password login too.</p>
+      {% endif %}
+      <div class="field"><label>{{ 'New Password' if has_local_password else 'Set Local Password' }} (min 8 chars)</label><input name="new_password" type="password" required minlength="8"></div>
+      <button class="btn btn-ghost" type="submit">{{ 'Update Password' if has_local_password else 'Set Local Password' }}</button>
+    </form>
+
+    <div style="padding-top:14px;border-top:1px solid var(--border)">
+      <h3 style="font-size:15px">Google OAuth Link</h3>
+      {% if u.google_sub %}
+        <p class="muted">Google Sign-In is <span class="badge badge-ok">Linked</span> to this account (no Google password stored).</p>
+        <form method="post" action="{{ url_for('google_unlink') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Unlink Google Account</button>
+        </form>
+      {% elif google_oauth_enabled %}
+        <p class="muted">Link your verified Google account to sign in with either Google or your local password.</p>
+        <a class="google-btn" href="{{ url_for('google_link_start') }}">Link Google Account</a>
+      {% else %}
+        <p class="muted">Google OAuth is not configured on this instance (<code>GOOGLE_CLIENT_ID</code> / <code>GOOGLE_CLIENT_SECRET</code> unset).</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Submission History</h2>
+  <table>
+    <thead><tr><th>Objective</th><th>Submitted Value</th><th>Result</th><th>Points</th><th>State</th><th>Time</th></tr></thead>
+    <tbody>
+    {% for h in history %}
+      <tr>
+        <td>{{ by_slug[h.slug].title if h.slug in by_slug else h.slug }}</td>
+        <td><code>{{ h.submitted_value }}</code></td>
+        <td>{% if h.is_correct %}<span class="badge badge-ok">Correct</span>{% else %}<span class="badge badge-err">Incorrect</span>{% endif %}</td>
+        <td>+{{ h.points_awarded }}</td>
+        <td>{% if h.is_archived %}<span class="badge">Historical (Reset)</span>{% else %}<span class="badge badge-warn">Active</span>{% endif %}</td>
+        <td class="muted">{{ h.submitted_at }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">No submission history recorded yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Accounts -- ROCK Bank{% endblock %}
+{% block content %}<main>
+<h1 style="font-size:26px">Your accounts</h1>
+<a class="card-link" href="{{ url_for('account_detail', account_id=row.aid) }}">
+  <div class="muted">{{row.number_masked}}</div>
+  <div class="num" style="font-family:Georgia,serif;font-size:24px">&#8377; {{"%.2f"|format(row.balance)}}</div>
+</a>
+</main>{% endblock %}

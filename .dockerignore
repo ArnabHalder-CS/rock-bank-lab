@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.db-wal
+*.db-shm
+.platform_secret
+.env
+.rockbank.pids
+screenshots/
+dist/
+backups_*/
+.git/

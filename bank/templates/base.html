@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}ROCK Bank{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <a class="wordmark" href="{{ url_for('home') }}">ROCK <span>BANK</span></a>
+  <button class="nav-toggle" aria-label="Open menu" aria-expanded="false"><span></span></button>
+  <nav class="nav-links">
+    {% if u %}
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <a href="{{ url_for('accounts') }}">Accounts</a>
+      <a href="{{ url_for('transfers') }}">Transfers</a>
+      <a href="{{ url_for('transactions') }}">Transactions</a>
+      <a href="{{ url_for('statements') }}">Statements</a>
+      <a href="{{ url_for('cards') }}">Cards</a>
+      <a href="{{ url_for('profile') }}">Profile</a>
+      <a href="{{ url_for('support') }}">Support</a>
+      <a href="{{ url_for('notifications') }}">Notifications</a>
+      <a href="{{ url_for('loans') }}">Loans</a>
+      {% if u.role == 'admin' %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
+      <a href="{{ url_for('logout') }}">Log out</a>
+    {% else %}
+      <a href="{{ url_for('login') }}">Sign in</a>
+      <a class="btn btn-light" href="{{ url_for('register') }}">Open an account</a>
+    {% endif %}
+  </nav>
+</header>
+{% block content %}{% endblock %}
+<div class="footer">ROCK Bank &mdash; a simulated educational banking environment. Synthetic data only.</div>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

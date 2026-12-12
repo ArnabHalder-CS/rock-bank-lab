@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Attack Box -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+  <div>
+    <div class="welcome-eyebrow">ISOLATED PRACTICAL ENVIRONMENT</div>
+    <h1 style="margin-bottom:4px">ROCK Bank Attack Box</h1>
+    <div class="muted">Target URL: <code>{{ status.bank_url }}</code> &middot;
+      {% if status.reachable %}<span style="color:var(--green)">Target Online ({{ status.latency_ms }} ms)</span>
+      {% else %}<span style="color:var(--red)">Target Offline — start with python run_lab.py</span>{% endif %}
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <a class="btn btn-orange" href="{{ status.bank_url }}" target="_blank" rel="noopener">Launch ROCK Bank</a>
+    <a class="btn btn-ghost" href="{{ status.bank_gateway_url }}" target="_blank" rel="noopener">Via Gateway ({{ status.bank_gateway_url | replace('http://', '') }})</a>
+    <a class="btn btn-ghost" href="{{ url_for('labs') }}">Submit Flags ({{ stats.completed_count }}/20)</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <h3>Quick Target Scope</h3>
+    <table>
+      <thead><tr><th>#</th><th>Objective</th><th>Target Endpoint</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for o in objectives %}
+        <tr>
+          <td>{{ "%02d"|format(o.id) }}</td>
+          <td><a href="{{ url_for('lab_detail', slug=o.slug) }}">{{ o.title }}</a></td>
+          <td><code>{{ o.target_route }}</code></td>
+          <td>{% if o.slug in stats.completed_by_slug %}<span class="badge badge-ok">Solved</span>{% else %}<span class="badge badge-warn">Pending</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h3>Workspace Notes &amp; Origin Isolation</h3>
+    <p class="muted">For your security, the ROCK Bank target runs on an isolated origin (<code>{{ status.bank_url }}</code>) separate from the Academy (<code>:5001</code> / <code>:8080</code>). Launch it in a dedicated tab alongside your browser DevTools or HTTP intercepting proxy.</p>
+    <h4>Starter Target Accounts</h4>
+    <ul style="padding-left:18px;color:var(--muted)">
+      <li><code>arjun.mehta</code> / <code>Password@123</code> (Account <code>XXXX-XXXX-4521</code>)</li>
+      <li><code>neha.kapoor</code> / <code>Password@456</code> (Account <code>XXXX-XXXX-7788</code>)</li>
+      <li>Staff Invite Token: <code>/onboard/a91f7e2c</code></li>
+    </ul>
+  </div>
+</div>
+{% endblock %}
