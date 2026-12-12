@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://be-a-mastermind.onrender.com/sitemap.xml

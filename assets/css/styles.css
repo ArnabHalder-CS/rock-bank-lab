@@ -1508,6 +1508,7 @@ code {
   color: var(--text-secondary);
 }
 
+.footer-col h3,
 .footer-col h4 {
   margin: 0 0 12px;
   font-family: var(--font-mono);
