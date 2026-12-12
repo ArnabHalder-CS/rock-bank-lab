@@ -2,14 +2,14 @@
   "product": "BE A MASTERMIND \u2014 ROCK BANK LAB",
   "version": "2.0.0",
   "release_date": "2026-12-12",
-  "repository_url": "https://github.com/ArnabHalder-CS/WEB-TESTING-LAB-",
-  "release_url": "https://github.com/ArnabHalder-CS/WEB-TESTING-LAB-/releases/tag/v2.0.0",
+  "repository_url": "https://github.com/ArnabHalder-CS/rock-bank-lab",
+  "release_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/tag/v2.0.0",
   "entry_point": "http://127.0.0.1:8080",
   "platforms": {
     "windows": {
       "name": "Windows / Unified Lab Package",
       "asset_name": "ROCK-BANK-LAB-v2.0.0-windows.zip",
-      "download_url": "https://github.com/ArnabHalder-CS/WEB-TESTING-LAB-/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-windows.zip",
+      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-windows.zip",
       "size_bytes": 136478,
       "size_human": "133.3 KB",
       "sha256": "673e5c6e246bc0096942ae1c6d96009dae9708719cc03d0a1b85dd1db5b5b4b7",
@@ -22,7 +22,7 @@
     "linux": {
       "name": "Linux Native Package",
       "asset_name": "ROCK-BANK-LAB-v2.0.0-linux.tar.gz",
-      "download_url": "https://github.com/ArnabHalder-CS/WEB-TESTING-LAB-/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-linux.tar.gz",
+      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-linux.tar.gz",
       "size_bytes": 97217,
       "size_human": "94.9 KB",
       "sha256": "f7372e1118ed6e9ebbf48d8133c37ae5badde5f653c8c97d726a3ccfcace4a21",
@@ -35,7 +35,7 @@
     "docker": {
       "name": "Docker / Docker Compose",
       "asset_name": "ROCK-BANK-LAB-v2.0.0-docker.zip",
-      "download_url": "https://github.com/ArnabHalder-CS/WEB-TESTING-LAB-/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-docker.zip",
+      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-docker.zip",
       "size_bytes": 134013,
       "size_human": "130.9 KB",
       "sha256": "fa8ae0bcdaf85d573b2aa1d7b038814f35d265c932fa60763c8f462d1752d97b",
@@ -48,7 +48,7 @@
     "macos": {
       "name": "macOS Package",
       "asset_name": "ROCK-BANK-LAB-v2.0.0-macos.zip",
-      "download_url": "https://github.com/ArnabHalder-CS/WEB-TESTING-LAB-/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-macos.zip",
+      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-macos.zip",
       "size_bytes": 134013,
       "size_human": "130.9 KB",
       "sha256": "fa8ae0bcdaf85d573b2aa1d7b038814f35d265c932fa60763c8f462d1752d97b",
@@ -110,7 +110,7 @@
     },
     "checksums": {
       "asset_name": "SHA256SUMS.txt",
-      "download_url": "https://github.com/ArnabHalder-CS/WEB-TESTING-LAB-/releases/download/v2.0.0/SHA256SUMS.txt",
+      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt",
       "size_bytes": 1217,
       "size_human": "1.2 KB",
       "sha256": "b036039131dcf9fb5322a144783195c461f400df218d73671042dd3b756f2927",
