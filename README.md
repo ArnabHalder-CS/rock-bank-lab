@@ -1,6 +1,10 @@
 # ROCK BANK LAB
 
 <p align="center">
+  <img src="docs/assets/hero-showcase.png" alt="BE A MASTERMIND — ROCK BANK LAB v2.0.0" width="760" />
+</p>
+
+<p align="center">
   <strong>BE A MASTERMIND — Offensive Security Training Platform &amp; Simulated Banking Target • v2.0.0</strong><br />
   <em>20 Vulnerabilities • One Banking Environment • Unlimited Learning</em>
 </p>
