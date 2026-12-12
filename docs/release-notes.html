@@ -30,7 +30,7 @@
       <div class="legal-header">
         <span class="section-kicker">DOCUMENTATION &amp; CHANGELOG</span>
         <h1>Release Notes — v2.0.0</h1>
-        <p class="legal-meta">Release Date: 2026-12-11 · Verified Windows Distribution + Public Website Integration</p>
+        <p class="legal-meta">Release Date: 2026-12-12 · ROCK BANK LAB v2.0.0 + Public Website Integration</p>
       </div>
 
       <div class="legal-notice">
@@ -51,18 +51,17 @@
       <section class="legal-section">
         <h2>Public Website v2.0.0 — Release Integration</h2>
         <ul>
-          <li>Connected Download Centre and Documentation Centre dynamically to <code>release.json</code> and <code>downloads/SHA256SUMS.txt</code>.</li>
-          <li>Published verified downloadable PDF guides (Installation, Windows Setup, Linux Setup, VirtualBox Provisioning, Commands &amp; Examples, Troubleshooting).</li>
+          <li>Connected Download Centre and Documentation Centre dynamically to <code>release.json</code> and GitHub Releases <code>v2.0.0</code>.</li>
+          <li>Published downloadable PDF guides (Installation, Windows Setup, Linux Setup, Docker Setup, Commands &amp; Examples, Troubleshooting).</li>
           <li>Added standalone website server (<code>serve_website.py</code> on port <code>4173</code>) isolated from the training platform ports (<code>8080</code> / <code>5000</code> / <code>5001</code>).</li>
         </ul>
       </section>
 
       <section class="legal-section">
-        <h2>Pending Platform Milestones</h2>
+        <h2>Host Verification Scope</h2>
         <ul>
-          <li>Live execution testing of the non-root Linux scripts (<code>install_linux.sh</code>) on Ubuntu 24.04 LTS / Kali Linux.</li>
-          <li>Building and exporting a pre-tested VirtualBox <code>.ova</code> appliance from the included <code>vm/</code> provisioning suite.</li>
-          <li>Docker Compose packaging and macOS host validation.</li>
+          <li><strong>Windows 10/11:</strong> Tested end-to-end with <code>install_windows.bat</code>, <code>start_lab.bat</code>, gateway routing, and automated suites.</li>
+          <li><strong>Linux / Docker / macOS:</strong> Distribution archives and scripts are packaged and checksum-published; run on your target host following the setup guides.</li>
         </ul>
       </section>
 
