@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Search -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<h1>Search Labs &amp; Career Paths</h1>
+<div class="panel">
+  <form method="get" style="display:flex;gap:10px">
+    <input name="q" value="{{ q }}" placeholder="Search by vulnerability, CWE, route, or track..." autofocus>
+    <button class="btn btn-orange" type="submit">Search</button>
+  </form>
+</div>
+
+{% if q %}
+  <div class="panel">
+    <h2>Matching Objectives ({{ matched_labs|length }})</h2>
+    <table>
+      <thead><tr><th>#</th><th>Objective</th><th>Category</th><th>Route</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for o in matched_labs %}
+        <tr>
+          <td>{{ "%02d"|format(o.id) }}</td>
+          <td><a href="{{ url_for('lab_detail', slug=o.slug) }}">{{ o.title }}</a></td>
+          <td>{{ o.category }}</td>
+          <td><code>{{ o.target_route }}</code></td>
+          <td>{% if o.done %}<span class="badge badge-ok">Completed</span>{% else %}<span class="badge badge-warn">Pending</span>{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted">No matching vulnerability objectives for "{{ q }}".</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <h2>Matching Career Paths ({{ matched_paths|length }})</h2>
+    {% for cp in matched_paths %}
+      <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <a href="{{ url_for('career_path_detail', slug=cp.slug) }}"><strong>{{ cp.title }}</strong></a> &middot; <span class="badge">{{ cp.difficulty }}</span>
+        <div class="muted">{{ cp.description }}</div>
+      </div>
+    {% else %}
+      <p class="muted">No matching career paths.</p>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

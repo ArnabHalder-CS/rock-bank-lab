@@ -1,0 +1,93 @@
+/* ROCK BANK design system -- deep brown / copper / warm ivory / wine red / white */
+:root{
+  --brown:#382820; --brown-ink:#2A1D17; --copper:#B8734E; --copper-light:#D7A479;
+  --ivory:#F4EFE5; --wine:#762E38; --wine-dark:#5c232b; --white:#FFFFFF;
+  --border:#DED5CA; --muted:#74685F; --text:#2D2926;
+  --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  --sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --radius:8px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ivory);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--serif);color:var(--brown);margin:0 0 .4em;font-weight:700}
+a{color:var(--wine);text-decoration:none}
+.num{font-family:var(--serif);font-variant-numeric:tabular-nums}
+
+/* ---- header / nav ---- */
+.site-header{display:flex;align-items:center;gap:28px;padding:18px 5vw;background:var(--white);border-bottom:1px solid var(--border);position:relative;z-index:10}
+.wordmark{font-family:var(--serif);font-size:22px;font-weight:700;color:var(--brown);margin-right:auto;letter-spacing:.2px}
+.wordmark span{color:var(--wine)}
+.nav-links{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.nav-links a{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--brown);text-transform:uppercase;white-space:nowrap}
+.nav-links a:hover{color:var(--wine)}
+.nav-toggle{display:none;background:none;border:1px solid var(--border);border-radius:var(--radius);width:40px;height:40px;cursor:pointer;padding:0;align-items:center;justify-content:center}
+.nav-toggle span{display:block;width:18px;height:2px;background:var(--brown);margin:0 auto;position:relative}
+.nav-toggle span::before,.nav-toggle span::after{content:"";display:block;width:18px;height:2px;background:var(--brown);position:absolute;left:0}
+.nav-toggle span::before{top:-6px}
+.nav-toggle span::after{top:6px}
+
+@media (max-width:820px){
+  .nav-links{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;flex-direction:column;align-items:flex-start;gap:12px;padding:14px 5vw;border-bottom:1px solid var(--border)}
+  .nav-links.open{display:flex}
+  .nav-toggle{display:inline-flex}
+}
+
+/* ---- hero (bank homepage) ---- */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:64px 5vw 48px;background:var(--brown);color:var(--ivory)}
+.eyebrow{display:flex;align-items:center;gap:10px;font:600 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--copper-light);margin-bottom:22px}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--copper)}
+.hero h1{color:var(--ivory);font-size:clamp(34px,4.6vw,58px);line-height:1.08;margin-bottom:20px}
+.hero h1 em{font-style:italic;color:var(--copper-light)}
+.hero p{max-width:46ch;color:#D9CFC2;font-size:17px;margin-bottom:28px}
+.hero-ctas{display:flex;gap:14px;flex-wrap:wrap}
+.hero-visual{display:flex;align-items:center;justify-content:center}
+@media (max-width:820px){.hero{grid-template-columns:1fr}.hero-visual{order:-1}}
+
+/* ---- buttons ---- */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;font:600 13px/1 var(--sans);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;border:1px solid transparent;transition:transform .15s ease, box-shadow .15s ease}
+.btn-primary{background:var(--wine);color:#fff;box-shadow:0 6px 18px rgba(118,46,56,.3)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(118,46,56,.38)}
+.btn-ghost{background:transparent;color:var(--ivory);border-color:rgba(244,239,229,.35)}
+.btn-ghost:hover{border-color:var(--copper-light);color:var(--copper-light)}
+.btn-light{background:#fff;color:var(--brown);border-color:var(--border)}
+.btn-light:hover{border-color:var(--copper)}
+.btn:focus-visible{outline:3px solid var(--copper);outline-offset:2px}
+button.btn{font-family:var(--sans)}
+
+/* ---- layout ---- */
+main{max-width:1040px;margin:0 auto;padding:40px 5vw}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.panel{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.hairline{border-top:1px solid var(--border)}
+
+/* ---- the one bold moment: balance ledger ---- */
+.ledger{background:var(--brown);color:var(--ivory);border-radius:14px;padding:28px 30px;margin-bottom:22px}
+.ledger .label{font:600 12px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--copper-light);margin-bottom:10px}
+.ledger .amount{font-family:var(--serif);font-size:44px;font-variant-numeric:tabular-nums;border-bottom:3px solid var(--copper);display:inline-block;padding-bottom:6px}
+.ledger .actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+
+/* ---- forms ---- */
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px}
+input,select,textarea{width:100%;padding:11px 13px;border:1px solid var(--border);border-radius:var(--radius);font:inherit;background:#fff}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--copper);outline-offset:1px;border-color:var(--copper)}
+textarea{resize:vertical}
+
+/* ---- tables ---- */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:10px 8px;border-bottom:2px solid var(--border)}
+td{padding:12px 8px;border-bottom:1px solid var(--border);font-size:14px}
+tr:last-child td{border-bottom:none}
+.credit{color:#2b6b45}
+.debit{color:var(--wine)}
+
+/* ---- misc ---- */
+.muted{color:var(--muted);font-size:14px}
+.err{color:#9b2b2b;font-size:14px}
+.ok{color:#2b6b45;font-size:14px}
+.badge{display:inline-block;font:600 11px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--ivory);color:var(--brown);border:1px solid var(--border)}
+.footer{text-align:center;color:var(--muted);font-size:13px;padding:34px 5vw;border-top:1px solid var(--border)}
+pre{white-space:pre-wrap;word-break:break-all;background:#F0EEE6;padding:12px;border-radius:6px;font-size:13px}
+.card-link{display:block;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:18px;transition:border-color .15s ease, transform .15s ease}
+.card-link:hover{border-color:var(--copper);transform:translateY(-2px)}

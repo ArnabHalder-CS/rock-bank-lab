@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Career Paths -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h1>Cybersecurity Career Paths</h1>
+    <p class="muted">Structured learning tracks mapped directly to the 20 ROCK Bank vulnerability objectives.</p>
+  </div>
+  <span class="badge badge-blue">{{ stats.completed_count }} / {{ stats.total_active }} Objectives Solved</span>
+</div>
+
+<div class="paths-grid">
+  {% for cp in stats.career_paths %}
+  <article class="path-card">
+    <div class="path-top">
+      <span class="badge badge-orange">{{ cp.modules|length }} Modules &middot; ~{{ cp.estimated_hours }}h</span>
+      <span class="badge {{ 'badge-ok' if cp.difficulty=='Beginner' else ('badge-warn' if cp.difficulty=='Intermediate' else 'badge-err') }}">{{ cp.difficulty }}</span>
+    </div>
+    <h3>{{ cp.title }}</h3>
+    <p>{{ cp.description }}</p>
+    <div style="margin-bottom:10px">
+      {% for m in cp.modules[:4] %}
+        <span class="badge" style="margin:2px 2px 2px 0">{{ by_slug[m].title }}</span>
+      {% endfor %}
+      {% if cp.modules|length > 4 %}<span class="badge">+{{ cp.modules|length - 4 }} more</span>{% endif %}
+    </div>
+    <div class="muted">{{ cp.done }} / {{ cp.total }} modules completed ({{ cp.percent }}%)</div>
+    <div class="bar"><div class="bar-fill" style="width:{{ cp.percent }}%"></div></div>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('career_path_detail', slug=cp.slug) }}">Open Track</a>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

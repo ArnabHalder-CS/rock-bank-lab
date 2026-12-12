@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}ROCK BANK LAB 2.0 -- Cybersecurity Training Range{% endblock %}
+{% block public_content %}
+<main style="max-width:1180px;margin:32px auto;padding:0 5vw;width:100%">
+  <div class="welcome-banner" style="margin-bottom:24px">
+    <div>
+      <div class="welcome-eyebrow">ROCK BANK LAB 2.0 &bull; CYBERSECURITY RANGE</div>
+      <h1>Hands-On Banking Security Training Across {{ total_labs }} Real-World Vulnerabilities</h1>
+      <p>Train across SOC Analyst, Junior Penetration Tester, and Defense Specialist career tracks against an isolated, realistic Indian retail banking target.</p>
+      <div class="welcome-ctas">
+        <a class="btn btn-orange" href="{{ url_for('register') }}">Create Student Account</a>
+        <a class="btn btn-ghost" href="{{ url_for('login') }}">Student Sign In</a>
+        <a class="btn btn-ghost" href="{{ url_for('instructor_login') }}">Instructor Console</a>
+      </div>
+    </div>
+    <div class="welcome-art" aria-hidden="true">
+      <svg width="200" height="160" viewBox="0 0 190 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="95,8 145,36 145,92 95,120 45,92 45,36" stroke="#3B82F6" stroke-width="1.5" fill="#131B2E"/>
+        <polygon points="95,24 132,45 132,83 95,104 58,83 58,45" stroke="#F97316" stroke-width="1.8" fill="#171E2E"/>
+        <circle cx="95" cy="64" r="18" stroke="#38BDF8" stroke-width="2"/>
+        <path d="M88 64l5 5 10-10" stroke="#F97316" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="paths-grid">
+    {% for cp in career_paths %}
+    <div class="path-card">
+      <div class="path-top">
+        <span class="badge badge-orange">{{ cp.modules|length }} Modules</span>
+        <span class="badge">{{ cp.difficulty }}</span>
+      </div>
+      <h3>{{ cp.title }}</h3>
+      <p>{{ cp.description }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}

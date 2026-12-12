@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Open an account -- ROCK Bank{% endblock %}
+{% block content %}<main style="max-width:420px">
+<h1 style="font-size:28px">Open an account</h1>
+<div class="panel"><form method="post">
+  <div class="field"><label>Username</label><input name="username"></div>
+  <div class="field"><label>Password</label><input name="password" type="password"></div>
+  <input type="hidden" name="is_premium" value="0"><input type="hidden" name="daily_limit" value="50000">
+  <button class="btn btn-primary" style="width:100%;justify-content:center">Open account</button>
+  {% if error %}<p class="err" style="margin-top:12px">{{error}}</p>{% endif %}
+</form></div>
+</main>{% endblock %}

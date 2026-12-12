@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h1>Student Leaderboard</h1>
+    <p class="muted">Live rankings computed strictly from verified flag completions in ROCK BANK LAB.</p>
+  </div>
+  <span class="badge badge-orange">{{ rows|length }} Active Students</span>
+</div>
+
+<div class="panel">
+  <table>
+    <thead><tr><th>Rank</th><th>Student</th><th>Cohort</th><th>Solved Labs</th><th>Achievements</th><th>Total Score</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr style="{{ 'background:rgba(249,115,22,.08);' if r.id == u.id }}">
+        <td><strong>#{{ r.rank }}</strong></td>
+        <td>
+          <strong>{{ r.full_name }}</strong>
+          {% if r.id == u.id %}<span class="badge badge-orange">You</span>{% endif %}
+          <div class="muted">@{{ r.username }}</div>
+        </td>
+        <td>{{ r.cohort_name or 'Independent' }}</td>
+        <td>{{ r.completed_count }} / 20</td>
+        <td>{{ r.badge_count }}</td>
+        <td><strong style="color:var(--blue-bright)">{{ r.total_score }} pts</strong></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="muted">No active students ranked yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

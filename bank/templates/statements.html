@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Statements -- ROCK Bank{% endblock %}
+{% block content %}<main>
+<h1 style="font-size:26px">Statements</h1>
+<div class="panel" style="margin-bottom:18px">
+  <a href="{{ url_for('statements_download', file='jan_2026.txt') }}">January 2026 e-statement</a>
+</div>
+<div class="panel">
+  <h3 style="font-size:16px">Import a statement from another bank</h3>
+  <p class="muted">Upload an XML export and we'll bring it into your history.</p>
+  <form method="post" action="{{ url_for('statements_import') }}">
+    <textarea name="xml" rows="5" placeholder="&lt;statement&gt;&lt;line&gt;...&lt;/line&gt;&lt;/statement&gt;"></textarea>
+    <button class="btn btn-light" style="margin-top:10px">Import</button>
+  </form>
+</div>
+</main>{% endblock %}

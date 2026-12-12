@@ -1,8 +1,48 @@
+# Python
 __pycache__/
-*.pyc
-bank.db
-statements/
-secrets/
-internal/
-uploads/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Runtime SQLite databases, secrets & PID state
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.platform_secret
 .env
+.rockbank.pids
+
+# Bank runtime-generated lab artifacts
+bank/rockbank.db
+bank/uploads/
+bank/statements/
+bank/secrets_store/
+bank/internal_feed/
+
+# Platform runtime artifacts
+platform/platform.db
+platform/.platform_secret
+
+# Confidential instructor solutions (keep separate from public Git repo)
+docs/instructor/
+
+# Build, release, screenshots & local backups
+dist/
+screenshots/
+backups_*/
+
+# VM / VirtualBox build artifacts
+.vagrant/
+*.ova
+*.ovf
+*.vmdk
+*.vdi
+*.log
+
+# OS noise
+.DS_Store
+Thumbs.db

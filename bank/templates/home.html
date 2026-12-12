@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}ROCK Bank -- Banking that moves with your life.{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <div class="eyebrow">ROCK BANK &bull; DIGITAL RETAIL BANKING &bull; EST. 2024</div>
+    <h1>Banking built for<br><em>how you actually live.</em></h1>
+    <p>Accounts, transfers, cards and support that work the way a modern Indian household
+       banks &mdash; clear, fast, and built on a ledger you can trust.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="{{ url_for('register') }}">Open an account</a>
+      <a class="btn btn-ghost" href="{{ url_for('login') }}">Sign in</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <svg width="280" height="280" viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ROCK Bank seal">
+      <circle cx="140" cy="140" r="136" stroke="#5c4536" stroke-width="1"/>
+      <circle cx="140" cy="140" r="110" stroke="#6b5141" stroke-width="1"/>
+      <circle cx="140" cy="140" r="84" fill="#2A1D17" stroke="#B8734E" stroke-width="2"/>
+      <text x="140" y="132" font-family="Georgia, serif" font-size="40" fill="#F4EFE5" text-anchor="middle" font-weight="700">RB</text>
+      <text x="140" y="158" font-family="-apple-system,sans-serif" font-size="10" letter-spacing="3" fill="#D7A479" text-anchor="middle">EST. 2024</text>
+      <circle cx="140" cy="140" r="84" stroke="#B8734E" stroke-width="2" stroke-dasharray="4 10"/>
+    </svg>
+  </div>
+</section>
+<main>
+  <h2 style="margin-bottom:18px">Everything your account needs</h2>
+  <div class="grid">
+    <a class="card-link" href="{{ url_for('accounts') if u else url_for('login') }}"><h3 style="font-size:17px">Accounts</h3><p class="muted">Savings &amp; current accounts, one view.</p></a>
+    <a class="card-link" href="{{ url_for('transfers') if u else url_for('login') }}"><h3 style="font-size:17px">Transfers</h3><p class="muted">Send money in seconds.</p></a>
+    <a class="card-link" href="{{ url_for('cards') if u else url_for('login') }}"><h3 style="font-size:17px">Cards</h3><p class="muted">Manage your debit card and disputes.</p></a>
+    <a class="card-link" href="{{ url_for('loans') if u else url_for('login') }}"><h3 style="font-size:17px">Loans</h3><p class="muted">Check your eligibility instantly.</p></a>
+  </div>
+</main>
+{% endblock %}

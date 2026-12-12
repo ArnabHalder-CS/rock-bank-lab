@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Completion Certificate -- ROCK BANK ACADEMY{% endblock %}
+{% block content %}
+{% if eligible %}
+<div class="cert">
+  <div class="muted" style="text-transform:uppercase;letter-spacing:.14em;font-weight:700">ROCK BANK LAB &bull; CYBERSECURITY TRAINING</div>
+  <h1 style="font-size:34px;margin:14px 0">Certificate of Completion</h1>
+  <p class="muted">This certifies that</p>
+  <h2 style="font-size:28px;color:var(--orange)">{{ u.full_name }}</h2>
+  <p>has successfully investigated and verified all <strong>{{ stats.total_active }}</strong> active cybersecurity vulnerability objectives in the ROCK BANK LAB environment, earning <strong>{{ stats.total_score }} / {{ stats.max_score }}</strong> points.</p>
+  <div style="margin-top:26px;display:flex;justify-content:space-around;flex-wrap:wrap;gap:14px">
+    <div><div class="muted">Cohort</div><strong>{{ u.cohort_name or 'Independent' }}</strong></div>
+    <div><div class="muted">Verification ID</div><strong>{{ cert_code }}</strong></div>
+    <div><div class="muted">Issued</div><strong>{{ issued_date }}</strong></div>
+  </div>
+</div>
+{% else %}
+<div class="panel" style="max-width:620px;margin:0 auto">
+  <h1>Completion Certificate</h1>
+  <p>Complete all active vulnerability objectives to unlock your verified completion certificate.</p>
+  <p><strong>Current Progress:</strong> {{ stats.completed_count }} / {{ stats.total_active }} objectives ({{ stats.percent }}%)</p>
+  <div class="bar" style="margin-bottom:16px"><div class="bar-fill" style="width:{{ stats.percent }}%"></div></div>
+  <a class="btn btn-primary" href="{{ url_for('labs') }}">Continue Labs</a>
+</div>
+{% endif %}
+{% endblock %}

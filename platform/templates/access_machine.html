@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Access Machine -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<h1>Access Machine &amp; Lab Connectivity</h1>
+<p class="muted">Live connection status and target coordinates for your isolated ROCK Bank environment.</p>
+
+<div class="grid-2">
+  <div class="panel">
+    <h3>Target Machine Status</h3>
+    <div style="display:flex;align-items:center;gap:10px;margin:12px 0">
+      {% if status.reachable %}
+        <span class="badge badge-ok">ONLINE &bull; HTTP {{ status.status_code }}</span>
+        <span class="muted">Latency: {{ status.latency_ms }} ms</span>
+      {% else %}
+        <span class="badge badge-err">OFFLINE / UNREACHABLE</span>
+      {% endif %}
+    </div>
+    <table>
+      <tr><th>Target URL</th><td><code>{{ status.bank_url }}</code></td></tr>
+      <tr><th>Gateway Entry</th><td><code>http://127.0.0.1:8080</code></td></tr>
+      <tr><th>Isolation Mode</th><td>Separate process, separate DB, separate origin</td></tr>
+      <tr><th>Customer Seed 1</th><td><code>arjun.mehta</code> / <code>Password@123</code></td></tr>
+      <tr><th>Customer Seed 2</th><td><code>neha.kapoor</code> / <code>Password@456</code></td></tr>
+      <tr><th>Onboarding Token</th><td><code>/onboard/a91f7e2c</code></td></tr>
+    </table>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-orange" href="{{ url_for('attack_box') }}">Open Attack Box</a>
+      <a class="btn btn-ghost" href="{{ status.bank_url }}" target="_blank" rel="noopener">Open Direct Target</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Lab Reset &amp; Safety Guidelines</h3>
+    <p class="muted">The ROCK Bank machine intentionally contains 20 vulnerabilities (SQLi, XSS, SSRF, XXE, pickle RCE, upload traversal). Keep it bound strictly to localhost or your Host-Only VM network.</p>
+    <p class="muted">If a single-use resource (such as <code>/onboard/a91f7e2c</code> or cashback redemption) is consumed, reset only the target database without losing your Academy progress:</p>
+    <pre style="background:#0B0E14;border:1px solid var(--border);padding:12px;border-radius:8px;overflow:auto">python run_lab.py --reset-bank</pre>
+  </div>
+</div>
+{% endblock %}

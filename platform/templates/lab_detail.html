@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}{{ obj.title }} -- ROCK BANK ACADEMY{% endblock %}
+{% block content %}
+<div style="margin-bottom:14px"><a href="{{ url_for('labs') }}">&larr; Back to all labs</a></div>
+
+<div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:12px">
+    <div>
+      <div class="muted">Objective #{{ "%02d"|format(obj.id) }} &middot; {{ obj.category }} &middot; {{ obj.points }} pts</div>
+      <h1 style="margin-top:4px">{{ obj.title }}</h1>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <span class="badge">{{ obj.difficulty }}</span>
+        <span class="badge">Target: {{ obj.target_route }}</span>
+        {% if completion %}<span class="badge badge-ok">Completed ({{ completion.completed_at }})</span>
+        {% elif not enabled %}<span class="badge badge-err">Disabled by Instructor</span>
+        {% else %}<span class="badge badge-warn">Pending</span>{% endif %}
+      </div>
+    </div>
+    <a class="btn btn-primary" href="{{ bank_url }}" target="_blank" rel="noopener">Open ROCK Bank Target</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div>
+    <div class="panel">
+      <h3>What It Means</h3>
+      <p>{{ obj.what_it_means }}</p>
+      <h3>Why It Happens</h3>
+      <p>{{ obj.why_it_happens }}</p>
+      <h3>How to Identify It</h3>
+      <p>{{ obj.how_to_identify }}</p>
+    </div>
+
+    <div class="panel">
+      <h3>Lab Instructions</h3>
+      <ol style="padding-left:20px;margin:0 0 14px">
+        {% for step in obj.lab_instructions %}<li>{{ step }}</li>{% endfor %}
+      </ol>
+      <h3>Learning Objectives</h3>
+      <ul style="padding-left:20px;margin:0 0 14px">
+        {% for lo in obj.learning_objectives %}<li>{{ lo }}</li>{% endfor %}
+      </ul>
+      <h3>Expected Evidence</h3>
+      <p class="muted">{{ obj.expected_evidence }}</p>
+      <h3>Remediation &amp; Key Concepts</h3>
+      <p>{{ obj.remediation }}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        {% for c in obj.concepts %}<span class="badge">{{ c }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h3>Submit Evidence Flag</h3>
+      {% if not enabled %}
+        <p class="flash flash-err">Submissions are currently paused for this lab by your instructor.</p>
+      {% else %}
+        <form method="post" action="{{ url_for('submit_flag', slug=obj.slug) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field">
+            <label>Captured Flag</label>
+            <input name="flag" placeholder="FLAG{...}" required>
+          </div>
+          <button class="btn btn-primary" style="width:100%">Verify &amp; Submit Flag</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="panel">
+      <h3>Hints</h3>
+      {% for h in obj.hints %}
+        {% set idx = loop.index0 %}
+        <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+          {% if idx in unlocked_hints %}
+            <strong>Hint {{ loop.index }}:</strong>
+            <p style="margin:4px 0 0">{{ h }}</p>
+          {% else %}
+            <form method="post" action="{{ url_for('unlock_hint', slug=obj.slug) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="hint_index" value="{{ idx }}">
+              <button class="btn btn-light btn-sm" type="submit">Reveal Hint {{ loop.index }}</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="panel">
+      <h3>Recent Attempts</h3>
+      <table>
+        <thead><tr><th>Submitted</th><th>Status</th><th>When</th></tr></thead>
+        <tbody>
+        {% for a in attempts %}
+          <tr>
+            <td><code>{{ a.submitted_value }}</code></td>
+            <td>{% if a.is_correct %}<span class="badge badge-ok">Correct</span>{% else %}<span class="badge badge-err">Incorrect</span>{% endif %}</td>
+            <td class="muted">{{ a.submitted_at }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="3" class="muted">No attempts yet.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

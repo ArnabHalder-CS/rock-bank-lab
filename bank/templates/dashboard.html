@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% block title %}Dashboard -- ROCK Bank{% endblock %}
+{% block content %}<main>
+<h1 style="font-size:26px">Hello, {{row.display_name}}</h1>
+<div class="ledger">
+  <div class="label">{{row.number_masked}}</div>
+  <div class="amount num">&#8377; {{"%.2f"|format(row.balance)}}</div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{{ url_for('transfers') }}">Send money</a>
+    <a class="btn btn-ghost" href="{{ url_for('statements') }}">Statements</a>
+    <a class="btn btn-ghost" href="{{ url_for('cards') }}">Cards</a>
+  </div>
+</div>
+<div class="panel" style="margin-bottom:20px">
+  <h3 style="font-size:16px">Welcome cashback</h3>
+  <p class="muted">New customers get &#8377;100 cashback, once.</p>
+  <form method="post" action="{{ url_for('redeem_cashback') }}"><button class="btn btn-primary">Claim &#8377;100</button></form>
+</div>
+<h2 style="font-size:18px">Recent activity</h2>
+<div class="panel"><table>
+  {% for t in txns %}<tr><td>{{t.description}}</td><td class="num {{'credit' if t.amount>0 else 'debit'}}">{{"%.2f"|format(t.amount)}}</td></tr>
+  {% else %}<tr><td class="muted">No transactions yet.</td></tr>{% endfor %}
+</table></div>
+</main>{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Achievements -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h1>Achievements &amp; Milestones</h1>
+    <p class="muted">Badges are awarded automatically when you verify the corresponding vulnerability flags.</p>
+  </div>
+  <span class="badge badge-blue">{{ stats.achievements_earned }} / {{ stats.achievements_total }} Earned ({{ stats.achievements_pct }}%)</span>
+</div>
+
+<div class="paths-grid">
+  {% for a in achievements %}
+  {% set earned_at = earned_map.get(a.slug) %}
+  <article class="path-card" style="{{ 'border-color:rgba(59,130,246,.5);' if earned_at }}">
+    <div class="path-top">
+      <span class="badge">{{ a.category }}</span>
+      {% if earned_at %}<span class="badge badge-ok">Earned</span>{% else %}<span class="badge">Locked</span>{% endif %}
+    </div>
+    <h3>{{ a.title }}</h3>
+    <p>{{ a.description }}</p>
+    {% if earned_at %}
+      <div class="muted" style="color:var(--blue-bright)">Unlocked: {{ earned_at }}</div>
+    {% else %}
+      <div class="muted">Complete required objectives to unlock (+{{ a.points_bonus }} milestone value)</div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

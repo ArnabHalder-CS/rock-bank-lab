@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Lab Availability Controls -- ROCK BANK ACADEMY{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+  <h1>Lab Availability Controls</h1>
+  <a class="btn btn-primary" href="{{ url_for('instructor_solutions') }}">View Instructor Solutions</a>
+</div>
+
+<div class="panel">
+  <p class="muted">Pause or enable individual labs for students. Disabling a lab prevents flag submissions while preserving existing scores.</p>
+  <table>
+    <thead><tr><th>#</th><th>Objective</th><th>Category</th><th>Difficulty</th><th>Points</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for item in items %}
+      <tr>
+        <td>{{ "%02d"|format(item.id) }}</td>
+        <td><strong>{{ item.title }}</strong><div class="muted">{{ item.target_route }}</div></td>
+        <td>{{ item.category }}</td>
+        <td>{{ item.difficulty }}</td>
+        <td>{{ item.points }}</td>
+        <td>{% if item.enabled %}<span class="badge badge-ok">Enabled</span>{% else %}<span class="badge badge-err">Paused</span>{% endif %}</td>
+        <td>
+          <form method="post" action="{{ url_for('instructor_toggle_lab', slug=item.slug) }}" style="margin:0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-light btn-sm" type="submit">{{ 'Pause' if item.enabled else 'Enable' }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

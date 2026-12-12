@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Student Management -- ROCK BANK ACADEMY{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+  <h1>Student Management</h1>
+  <a class="btn btn-light" href="{{ url_for('instructor_export_csv', cohort_id=cohort_id) if cohort_id else url_for('instructor_export_csv') }}">Export CSV</a>
+</div>
+
+<div class="panel">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+    <div style="flex:1;min-width:200px">
+      <label class="muted">Search</label>
+      <input name="q" value="{{ q }}" placeholder="Username, name, or email...">
+    </div>
+    <div style="min-width:200px">
+      <label class="muted">Cohort</label>
+      <select name="cohort_id">
+        <option value="">All Cohorts</option>
+        {% for ch in cohorts %}<option value="{{ ch.id }}" {{ 'selected' if cohort_id == ch.id }}>{{ ch.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Search</button>
+    <a class="btn btn-light" href="{{ url_for('instructor_students') }}">Reset</a>
+  </form>
+</div>
+
+<div class="panel">
+  <table>
+    <thead><tr><th>Student</th><th>Email</th><th>Cohort</th><th>Progress</th><th>Score</th><th>Account</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for item in items %}
+      <tr>
+        <td><strong>{{ item.user.full_name }}</strong><div class="muted">{{ item.user.username }}</div></td>
+        <td>{{ item.user.email }}</td>
+        <td>{{ item.user.cohort_name or 'None' }}</td>
+        <td>{{ item.stats.completed_count }} / {{ item.stats.total_active }} ({{ item.stats.percent }}%)</td>
+        <td>{{ item.stats.total_score }}</td>
+        <td>{% if item.user.is_active %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge badge-err">Disabled</span>{% endif %}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          <a class="btn btn-light btn-sm" href="{{ url_for('instructor_student_detail', student_id=item.user.id) }}">Inspect</a>
+          <form method="post" action="{{ url_for('instructor_toggle_student', student_id=item.user.id) }}" style="margin:0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-light btn-sm" type="submit">{{ 'Disable' if item.user.is_active else 'Enable' }}</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">No students found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
