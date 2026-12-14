@@ -1764,20 +1764,8 @@ def _clean_header_val(raw: str, max_len: int = 160) -> str:
 
 def _send_support_emails(ticket: dict):
     inbox = _clean_header_val(os.environ.get("SUPPORT_INBOX_EMAIL", "beamastermind.l4b@gmail.com"), 120)
-    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
-    smtp_port = int(os.environ.get("SMTP_PORT", "465"))
-    smtp_user = os.environ.get("SMTP_USER", "").strip()
-    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
-
-    if not smtp_user or not smtp_pass:
-        return False, "pending_smtp"
-
-    admin_msg = EmailMessage()
-    admin_msg["Subject"] = f"[Ticket {ticket['ticket_number']}] {ticket['category']}: {ticket['subject']}"
-    admin_msg["From"] = smtp_user
-    admin_msg["To"] = inbox
-    admin_msg["Reply-To"] = ticket["email"]
-    admin_msg.set_content(
+    admin_subject = f"[Ticket {ticket['ticket_number']}] {ticket['category']}: {ticket['subject']}"
+    admin_body = (
         f"New Customer Service Ticket Received\n"
         f"=====================================\n"
         f"Ticket Token : {ticket['ticket_number']}\n"
@@ -1789,13 +1777,8 @@ def _send_support_emails(ticket: dict):
         f"Subject      : {ticket['subject']}\n\n"
         f"Complaint / Message:\n{ticket['message']}\n"
     )
-
-    user_msg = EmailMessage()
-    user_msg["Subject"] = f"[{ticket['ticket_number']}] Support Ticket Received — BE A MASTERMIND"
-    user_msg["From"] = smtp_user
-    user_msg["To"] = ticket["email"]
-    user_msg["Reply-To"] = inbox
-    user_msg.set_content(
+    user_subject = f"[{ticket['ticket_number']}] Support Ticket Received — BE A MASTERMIND"
+    user_body = (
         f"Hello {ticket['full_name']},\n\n"
         f"Thank you for contacting BE A MASTERMIND (ROCK BANK LAB) Customer Service.\n"
         f"Please wait while our team reviews your issue.\n\n"
@@ -1807,6 +1790,54 @@ def _send_support_emails(ticket: dict):
         f"https://be-a-mastermind.onrender.com/support.html?ticket={ticket['ticket_number']}\n\n"
         f"— BE A MASTERMIND / ROCK BANK LAB Support Team ({inbox})\n"
     )
+
+    # Preferred on cloud free tiers (Render blocks outbound SMTP 25/465/587, allows HTTPS 443)
+    webhook_url = os.environ.get("MAIL_WEBHOOK_URL", "").strip()
+    if webhook_url:
+        try:
+            r = http_client.post(
+                webhook_url,
+                json={
+                    "secret": os.environ.get("MAIL_WEBHOOK_SECRET", "").strip(),
+                    "admin_email": inbox,
+                    "admin_subject": admin_subject,
+                    "admin_body": admin_body,
+                    "reply_to": ticket["email"],
+                    "visitor_email": ticket["email"],
+                    "visitor_subject": user_subject,
+                    "visitor_body": user_body,
+                },
+                timeout=12,
+                allow_redirects=True,
+            )
+            data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            if r.status_code == 200 and data.get("status") == "success":
+                return True, "sent_webhook"
+            return False, "webhook_error"
+        except Exception:
+            return False, "webhook_error"
+
+    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "465"))
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+
+    if not smtp_user or not smtp_pass:
+        return False, "pending_smtp"
+
+    admin_msg = EmailMessage()
+    admin_msg["Subject"] = admin_subject
+    admin_msg["From"] = smtp_user
+    admin_msg["To"] = inbox
+    admin_msg["Reply-To"] = ticket["email"]
+    admin_msg.set_content(admin_body)
+
+    user_msg = EmailMessage()
+    user_msg["Subject"] = user_subject
+    user_msg["From"] = smtp_user
+    user_msg["To"] = ticket["email"]
+    user_msg["Reply-To"] = inbox
+    user_msg.set_content(user_body)
 
     try:
         if smtp_port == 587:

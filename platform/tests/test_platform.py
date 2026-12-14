@@ -607,3 +607,35 @@ def test_support_ticket_api_creates_token_and_dispatches_two_emails(pclient, mon
     assert c.get(f"/api/support-tickets/{data['ticket_number']}?email=other@example.edu").status_code == 404
 
 
+def test_support_ticket_api_https_webhook_relay(pclient, monkeypatch):
+    c, app_mod = pclient
+    monkeypatch.setenv("MAIL_WEBHOOK_URL", "https://script.google.com/macros/s/fake/exec")
+    monkeypatch.setenv("MAIL_WEBHOOK_SECRET", "s3cr3t")
+    captured = {}
+
+    class FakeResp:
+        status_code = 200
+        headers = {"content-type": "application/json"}
+        def json(self):
+            return {"status": "success"}
+
+    def fake_post(url, json=None, timeout=12, allow_redirects=True):
+        captured["url"] = url
+        captured["json"] = json
+        return FakeResp()
+
+    monkeypatch.setattr(app_mod.http_client, "post", fake_post)
+    r = c.post(
+        "/api/support-tickets",
+        json={"full_name": "Rohan Das", "email": "rohan@example.com", "subject": "Hi", "message": "Testing webhook relay"},
+    )
+    assert r.status_code == 201
+    res = r.get_json()
+    assert res["email_sent"] is True and res["email_note"] == "sent_webhook"
+    assert captured["json"]["secret"] == "s3cr3t"
+    assert captured["json"]["visitor_email"] == "rohan@example.com"
+    assert captured["json"]["admin_email"] == "beamastermind.l4b@gmail.com"
+    assert res["ticket_number"] in captured["json"]["visitor_body"]
+
+
+
