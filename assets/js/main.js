@@ -303,10 +303,9 @@
         actions.append(dlLink, shaBtn);
 
         if (guideUrl) {
-          const guideLink = el("a", "env-guide-link", "Setup Guide PDF ↗");
+          const guideLink = el("a", "env-guide-link", "Download Setup PDF ↓");
           guideLink.href = guideUrl;
-          guideLink.target = "_blank";
-          guideLink.rel = "noopener";
+          guideLink.setAttribute("download", "");
           actions.appendChild(guideLink);
         }
       } else {
