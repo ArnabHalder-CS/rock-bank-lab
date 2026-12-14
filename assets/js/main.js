@@ -650,6 +650,104 @@
     }
   }
 
+  /* ------------------------------------------------------------------------
+     Visitor Rating & Suggestions (FormSubmit -> beamastermind.l4b@gmail.com)
+     ------------------------------------------------------------------------ */
+  function setupFeedbackForm() {
+    const form = document.getElementById("feedback-form");
+    if (!form) return;
+
+    const ratingInput = document.getElementById("feedback-rating-input");
+    const ratingText = document.getElementById("feedback-rating-text");
+    const starBtns = Array.from(form.querySelectorAll("[data-rating]"));
+    const submitBtn = document.getElementById("feedback-submit");
+    const statusBox = document.getElementById("feedback-status");
+
+    const RATING_LABELS = {
+      1: "1 / 5 Stars — Needs Work",
+      2: "2 / 5 Stars — Fair",
+      3: "3 / 5 Stars — Good",
+      4: "4 / 5 Stars — Very Good",
+      5: "5 / 5 Stars — Excellent"
+    };
+
+    starBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = Number(btn.getAttribute("data-rating")) || 5;
+        starBtns.forEach((b) => {
+          const active = Number(b.getAttribute("data-rating")) === val;
+          b.classList.toggle("is-selected", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        if (ratingInput) ratingInput.value = `${val} / 5 Stars`;
+        if (ratingText) ratingText.textContent = RATING_LABELS[val] || `${val} / 5 Stars`;
+      });
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!statusBox || !submitBtn) return;
+
+      const formData = new FormData(form);
+      if ((formData.get("_honey") || "").toString().trim() !== "") return;
+
+      submitBtn.disabled = true;
+      const origLabel = submitBtn.textContent;
+      submitBtn.textContent = "Sending...";
+      statusBox.hidden = true;
+      statusBox.className = "feedback-status";
+
+      const payload = {
+        rating: formData.get("rating"),
+        name: formData.get("name") || "Anonymous Visitor",
+        email: formData.get("email") || "Not provided",
+        category: formData.get("category"),
+        message: formData.get("message"),
+        _subject: formData.get("_subject"),
+        _template: "table"
+      };
+      if (formData.get("email")) {
+        payload._replyto = formData.get("email");
+      }
+
+      try {
+        const resp = await fetch("https://formsubmit.co/ajax/beamastermind.l4b@gmail.com", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+        const dataResp = await resp.json().catch(() => ({}));
+        if (resp.ok && (dataResp.success === "true" || dataResp.success === true || !dataResp.message)) {
+          statusBox.hidden = false;
+          statusBox.classList.add("feedback-status--ok");
+          statusBox.textContent =
+            "Thank you! Your rating and suggestion have been sent to beamastermind.l4b@gmail.com.";
+          form.reset();
+          starBtns.forEach((b) => {
+            const isFive = b.getAttribute("data-rating") === "5";
+            b.classList.toggle("is-selected", isFive);
+            b.setAttribute("aria-pressed", isFive ? "true" : "false");
+          });
+          if (ratingInput) ratingInput.value = "5 / 5 Stars";
+          if (ratingText) ratingText.textContent = RATING_LABELS[5];
+        } else {
+          throw new Error(dataResp.message || "Submission could not be verified.");
+        }
+      } catch (err) {
+        statusBox.hidden = false;
+        statusBox.classList.add("feedback-status--err");
+        statusBox.textContent =
+          `Could not send via web form (${err.message}). You can email beamastermind.l4b@gmail.com directly.`;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origLabel;
+      }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", async () => {
     setupOrbitalDiagram();
     renderObjectives();
@@ -657,6 +755,7 @@
     const manifest = await loadReleaseManifest();
     renderEnvironments(manifest);
     renderDocumentation(manifest);
+    setupFeedbackForm();
     setupModal();
     setupNavigation();
     setupReveal();

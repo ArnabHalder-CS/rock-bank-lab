@@ -486,6 +486,93 @@ start_lab.bat
     </section>
 
     <!-- ====================================================================
+         VISITOR RATING & SUGGESTIONS
+         ==================================================================== -->
+    <section id="feedback" class="section section--surface">
+      <div class="container">
+        <div class="section-header-center reveal">
+          <span class="section-kicker">COMMUNITY FEEDBACK</span>
+          <h2 class="section-title">
+            Rate Your Experience.<br>
+            <span class="section-title__accent">Share Suggestions.</span>
+          </h2>
+          <p class="section-lead">
+            Tried BE A MASTERMIND or the ROCK BANK LAB download? Rate the lab and send suggestions or bug reports straight to our team inbox.
+          </p>
+        </div>
+
+        <form
+          id="feedback-form"
+          class="feedback-panel reveal"
+          action="https://formsubmit.co/beamastermind.l4b@gmail.com"
+          method="POST"
+        >
+          <input type="hidden" name="_subject" value="BE A MASTERMIND — New Lab Rating & Suggestion">
+          <input type="hidden" name="_template" value="table">
+          <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+
+          <div class="feedback-rating-row">
+            <div>
+              <span class="feedback-label">Overall Rating *</span>
+              <div class="star-group" role="radiogroup" aria-label="Rate BE A MASTERMIND from 1 to 5 stars">
+                <button class="star-pill" type="button" data-rating="1" aria-pressed="false" aria-label="1 star">★ 1</button>
+                <button class="star-pill" type="button" data-rating="2" aria-pressed="false" aria-label="2 stars">★ 2</button>
+                <button class="star-pill" type="button" data-rating="3" aria-pressed="false" aria-label="3 stars">★ 3</button>
+                <button class="star-pill" type="button" data-rating="4" aria-pressed="false" aria-label="4 stars">★ 4</button>
+                <button class="star-pill is-selected" type="button" data-rating="5" aria-pressed="true" aria-label="5 stars">★ 5</button>
+              </div>
+              <input id="feedback-rating-input" type="hidden" name="rating" value="5 / 5 Stars">
+            </div>
+            <span id="feedback-rating-text" class="feedback-rating-tag">5 / 5 Stars — Excellent</span>
+          </div>
+
+          <div class="feedback-grid">
+            <div class="feedback-field">
+              <label class="feedback-label" for="feedback-name">Your Name (optional)</label>
+              <input id="feedback-name" class="feedback-input" type="text" name="name" maxlength="80" placeholder="e.g. Alex Rivera">
+            </div>
+
+            <div class="feedback-field">
+              <label class="feedback-label" for="feedback-email">Reply Email (optional)</label>
+              <input id="feedback-email" class="feedback-input" type="email" name="email" maxlength="120" placeholder="you@example.com">
+            </div>
+
+            <div class="feedback-field feedback-field--full">
+              <label class="feedback-label" for="feedback-category">Topic</label>
+              <select id="feedback-category" class="feedback-input" name="category">
+                <option value="Suggestion / Feature Idea">Suggestion / Feature Idea</option>
+                <option value="Lab & UI Feedback">Lab &amp; UI Feedback</option>
+                <option value="Bug Report">Bug Report</option>
+                <option value="General Rating">General Rating</option>
+              </select>
+            </div>
+
+            <div class="feedback-field feedback-field--full">
+              <label class="feedback-label" for="feedback-message">Suggestion or Review *</label>
+              <textarea
+                id="feedback-message"
+                class="feedback-input feedback-textarea"
+                name="message"
+                rows="4"
+                required
+                minlength="5"
+                maxlength="2000"
+                placeholder="Tell us what worked well, any UI issues you spotted, or what you want improved..."
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="feedback-foot">
+            <button id="feedback-submit" class="btn btn--primary" type="submit">Send Rating &amp; Suggestion →</button>
+            <span class="feedback-note">Direct inbox: <a href="mailto:beamastermind.l4b@gmail.com">beamastermind.l4b@gmail.com</a></span>
+          </div>
+
+          <div id="feedback-status" class="feedback-status" role="status" aria-live="polite" hidden></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ====================================================================
          SLIDE 8 — FINAL PROMOTIONAL SECTION (Crimson Radar Halo)
          ==================================================================== -->
     <section class="promo-section">
@@ -538,6 +625,7 @@ start_lab.bat
             <li><a href="#why-lab">Why Practice Here</a></li>
             <li><a href="#downloads">Download Centre</a></li>
             <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#feedback">Rating &amp; Suggestions</a></li>
           </ul>
         </div>
 
@@ -547,8 +635,8 @@ start_lab.bat
             <li><a href="#documentation">Documentation Centre</a></li>
             <li><a href="docs/release-notes.html">Release Notes</a></li>
             <li><a href="https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256 Checksums</a></li>
-            <li><a href="mailto:support@rockbanklab.example">support@rockbanklab.example</a></li>
-            <li><a href="mailto:security-lab@rockbanklab.example">security-lab@rockbanklab.example</a></li>
+            <li><a href="mailto:beamastermind.l4b@gmail.com">beamastermind.l4b@gmail.com</a></li>
+            <li><a href="#feedback">Send Feedback</a></li>
           </ul>
         </div>
 
