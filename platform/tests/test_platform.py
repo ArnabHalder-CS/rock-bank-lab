@@ -200,10 +200,21 @@ def test_student_workflow_labs_hints_scoring_and_certificate(pclient):
         tok = extract_csrf(c.get(f"/labs/{slug}").data)
         c.post(f"/labs/{slug}/submit", data={"flag": app_mod.FLAGS[slug], "csrf_token": tok})
 
+    import re
+
     r_cert = c.get("/certificate")
     assert r_cert.status_code == 200
-    assert b"Certificate of Completion" in r_cert.data
-    assert b"RBL-" in r_cert.data
+    cert_html = r_cert.data.decode("utf-8")
+    assert "Verified Completion Certificate" in cert_html
+    assert "cert-canvas" in cert_html
+    assert "Download High-Res PNG" in cert_html
+    assert "RBL-" in cert_html
+
+    m_code = re.search(r"RBL-[A-F0-9]{12}", cert_html)
+    assert m_code is not None
+    v_ok = c.get(f"/verify/{m_code.group(0)}")
+    assert v_ok.status_code == 200 and "Verified Authentic" in v_ok.data.decode("utf-8")
+    assert c.get("/verify/RBL-000000000000").status_code == 404
 
 
 def test_google_oauth_login_and_safe_account_linking(pclient, monkeypatch):

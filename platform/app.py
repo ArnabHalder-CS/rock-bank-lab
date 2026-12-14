@@ -248,6 +248,19 @@ CREATE TABLE IF NOT EXISTS support_tickets (
     email_sent INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS certificates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    cert_code TEXT UNIQUE NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    full_name TEXT NOT NULL,
+    username TEXT NOT NULL,
+    cohort_name TEXT NOT NULL DEFAULT 'Independent',
+    total_score INTEGER NOT NULL,
+    max_score INTEGER NOT NULL,
+    completed_count INTEGER NOT NULL,
+    issued_at TEXT NOT NULL
+);
 """
 
 
@@ -1698,17 +1711,55 @@ def certificate():
     stats = get_student_stats(u["id"])
     eligible = stats["total_active"] > 0 and stats["completed_count"] == stats["total_active"]
     cert_code = None
+    issued_date = utcnow()
+    verify_url = ""
     if eligible:
         digest = hashlib.sha256(f"{u['id']}:{u['username']}:{stats['total_score']}".encode()).hexdigest()[:12].upper()
         cert_code = f"RBL-{digest}"
+        c = get_db()
+        existing = c.execute("SELECT issued_at FROM certificates WHERE cert_code = ?", (cert_code,)).fetchone()
+        if existing:
+            issued_date = existing["issued_at"]
+        else:
+            c.execute(
+                "INSERT OR IGNORE INTO certificates "
+                "(cert_code, user_id, full_name, username, cohort_name, total_score, max_score, completed_count, issued_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    cert_code,
+                    u["id"],
+                    u["full_name"],
+                    u["username"],
+                    u["cohort_name"] or "Independent",
+                    stats["total_score"],
+                    stats["max_score"],
+                    stats["completed_count"],
+                    issued_date,
+                ),
+            )
+            c.commit()
+        verify_url = url_for("verify_certificate", cert_code=cert_code, _external=True)
     return render_template(
         "certificate.html",
         stats=stats,
         eligible=eligible,
         cert_code=cert_code,
-        issued_date=utcnow(),
+        issued_date=issued_date,
+        verify_url=verify_url,
+        categories=CATEGORIES,
         active_nav="certificate",
     )
+
+
+@app.route("/verify/<cert_code>")
+def verify_certificate(cert_code):
+    code = re.sub(r"[^A-Za-z0-9\-]", "", (cert_code or "").strip().upper())[:32]
+    row = None
+    if code:
+        row = get_db().execute("SELECT * FROM certificates WHERE cert_code = ?", (code,)).fetchone()
+    if not row:
+        return render_template("verify_certificate.html", valid=False, code=code, cert=None), 404
+    return render_template("verify_certificate.html", valid=True, code=code, cert=row)
 
 
 # ================================================================ Health & Instagram-Style Social

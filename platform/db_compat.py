@@ -29,6 +29,7 @@ PG_ID_TABLES = {
     "user_follows",
     "direct_messages",
     "support_tickets",
+    "certificates",
 }
 
 

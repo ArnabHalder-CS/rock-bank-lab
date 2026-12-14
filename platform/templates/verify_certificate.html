@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificate Verification -- BE A MASTERMIND | ROCK BANK LAB</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css') }}">
+</head>
+<body class="auth-body">
+  <div class="auth-card" style="max-width:620px;width:100%">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px">
+      <div>
+        <div class="muted" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700">BE A MASTERMIND &middot; ROCK BANK LAB</div>
+        <h1 style="margin:4px 0 0;font-size:24px">Credential Verification</h1>
+      </div>
+      {% if valid %}
+        <span class="badge badge-ok" style="font-size:13px;padding:6px 12px">Verified Authentic</span>
+      {% else %}
+        <span class="badge badge-err" style="font-size:13px;padding:6px 12px">Invalid Credential</span>
+      {% endif %}
+    </div>
+
+    {% if valid %}
+      <div style="padding:18px;border-radius:12px;background:#0E1420;border:1px solid rgba(34,197,94,.4)">
+        <div class="muted" style="font-size:12px">Awarded To</div>
+        <div style="font-size:24px;font-weight:800;color:#fff;margin-top:2px">{{ cert.full_name }}</div>
+        <div class="muted">@{{ cert.username }} &middot; {{ cert.cohort_name }}</div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+          <div><div class="muted" style="font-size:11px">CREDENTIAL ID</div><code>{{ cert.cert_code }}</code></div>
+          <div><div class="muted" style="font-size:11px">SOLVED OBJECTIVES</div><strong>{{ cert.completed_count }} / 20</strong></div>
+          <div><div class="muted" style="font-size:11px">VERIFIED SCORE</div><strong>{{ cert.total_score }} / {{ cert.max_score }} pts</strong></div>
+          <div><div class="muted" style="font-size:11px">ISSUED (UTC)</div><strong>{{ cert.issued_at[:10] }}</strong></div>
+        </div>
+      </div>
+      <p class="muted" style="font-size:13px;margin-top:14px">
+        Issued by <strong>BE A MASTERMIND — ROCK BANK LAB</strong> (founded by Arnab Halder) upon verified completion of all active OWASP web application security objectives.
+      </p>
+    {% else %}
+      <div class="flash flash-err">
+        No verified certificate record matched credential code <code>{{ code or 'NONE' }}</code>.
+      </div>
+      <p class="muted">Confirm the exact Credential ID (format: <code>RBL-XXXXXXXXXXXX</code>) from the student's certificate.</p>
+    {% endif %}
+
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+      <a class="btn btn-orange" href="https://be-a-mastermind.onrender.com/">Visit BE A MASTERMIND</a>
+      <a class="btn btn-ghost" href="{{ url_for('home') }}">Open Academy</a>
+    </div>
+  </div>
+</body>
+</html>
