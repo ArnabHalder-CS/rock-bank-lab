@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="Arnab Halder">
+  <meta name="robots" content="index, follow">
+  <meta name="description" content="BE A MASTERMIND — ROCK BANK LAB Customer Service Help Desk. Submit an issue, receive an instant support ticket token number, and get email updates from our support team.">
+  <title>Customer Service &amp; Support Tickets — BE A MASTERMIND | ROCK BANK LAB</title>
+  <link rel="canonical" href="https://be-a-mastermind.onrender.com/support.html">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <style>
+    .support-wrap{padding:118px 0 72px}
+    .support-grid{display:grid;grid-template-columns:1.35fr 0.95fr;gap:24px;align-items:start}
+    .ticket-box{background:rgba(16,19,26,.92);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:26px}
+    .ticket-receipt{margin-top:20px;padding:20px;border-radius:14px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.4)}
+    .ticket-token-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;background:#0a0c10;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 16px;margin:12px 0}
+    .ticket-token-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:20px;font-weight:800;color:#4ade80;letter-spacing:.04em}
+    .support-error{margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.4);color:#fda4af;font-size:14px}
+    .lookup-card{margin-top:16px;padding:14px 16px;border-radius:12px;background:#0b0e14;border:1px solid rgba(255,255,255,.1);font-size:14px}
+    @media (max-width:900px){.support-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html" aria-label="Be a Mastermind home">
+        <img class="brand__mark" src="assets/img/favicon.svg" alt="BE A MASTERMIND — ROCK BANK LAB emblem" width="38" height="38">
+        <span class="brand__text">
+          <span class="brand__name">BE A MASTERMIND</span>
+          <span class="brand__sub">ROCK BANK LAB</span>
+        </span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links">
+          <li><a href="index.html#top">Home</a></li>
+          <li><a href="index.html#downloads">Download</a></li>
+          <li><a href="index.html#documentation">Docs</a></li>
+          <li><a href="index.html#objectives">Objectives</a></li>
+          <li><a href="support.html" class="is-active">Customer Service</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn--outline-crimson btn--sm" href="https://rockbank-academy.onrender.com/" target="_blank" rel="noopener">Launch Lab Online →</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="support-wrap">
+    <div class="container">
+      <div class="section-header-center" style="margin-bottom:36px">
+        <span class="section-kicker">CUSTOMER SERVICE DESK</span>
+        <h1 class="section-title">
+          Raise a Support Ticket.<br>
+          <span class="section-title__accent">Get an Instant Ticket Token.</span>
+        </h1>
+        <p class="section-lead">
+          Facing a setup problem, account issue, or bug? Submit your complaint below to generate an automated Ticket Token Number. Our team receives it at <code>beamastermind.l4b@gmail.com</code>, and you receive your ticket details right away.
+        </p>
+      </div>
+
+      <div class="support-grid">
+        <section class="ticket-box">
+          <h2 style="margin-top:0;font-size:22px">Raise a Customer Service Complaint / Request</h2>
+          <p class="muted" style="margin-top:0;margin-bottom:18px;font-size:14px">
+            Fields marked with * are required so we can issue your ticket token and email confirmation.
+          </p>
+
+          <form id="support-ticket-form">
+            <div class="feedback-grid">
+              <div class="feedback-field">
+                <label class="feedback-label" for="cs-name">Full Name *</label>
+                <input id="cs-name" class="feedback-input" type="text" required minlength="2" maxlength="80" placeholder="e.g. Arnab / Student Name">
+              </div>
+
+              <div class="feedback-field">
+                <label class="feedback-label" for="cs-email">Your Email (for confirmation &amp; reply) *</label>
+                <input id="cs-email" class="feedback-input" type="email" required maxlength="120" placeholder="you@example.com">
+              </div>
+
+              <div class="feedback-field">
+                <label class="feedback-label" for="cs-category">Issue Category *</label>
+                <select id="cs-category" class="feedback-input">
+                  <option value="Installation & Setup">Installation &amp; Setup (Windows / Linux / Docker / macOS)</option>
+                  <option value="Cloud Academy & Account">Cloud Academy &amp; Login Issue</option>
+                  <option value="Lab Challenge / Flag">ROCK BANK Lab Challenge / Bug Report</option>
+                  <option value="Community & Messages">Community / Friends / Messages</option>
+                  <option value="Other Complaint">Other Complaint / General Support</option>
+                </select>
+              </div>
+
+              <div class="feedback-field">
+                <label class="feedback-label" for="cs-subject">Subject *</label>
+                <input id="cs-subject" class="feedback-input" type="text" required minlength="3" maxlength="140" placeholder="Short summary of the problem">
+              </div>
+
+              <div class="feedback-field feedback-field--full">
+                <label class="feedback-label" for="cs-message">Describe Your Problem *</label>
+                <textarea id="cs-message" class="feedback-input feedback-textarea" rows="5" required minlength="5" maxlength="3000" placeholder="Share exact error messages, platform (Windows/Linux/Cloud), and steps so we can resolve your ticket quickly..."></textarea>
+              </div>
+            </div>
+
+            <div class="feedback-foot" style="margin-top:16px">
+              <button id="cs-submit" class="btn btn--primary" type="submit">Generate Ticket &amp; Notify Support →</button>
+              <a class="btn btn--secondary" href="index.html">← Back to Home</a>
+            </div>
+          </form>
+
+          <div id="cs-error" class="support-error" hidden></div>
+
+          <div id="cs-receipt" class="ticket-receipt" hidden>
+            <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#4ade80;font-weight:700">Automated Ticket Created</div>
+            <h3 style="margin:6px 0 8px;color:#fff">Please wait — your support ticket is in our queue.</h3>
+            <div class="ticket-token-row">
+              <div>
+                <div style="font-size:11px;color:#94a3b8;text-transform:uppercase">Ticket Token Number</div>
+                <div id="cs-token-val" class="ticket-token-code">RBL-...</div>
+              </div>
+              <button id="cs-copy-token" class="btn btn--outline-crimson btn--sm" type="button">Copy Token</button>
+            </div>
+            <p id="cs-email-status" style="margin:8px 0 0;color:#cbd5e1;font-size:14px;line-height:1.55"></p>
+            <div id="cs-mailto-wrap" style="margin-top:12px" hidden>
+              <a id="cs-mailto-link" class="btn btn--secondary btn--sm" href="#">Also Send Copy from Your Email App →</a>
+            </div>
+          </div>
+        </section>
+
+        <aside class="ticket-box">
+          <h2 style="margin-top:0;font-size:20px">Track Existing Ticket</h2>
+          <p class="muted" style="margin-top:0;font-size:14px">
+            Already raised a complaint? Enter your automated Ticket Token Number and the email address used to submit it.
+          </p>
+
+          <form id="ticket-lookup-form" style="display:flex;flex-direction:column;gap:12px">
+            <div>
+              <label class="feedback-label" for="lk-token">Ticket Token Number</label>
+              <input id="lk-token" class="feedback-input" type="text" required placeholder="e.g. RBL-20261214-A1B2C3">
+            </div>
+            <div>
+              <label class="feedback-label" for="lk-email">Your Email</label>
+              <input id="lk-email" class="feedback-input" type="email" required placeholder="you@example.com">
+            </div>
+            <button id="lk-submit" class="btn btn--secondary" type="submit">Check Ticket Status</button>
+          </form>
+
+          <div id="lk-result" class="lookup-card" hidden></div>
+
+          <hr style="border:0;border-top:1px solid rgba(255,255,255,.1);margin:22px 0">
+
+          <h3 style="margin:0 0 8px;font-size:16px">Direct Support Inbox</h3>
+          <p class="muted" style="margin:0;font-size:13.5px;line-height:1.6">
+            Support Team Email: <code>beamastermind.l4b@gmail.com</code><br>
+            Creator: Arnab Halder · BE A MASTERMIND (ROCK BANK LAB)
+          </p>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>Be a Mastermind · Featuring ROCK BANK LAB · Built by Arnab Halder</span>
+        <span>Customer Service Help Desk · <a href="index.html">Return Home</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const SUPPORT_API = "https://rockbank-academy.onrender.com/api/support-tickets";
+    const INBOX_EMAIL = "beamastermind.l4b@gmail.com";
+
+    const form = document.getElementById("support-ticket-form");
+    const errBox = document.getElementById("cs-error");
+    const receipt = document.getElementById("cs-receipt");
+    const tokenEl = document.getElementById("cs-token-val");
+    const statusText = document.getElementById("cs-email-status");
+    const mailtoWrap = document.getElementById("cs-mailto-wrap");
+    const mailtoLink = document.getElementById("cs-mailto-link");
+    const submitBtn = document.getElementById("cs-submit");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      errBox.hidden = true;
+      receipt.hidden = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Generating Ticket...";
+
+      const payload = {
+        full_name: document.getElementById("cs-name").value.trim(),
+        email: document.getElementById("cs-email").value.trim(),
+        category: document.getElementById("cs-category").value,
+        subject: document.getElementById("cs-subject").value.trim(),
+        message: document.getElementById("cs-message").value.trim(),
+      };
+
+      try {
+        const res = await fetch(SUPPORT_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Could not create support ticket.");
+        }
+
+        tokenEl.textContent = data.ticket_number;
+        document.getElementById("lk-token").value = data.ticket_number;
+        document.getElementById("lk-email").value = payload.email;
+
+        if (data.email_sent) {
+          statusText.textContent =
+            "An automated confirmation with this ticket token has been sent to " +
+            payload.email +
+            ", and your complaint has been emailed directly to " +
+            INBOX_EMAIL +
+            ". Please keep your token number handy.";
+          mailtoWrap.hidden = true;
+        } else {
+          statusText.textContent =
+            "Your ticket (" +
+            data.ticket_number +
+            ") has been saved safely in our database under " +
+            payload.email +
+            ". Please wait for our reply — automated inbox email relay is pending SMTP activation, or you can also click below to send a copy directly from your mail app.";
+          const subj = encodeURIComponent("[Ticket " + data.ticket_number + "] " + payload.category + ": " + payload.subject);
+          const body = encodeURIComponent(
+            "Ticket Token: " + data.ticket_number + "\n" +
+            "Name: " + payload.full_name + "\n" +
+            "Complainant Email: " + payload.email + "\n" +
+            "Category: " + payload.category + "\n\n" +
+            payload.message
+          );
+          mailtoLink.href = "mailto:" + INBOX_EMAIL + "?subject=" + subj + "&body=" + body;
+          mailtoWrap.hidden = false;
+        }
+        receipt.hidden = false;
+        form.reset();
+      } catch (err) {
+        errBox.textContent = err.message || "Network error while creating ticket. Please try again.";
+        errBox.hidden = false;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Generate Ticket & Notify Support →";
+      }
+    });
+
+    document.getElementById("cs-copy-token").addEventListener("click", () => {
+      navigator.clipboard?.writeText(tokenEl.textContent);
+      const btn = document.getElementById("cs-copy-token");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy Token"), 1600);
+    });
+
+    const lookupForm = document.getElementById("ticket-lookup-form");
+    const lookupResult = document.getElementById("lk-result");
+
+    function escHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    }
+
+    async function runLookup(tnum, email) {
+      lookupResult.hidden = false;
+      lookupResult.textContent = "Checking ticket status...";
+      try {
+        const res = await fetch(SUPPORT_API + "/" + encodeURIComponent(tnum) + "?email=" + encodeURIComponent(email));
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          lookupResult.innerHTML = "<span style='color:#fda4af'>" + escHtml(data.error || "Ticket not found.") + "</span>";
+          return;
+        }
+        lookupResult.innerHTML =
+          "<strong>" + escHtml(data.ticket_number) + "</strong> · <span style='color:#4ade80'>" + escHtml(data.status) + "</span><br>" +
+          "<span style='color:#94a3b8'>Category:</span> " + escHtml(data.category) + "<br>" +
+          "<span style='color:#94a3b8'>Subject:</span> " + escHtml(data.subject) + "<br>" +
+          "<span style='color:#94a3b8'>Opened:</span> " + escHtml(data.created_at);
+      } catch (err) {
+        lookupResult.innerHTML = "<span style='color:#fda4af'>Could not reach support server.</span>";
+      }
+    }
+
+    lookupForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runLookup(
+        document.getElementById("lk-token").value.trim(),
+        document.getElementById("lk-email").value.trim()
+      );
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("ticket")) {
+      document.getElementById("lk-token").value = params.get("ticket");
+    }
+  </script>
+</body>
+</html>
