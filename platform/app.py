@@ -1739,6 +1739,12 @@ def certificate():
             )
             c.commit()
         verify_url = url_for("verify_certificate", cert_code=cert_code, _external=True)
+    custom_cert_bg = ""
+    for ext in ("png", "jpg", "jpeg", "webp"):
+        rel_path = f"img/certificate_template.{ext}"
+        if os.path.exists(os.path.join(app.static_folder, rel_path)):
+            custom_cert_bg = url_for("static", filename=rel_path)
+            break
     return render_template(
         "certificate.html",
         stats=stats,
@@ -1746,6 +1752,7 @@ def certificate():
         cert_code=cert_code,
         issued_date=issued_date,
         verify_url=verify_url,
+        custom_cert_bg=custom_cert_bg,
         categories=CATEGORIES,
         active_nav="certificate",
     )

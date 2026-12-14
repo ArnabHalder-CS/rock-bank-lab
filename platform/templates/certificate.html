@@ -23,6 +23,10 @@
     <div class="muted">Custom rendered at 1600&times;1130 high resolution &middot; Credential ID: <code>{{ cert_code }}</code></div>
   </div>
   <div class="cert-actions">
+    <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0">
+      Test Canva BG
+      <input id="canva-file-input" type="file" accept="image/png,image/jpeg,image/webp" style="display:none">
+    </label>
     <button class="btn btn-ghost btn-sm" id="btn-theme-toggle" type="button">Switch Theme: Ivory Print</button>
     <button class="btn btn-orange btn-sm" id="btn-download-png" type="button">Download High-Res PNG</button>
     <button class="btn btn-ghost btn-sm" id="btn-print-pdf" type="button">Print / Save PDF</button>
@@ -57,10 +61,12 @@
     score: {{ stats.total_score|tojson }},
     maxScore: {{ stats.max_score|tojson }},
     categories: {{ categories|tojson }},
-    verifyPath: "/verify/" + {{ cert_code|tojson }}
+    verifyPath: "/verify/" + {{ cert_code|tojson }},
+    customBgUrl: {{ custom_cert_bg|tojson }}
   };
 
   let theme = "obsidian";
+  let customBgImg = null;
 
   function roundRect(c, x, y, w, h, r) {
     c.beginPath();
@@ -122,6 +128,19 @@
   }
 
   function drawCertificate() {
+    if (customBgImg) {
+      ctx.clearRect(0, 0, W, H);
+      ctx.drawImage(customBgImg, 0, 0, W, H);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0F172A";
+      ctx.font = "800 64px Georgia, 'Times New Roman', serif";
+      ctx.fillText(certData.fullName, W / 2, H * 0.49);
+      ctx.fillStyle = "#334155";
+      ctx.font = "600 22px system-ui, sans-serif";
+      ctx.fillText(certData.issued + "  \u00B7  ID: " + certData.certCode, W / 2, H * 0.84);
+      return;
+    }
+
     const isDark = theme === "obsidian";
     const bgMain = isDark ? "#0B0F18" : "#FCFBF7";
     const bgPanel = isDark ? "#111827" : "#FFFFFF";
@@ -290,7 +309,25 @@
     ctx.fillText("Simulated Educational Security Lab", W - 130, 956);
   }
 
-  drawCertificate();
+  if (certData.customBgUrl) {
+    const img = new Image();
+    img.onload = () => { customBgImg = img; drawCertificate(); };
+    img.src = certData.customBgUrl;
+  } else {
+    drawCertificate();
+  }
+
+  document.getElementById("canva-file-input").addEventListener("change", (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => { customBgImg = img; drawCertificate(); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
 
   document.getElementById("btn-theme-toggle").addEventListener("click", (e) => {
     theme = theme === "obsidian" ? "ivory" : "obsidian";
