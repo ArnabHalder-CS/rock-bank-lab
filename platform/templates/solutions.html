@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Solutions &amp; Commands -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-bottom:14px">
+  <div>
+    <h1>Solutions &amp; Command Walkthroughs</h1>
+    <div class="muted">Complete answers, step-by-step instructions, and exact terminal commands for all 20 ROCK BANK objectives.</div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span class="badge badge-ok">{{ stats.completed_count }} / {{ stats.total_active }} Solved</span>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('labs') }}">All 20 Labs</a>
+  </div>
+</div>
+
+<div class="panel">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+    <div style="flex:1;min-width:220px">
+      <label class="muted">Search by vulnerability, endpoint, or command</label>
+      <input name="q" value="{{ q }}" placeholder="e.g. sql, curl, jwt, /transfers...">
+    </div>
+    <div style="min-width:160px">
+      <label class="muted">Difficulty</label>
+      <select name="difficulty">
+        <option value="">All Levels</option>
+        {% for d in ['Beginner', 'Intermediate', 'Advanced'] %}<option value="{{ d }}" {{ 'selected' if diff_filter == d }}>{{ d }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-orange" type="submit">Filter</button>
+    <a class="btn btn-ghost" href="{{ url_for('solutions') }}">Reset</a>
+  </form>
+</div>
+
+{% for item in items %}
+  <article class="panel" id="{{ item.slug }}">
+    <div class="section-head" style="margin-bottom:10px">
+      <div>
+        <div class="muted">#{{ "%02d"|format(item.id) }} &middot; {{ item.category }} &middot; Target: <code>{{ item.target_route }}</code> &middot; {{ item.points }} pts</div>
+        <h2 style="margin-top:4px;font-size:18px">{{ item.title }}</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span>
+        {% if item.done %}
+          <span class="badge badge-ok">Solved</span>
+        {% else %}
+          <span class="badge badge-warn">Pending</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">How to Solve</div>
+    <p style="margin-top:0">{{ item.solution.walkthrough }}</p>
+
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em">Command / Payload</div>
+    <div class="cmd-wrap">
+      <pre class="cmd-pre" id="cmd-{{ item.slug }}">{{ item.solution.command }}</pre>
+      <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="cmd-{{ item.slug }}">Copy</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+      <div><strong>Answer Flag:</strong> <code>{{ item.solution.flag }}</code></div>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">
+        {{ 'View Lab Details' if item.done else 'Open Lab & Submit Flag →' }}
+      </a>
+    </div>
+  </article>
+{% else %}
+  <div class="panel muted">No walkthroughs match your search criteria.</div>
+{% endfor %}
+{% endblock %}

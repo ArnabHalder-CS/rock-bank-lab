@@ -19,7 +19,7 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from functools import wraps
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 import bcrypt
 import requests as http_client
@@ -45,7 +45,7 @@ from objectives import (
     CATEGORIES,
     CTF_EVENTS,
     FLAGS,
-    INSTRUCTOR_SOLUTIONS,
+    LAB_SOLUTIONS,
     OBJECTIVES,
     OBJECTIVES_BY_SLUG,
 )
@@ -85,9 +85,17 @@ def _load_or_create_secret():
 app.secret_key = _load_or_create_secret()
 
 DB = os.environ.get("PLATFORM_DB", "platform.db")
-DEFAULT_INSTRUCTOR_PASS = os.environ.get("ROCKBANK_INSTRUCTOR_PASS", "Instructor@2026!")
 DEFAULT_STUDENT_PASS = os.environ.get("ROCKBANK_STUDENT_PASS", "Student@2026!")
 GOOGLE_OAUTH_ONLY_SENTINEL = "!GOOGLE_OAUTH_ONLY!"
+
+MILESTONE_TIERS = [
+    {"name": "Initiate", "min_pts": 0, "tag": "Getting Started", "badge_cls": "badge"},
+    {"name": "Apprentice", "min_pts": 300, "tag": "Foundation Explorer", "badge_cls": "badge badge-blue"},
+    {"name": "Security Analyst", "min_pts": 750, "tag": "Practitioner Tier", "badge_cls": "badge badge-ok"},
+    {"name": "Penetration Tester", "min_pts": 1350, "tag": "Halfway Milestone", "badge_cls": "badge badge-warn"},
+    {"name": "Offensive Specialist", "min_pts": 2000, "tag": "Advanced Tier", "badge_cls": "badge badge-orange"},
+    {"name": "Mastermind", "min_pts": 2700, "tag": "All 20 Objectives Complete", "badge_cls": "badge badge-err"},
+]
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cohorts (
@@ -110,6 +118,10 @@ CREATE TABLE IF NOT EXISTS platform_users (
     auth_provider TEXT NOT NULL DEFAULT 'local',
     google_sub TEXT,
     avatar_url TEXT DEFAULT '',
+    bio TEXT DEFAULT '',
+    github_url TEXT DEFAULT '',
+    linkedin_url TEXT DEFAULT '',
+    instagram_url TEXT DEFAULT '',
     created_at TEXT NOT NULL
 );
 
@@ -191,6 +203,16 @@ CREATE TABLE IF NOT EXISTS reset_events (
     snapshot_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS daily_activity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    activity_date TEXT NOT NULL,
+    login_count INTEGER NOT NULL DEFAULT 0,
+    actions_count INTEGER NOT NULL DEFAULT 0,
+    points_earned INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(user_id, activity_date)
+);
 """
 
 
@@ -249,12 +271,17 @@ def close_db(exc=None):
 
 def _migrate_existing_columns(c):
     cols = {r["name"] for r in c.execute("PRAGMA table_info(platform_users)").fetchall()}
-    if "auth_provider" not in cols:
-        c.execute("ALTER TABLE platform_users ADD COLUMN auth_provider TEXT NOT NULL DEFAULT 'local'")
-    if "google_sub" not in cols:
-        c.execute("ALTER TABLE platform_users ADD COLUMN google_sub TEXT")
-    if "avatar_url" not in cols:
-        c.execute("ALTER TABLE platform_users ADD COLUMN avatar_url TEXT DEFAULT ''")
+    for col, sql_def in (
+        ("auth_provider", "TEXT NOT NULL DEFAULT 'local'"),
+        ("google_sub", "TEXT"),
+        ("avatar_url", "TEXT DEFAULT ''"),
+        ("bio", "TEXT DEFAULT ''"),
+        ("github_url", "TEXT DEFAULT ''"),
+        ("linkedin_url", "TEXT DEFAULT ''"),
+        ("instagram_url", "TEXT DEFAULT ''"),
+    ):
+        if col not in cols:
+            c.execute(f"ALTER TABLE platform_users ADD COLUMN {col} {sql_def}")
     c.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_users_google_sub "
         "ON platform_users(google_sub) WHERE google_sub IS NOT NULL"
@@ -277,13 +304,6 @@ def ensure_schema_and_seed():
             c.execute(
                 "INSERT OR IGNORE INTO lab_settings (slug, is_active, updated_at) VALUES (?, 1, ?)",
                 (obj["slug"], now),
-            )
-
-        if c.execute("SELECT COUNT(*) n FROM platform_users WHERE role='instructor'").fetchone()["n"] == 0:
-            c.execute(
-                "INSERT INTO platform_users (username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, created_at) "
-                "VALUES (?, ?, ?, ?, 'instructor', NULL, 1, 'local', ?)",
-                ("instructor", hash_password(DEFAULT_INSTRUCTOR_PASS), "Lead Lab Instructor", "instructor@rockbank.local", now),
             )
 
         if c.execute("SELECT COUNT(*) n FROM platform_users WHERE role='student'").fetchone()["n"] == 0:
@@ -349,6 +369,154 @@ def current_user():
     return row
 
 
+def record_daily_activity(user_id: int, is_login: bool = False, actions: int = 1, points: int = 0):
+    """Upsert today's daily login/activity count in SQLite for streak and green-dot matrix."""
+    today = datetime.now().strftime("%Y-%m-%d")
+    c = get_db()
+    c.execute(
+        "INSERT INTO daily_activity (user_id, activity_date, login_count, actions_count, points_earned) "
+        "VALUES (?, ?, ?, ?, ?) "
+        "ON CONFLICT(user_id, activity_date) DO UPDATE SET "
+        "login_count = login_count + excluded.login_count, "
+        "actions_count = actions_count + excluded.actions_count, "
+        "points_earned = points_earned + excluded.points_earned",
+        (user_id, today, 1 if is_login else 0, max(0, actions), max(0, points)),
+    )
+
+
+def get_streak_and_heatmap(user_id: int, weeks: int = 16):
+    """Build TryHackMe-style daily green-dot grid and real consecutive-day streaks."""
+    c = get_db()
+    rows = c.execute(
+        "SELECT activity_date, login_count, actions_count, points_earned "
+        "FROM daily_activity WHERE user_id = ? ORDER BY activity_date ASC",
+        (user_id,),
+    ).fetchall()
+    by_day = {r["activity_date"]: dict(r) for r in rows}
+
+    today = datetime.now().date()
+    total_days = weeks * 7
+    start_day = today - timedelta(days=total_days - 1)
+
+    grid_cols = []
+    cur_col = []
+    for idx in range(total_days):
+        d = start_day + timedelta(days=idx)
+        d_str = d.isoformat()
+        rec = by_day.get(d_str)
+        cnt = (rec["login_count"] + rec["actions_count"]) if rec else 0
+        pts = rec["points_earned"] if rec else 0
+        if cnt <= 0:
+            lvl = 0
+        elif cnt <= 2:
+            lvl = 1
+        elif cnt <= 6:
+            lvl = 2
+        elif cnt <= 14:
+            lvl = 3
+        else:
+            lvl = 4
+        cur_col.append({
+            "date": d_str,
+            "count": cnt,
+            "points": pts,
+            "level": lvl,
+            "is_today": d == today,
+        })
+        if len(cur_col) == 7:
+            grid_cols.append(cur_col)
+            cur_col = []
+    if cur_col:
+        grid_cols.append(cur_col)
+
+    active_dates = sorted(
+        datetime.strptime(k, "%Y-%m-%d").date()
+        for k, v in by_day.items()
+        if (v["login_count"] + v["actions_count"]) > 0
+    )
+    active_set = set(active_dates)
+
+    # Current streak: consecutive days ending today (or yesterday if not active today yet)
+    cur_streak = 0
+    probe = today if today in active_set else (today - timedelta(days=1))
+    while probe in active_set:
+        cur_streak += 1
+        probe -= timedelta(days=1)
+
+    longest_streak = 0
+    run = 0
+    prev_d = None
+    for d in active_dates:
+        if prev_d and (d - prev_d).days == 1:
+            run += 1
+        else:
+            run = 1
+        longest_streak = max(longest_streak, run)
+        prev_d = d
+
+    return {
+        "weeks_grid": grid_cols,
+        "current_streak": cur_streak,
+        "longest_streak": longest_streak,
+        "active_days": len(active_dates),
+        "today_str": today.isoformat(),
+        "weeks": weeks,
+    }
+
+
+def compute_milestones(total_score: int, max_score: int):
+    """Compute student milestone rank progression toward max points (2700 pts)."""
+    current = MILESTONE_TIERS[0]
+    next_tier = None
+    for tier in MILESTONE_TIERS:
+        if total_score >= tier["min_pts"]:
+            current = tier
+        elif next_tier is None:
+            next_tier = tier
+
+    if next_tier:
+        span = max(1, next_tier["min_pts"] - current["min_pts"])
+        pct_to_next = min(100, int(round(((total_score - current["min_pts"]) / span) * 100)))
+        points_to_next = max(0, next_tier["min_pts"] - total_score)
+    else:
+        pct_to_next = 100
+        points_to_next = 0
+
+    overall_pct = min(100, int(round((total_score / max_score) * 100))) if max_score else 0
+    tiers_view = [
+        {**t, "unlocked": total_score >= t["min_pts"], "is_current": t["name"] == current["name"]}
+        for t in MILESTONE_TIERS
+    ]
+    return {
+        "current_tier": current,
+        "next_tier": next_tier,
+        "points_to_next": points_to_next,
+        "pct_to_next": pct_to_next,
+        "overall_pct": overall_pct,
+        "tiers": tiers_view,
+    }
+
+
+def _safe_social_url(raw: str, domain_hint: str) -> str:
+    val = (raw or "").strip()
+    if not val:
+        return ""
+    low = val.lower()
+    if ":" in val and not low.startswith(("http://", "https://")):
+        return ""
+    if val.startswith("@"):
+        val = val[1:]
+    if "://" not in val:
+        if "." not in val.split("/")[0]:
+            val = f"https://{domain_hint}/{val}"
+        else:
+            val = f"https://{val}"
+    parsed = urlparse(val)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return ""
+    return val[:200]
+
+
 def record_study_activity(user_id: int, event_type: str, target_slug: str = ""):
     """
     Records genuine student activity duration in SQLite based on elapsed time
@@ -370,6 +538,7 @@ def record_study_activity(user_id: int, event_type: str, target_slug: str = ""):
         "VALUES (?, ?, ?, ?, ?)",
         (user_id, event_type, target_slug, delta, utcnow()),
     )
+    record_daily_activity(user_id, is_login=False, actions=1, points=0)
     c.commit()
 
 
@@ -486,20 +655,6 @@ def student_required(fn):
         u = current_user()
         if not u:
             return redirect(url_for("login"))
-        if u["role"] != "student":
-            return redirect(url_for("instructor_dashboard"))
-        return fn(*args, **kwargs)
-    return wrapper
-
-
-def instructor_required(fn):
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        u = current_user()
-        if not u:
-            return redirect(url_for("instructor_login"))
-        if u["role"] != "instructor":
-            return render_template("error.html", code=403, message="Instructor authorization required."), 403
         return fn(*args, **kwargs)
     return wrapper
 
@@ -595,6 +750,9 @@ def get_student_stats(user_id: int):
         cp_pct = int(round((cp_done / cp_total) * 100)) if cp_total else 0
         career_paths.append({**cp, "done": cp_done, "total": cp_total, "percent": cp_pct})
 
+    milestone = compute_milestones(total_score, max_score)
+    streak = get_streak_and_heatmap(user_id)
+
     return {
         "completed_by_slug": completed_by_slug,
         "completed_count": completed_active,
@@ -616,6 +774,8 @@ def get_student_stats(user_id: int):
         "by_category": by_category,
         "career_paths": career_paths,
         "lab_map": lab_map,
+        "milestone": milestone,
+        "streak": streak,
     }
 
 
@@ -624,7 +784,7 @@ def get_student_stats(user_id: int):
 def home():
     u = current_user()
     if u:
-        return redirect(url_for("instructor_dashboard" if u["role"] == "instructor" else "dashboard"))
+        return redirect(url_for("dashboard"))
     return render_template(
         "home.html",
         total_labs=len(OBJECTIVES),
@@ -691,27 +851,28 @@ def register():
 def login():
     u = current_user()
     if u:
-        return redirect(url_for("instructor_dashboard" if u["role"] == "instructor" else "dashboard"))
+        return redirect(url_for("dashboard"))
     error = ""
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        row = get_db().execute(
+        c = get_db()
+        row = c.execute(
             "SELECT * FROM platform_users WHERE username = ?",
             (username,),
         ).fetchone()
         if not row or not verify_password(password, row["password_hash"]):
             error = "Invalid username or password."
         elif not row["is_active"]:
-            error = "This account has been deactivated by an instructor."
+            error = "This account is currently inactive."
         else:
             session.clear()
             session["platform_user_id"] = row["id"]
             session["_last_activity_ts"] = int(time.time())
             session.permanent = True
             get_csrf_token()
-            if row["role"] == "instructor":
-                return redirect(url_for("instructor_dashboard"))
+            record_daily_activity(row["id"], is_login=True, actions=1, points=0)
+            c.commit()
             return redirect(url_for("dashboard"))
     return render_template("login.html", error=error)
 
@@ -899,7 +1060,7 @@ def google_callback():
             user_row = c.execute("SELECT * FROM platform_users WHERE id = ?", (cur.lastrowid,)).fetchone()
 
     if not user_row["is_active"]:
-        flash("This account has been deactivated by an instructor.", "err")
+        flash("This account is currently inactive.", "err")
         return redirect(url_for("login"))
 
     session.clear()
@@ -907,8 +1068,8 @@ def google_callback():
     session["_last_activity_ts"] = int(time.time())
     session.permanent = True
     get_csrf_token()
-    if user_row["role"] == "instructor":
-        return redirect(url_for("instructor_dashboard"))
+    record_daily_activity(user_row["id"], is_login=True, actions=1, points=0)
+    get_db().commit()
     return redirect(url_for("dashboard"))
 
 
@@ -1254,6 +1415,8 @@ def submit_flag(slug):
         (u["id"], slug, submitted[:250], is_correct, awarded, now),
     )
     if is_correct:
+        if awarded:
+            record_daily_activity(u["id"], is_login=False, actions=0, points=awarded)
         evaluate_achievements(u["id"])
     c.commit()
     return redirect(url_for("lab_detail", slug=slug))
@@ -1263,18 +1426,23 @@ def submit_flag(slug):
 @student_required
 def profile():
     u = current_user()
+    record_study_activity(u["id"], "profile_view")
     c = get_db()
     if request.method == "POST":
         action = request.form.get("action", "update_info")
         if action == "update_info":
             full_name = request.form.get("full_name", "").strip()
             email = request.form.get("email", "").strip().lower()
+            bio = request.form.get("bio", "").strip()[:400]
+            github_url = _safe_social_url(request.form.get("github_url", ""), "github.com")
+            linkedin_url = _safe_social_url(request.form.get("linkedin_url", ""), "linkedin.com/in")
+            instagram_url = _safe_social_url(request.form.get("instagram_url", ""), "instagram.com")
             if not full_name or "@" not in email:
                 flash("Valid full name and email are required.", "err")
             else:
                 c.execute(
-                    "UPDATE platform_users SET full_name = ?, email = ? WHERE id = ?",
-                    (full_name, email, u["id"]),
+                    "UPDATE platform_users SET full_name = ?, email = ?, bio = ?, github_url = ?, linkedin_url = ?, instagram_url = ? WHERE id = ?",
+                    (full_name, email, bio, github_url, linkedin_url, instagram_url, u["id"]),
                 )
                 c.commit()
                 flash("Profile updated.", "ok")
@@ -1305,6 +1473,8 @@ def profile():
     return render_template(
         "profile.html",
         stats=stats,
+        objectives=OBJECTIVES,
+        solutions=LAB_SOLUTIONS,
         history=history,
         by_slug=OBJECTIVES_BY_SLUG,
         has_local_password=(u["password_hash"] != GOOGLE_OAUTH_ONLY_SENTINEL),
@@ -1332,372 +1502,54 @@ def certificate():
     )
 
 
-# ================================================================ Instructor Panel
-@app.route("/instructor/login", methods=["GET", "POST"])
-def instructor_login():
+# ================================================================ Solutions & Self-Reset
+@app.route("/solutions")
+@student_required
+def solutions():
     u = current_user()
-    if u:
-        if u["role"] == "instructor":
-            return redirect(url_for("instructor_dashboard"))
-        return render_template("error.html", code=403, message="Instructor authorization required."), 403
-    error = ""
-    if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
-        row = get_db().execute("SELECT * FROM platform_users WHERE username = ?", (username,)).fetchone()
-        if not row or not verify_password(password, row["password_hash"]):
-            error = "Invalid instructor credentials."
-        elif row["role"] != "instructor":
-            error = "Access denied: instructor role required."
-        elif not row["is_active"]:
-            error = "Account is inactive."
-        else:
-            session.clear()
-            session["platform_user_id"] = row["id"]
-            session.permanent = True
-            get_csrf_token()
-            return redirect(url_for("instructor_dashboard"))
-    return render_template("instructor_login.html", error=error)
+    record_study_activity(u["id"], "solutions_view")
+    stats = get_student_stats(u["id"])
+    diff_filter = request.args.get("difficulty", "").strip()
+    q = request.args.get("q", "").strip().lower()
 
-
-@app.route("/instructor")
-@instructor_required
-def instructor_dashboard():
-    c = get_db()
-    cohort_id = request.args.get("cohort_id", type=int)
-    cohorts = c.execute("SELECT * FROM cohorts ORDER BY id ASC").fetchall()
-
-    if cohort_id:
-        students = c.execute(
-            "SELECT u.*, ch.name AS cohort_name FROM platform_users u "
-            "LEFT JOIN cohorts ch ON ch.id = u.cohort_id "
-            "WHERE u.role = 'student' AND u.cohort_id = ? ORDER BY u.id ASC",
-            (cohort_id,),
-        ).fetchall()
-    else:
-        students = c.execute(
-            "SELECT u.*, ch.name AS cohort_name FROM platform_users u "
-            "LEFT JOIN cohorts ch ON ch.id = u.cohort_id "
-            "WHERE u.role = 'student' ORDER BY u.id ASC"
-        ).fetchall()
-
-    lab_map = get_lab_status_map()
-    active_labs = sum(1 for v in lab_map.values() if v)
-    student_summaries = []
-    for st in students:
-        s = get_student_stats(st["id"])
-        student_summaries.append({"user": st, "stats": s})
-
-    avg_score = round(sum(x["stats"]["total_score"] for x in student_summaries) / len(student_summaries), 1) if student_summaries else 0
-    full_completions = sum(1 for x in student_summaries if x["stats"]["total_active"] > 0 and x["stats"]["completed_count"] == x["stats"]["total_active"])
-
-    lab_counts = []
+    items = []
     for obj in OBJECTIVES:
-        cnt = c.execute(
-            "SELECT COUNT(*) n FROM student_completions sc "
-            "JOIN platform_users u ON u.id = sc.user_id "
-            "WHERE sc.slug = ? AND u.role = 'student'" + (" AND u.cohort_id = ?" if cohort_id else ""),
-            (obj["slug"], cohort_id) if cohort_id else (obj["slug"],),
-        ).fetchone()["n"]
-        lab_counts.append({**obj, "enabled": lab_map.get(obj["slug"], True), "completions": cnt})
-
-    resets = c.execute(
-        "SELECT r.*, u.username AS by_user FROM reset_events r "
-        "JOIN platform_users u ON u.id = r.reset_by_user_id ORDER BY r.id DESC LIMIT 8"
-    ).fetchall()
+        if diff_filter and obj["difficulty"] != diff_filter:
+            continue
+        sol = LAB_SOLUTIONS[obj["slug"]]
+        if q:
+            hay = " ".join([obj["title"], obj["category"], obj["target_route"], sol["walkthrough"], sol["command"]]).lower()
+            if q not in hay:
+                continue
+        items.append({
+            **obj,
+            "solution": sol,
+            "done": obj["slug"] in stats["completed_by_slug"],
+        })
 
     return render_template(
-        "instructor_dashboard.html",
-        cohorts=cohorts,
-        cohort_id=cohort_id,
-        student_summaries=student_summaries,
-        active_labs=active_labs,
-        total_labs=len(OBJECTIVES),
-        avg_score=avg_score,
-        full_completions=full_completions,
-        lab_counts=lab_counts,
-        resets=resets,
-        active_nav="instructor_dashboard",
-    )
-
-
-@app.route("/instructor/students")
-@instructor_required
-def instructor_students():
-    c = get_db()
-    cohort_id = request.args.get("cohort_id", type=int)
-    q = request.args.get("q", "").strip()
-    cohorts = c.execute("SELECT * FROM cohorts ORDER BY id ASC").fetchall()
-
-    sql = (
-        "SELECT u.*, ch.name AS cohort_name FROM platform_users u "
-        "LEFT JOIN cohorts ch ON ch.id = u.cohort_id WHERE u.role = 'student'"
-    )
-    params = []
-    if cohort_id:
-        sql += " AND u.cohort_id = ?"
-        params.append(cohort_id)
-    if q:
-        sql += " AND (u.username LIKE ? OR u.full_name LIKE ? OR u.email LIKE ?)"
-        params.extend([f"%{q}%", f"%{q}%", f"%{q}%"])
-    sql += " ORDER BY u.id ASC"
-
-    rows = c.execute(sql, params).fetchall()
-    items = [{"user": r, "stats": get_student_stats(r["id"])} for r in rows]
-    return render_template(
-        "instructor_students.html",
+        "solutions.html",
         items=items,
-        cohorts=cohorts,
-        cohort_id=cohort_id,
-        q=q,
-        active_nav="instructor_students",
-    )
-
-
-@app.route("/instructor/students/<int:student_id>")
-@instructor_required
-def instructor_student_detail(student_id):
-    c = get_db()
-    st = c.execute(
-        "SELECT u.*, ch.name AS cohort_name, ch.code AS cohort_code "
-        "FROM platform_users u LEFT JOIN cohorts ch ON ch.id = u.cohort_id "
-        "WHERE u.id = ? AND u.role = 'student'",
-        (student_id,),
-    ).fetchone()
-    if not st:
-        return render_template("error.html", code=404, message="Student not found."), 404
-    stats = get_student_stats(st["id"])
-    cohorts = c.execute("SELECT * FROM cohorts ORDER BY id ASC").fetchall()
-    submissions = c.execute(
-        "SELECT * FROM submissions WHERE user_id = ? ORDER BY id DESC LIMIT 50",
-        (st["id"],),
-    ).fetchall()
-    hints = c.execute(
-        "SELECT slug, hint_index, unlocked_at FROM hint_unlocks WHERE user_id = ? ORDER BY unlocked_at DESC",
-        (st["id"],),
-    ).fetchall()
-    snapshots = c.execute(
-        "SELECT * FROM reset_events WHERE target_user_id = ? ORDER BY id DESC LIMIT 10",
-        (st["id"],),
-    ).fetchall()
-    return render_template(
-        "instructor_student_detail.html",
-        student=st,
         stats=stats,
-        objectives=OBJECTIVES,
-        by_slug=OBJECTIVES_BY_SLUG,
-        cohorts=cohorts,
-        submissions=submissions,
-        hints=hints,
-        snapshots=snapshots,
-        active_nav="instructor_students",
+        diff_filter=diff_filter,
+        q=request.args.get("q", "").strip(),
+        active_nav="solutions",
     )
 
 
-@app.route("/instructor/students/<int:student_id>/toggle", methods=["POST"])
-@instructor_required
-def instructor_toggle_student(student_id):
+@app.route("/profile/reset-progress", methods=["POST"])
+@student_required
+def profile_reset_progress():
+    u = current_user()
     c = get_db()
-    st = c.execute("SELECT id, is_active FROM platform_users WHERE id = ? AND role = 'student'", (student_id,)).fetchone()
-    if not st:
-        return render_template("error.html", code=404, message="Student not found."), 404
-    new_val = 0 if st["is_active"] else 1
-    c.execute("UPDATE platform_users SET is_active = ? WHERE id = ?", (new_val, student_id))
+    c.execute("DELETE FROM student_completions WHERE user_id = ?", (u["id"],))
+    c.execute("DELETE FROM hint_unlocks WHERE user_id = ?", (u["id"],))
+    c.execute("DELETE FROM lesson_views WHERE user_id = ?", (u["id"],))
+    c.execute("DELETE FROM student_achievements WHERE user_id = ?", (u["id"],))
+    c.execute("UPDATE submissions SET is_archived = 1 WHERE user_id = ? AND is_archived = 0", (u["id"],))
     c.commit()
-    flash("Student status updated.", "ok")
-    return redirect(request.referrer or url_for("instructor_students"))
-
-
-@app.route("/instructor/students/<int:student_id>/cohort", methods=["POST"])
-@instructor_required
-def instructor_assign_cohort(student_id):
-    c = get_db()
-    cohort_id = request.form.get("cohort_id", type=int)
-    st = c.execute("SELECT id FROM platform_users WHERE id = ? AND role = 'student'", (student_id,)).fetchone()
-    ch = c.execute("SELECT id FROM cohorts WHERE id = ?", (cohort_id,)).fetchone() if cohort_id else None
-    if not st or not ch:
-        flash("Invalid student or cohort.", "err")
-        return redirect(url_for("instructor_students"))
-    c.execute("UPDATE platform_users SET cohort_id = ? WHERE id = ?", (cohort_id, student_id))
-    c.commit()
-    flash("Cohort assignment updated.", "ok")
-    return redirect(url_for("instructor_student_detail", student_id=student_id))
-
-
-@app.route("/instructor/cohorts", methods=["GET", "POST"])
-@instructor_required
-def instructor_cohorts():
-    c = get_db()
-    if request.method == "POST":
-        name = request.form.get("name", "").strip()
-        code = request.form.get("code", "").strip().upper()
-        desc = request.form.get("description", "").strip()
-        if not name or not code:
-            flash("Cohort name and code are required.", "err")
-        else:
-            try:
-                c.execute(
-                    "INSERT INTO cohorts (name, code, description, created_at) VALUES (?, ?, ?, ?)",
-                    (name, code, desc, utcnow()),
-                )
-                c.commit()
-                flash(f"Cohort '{name}' ({code}) created.", "ok")
-            except sqlite3.IntegrityError:
-                flash("Cohort name or code already exists.", "err")
-        return redirect(url_for("instructor_cohorts"))
-
-    cohorts = c.execute(
-        "SELECT ch.*, COUNT(u.id) AS student_count "
-        "FROM cohorts ch LEFT JOIN platform_users u ON u.cohort_id = ch.id AND u.role = 'student' "
-        "GROUP BY ch.id ORDER BY ch.id ASC"
-    ).fetchall()
-    return render_template("instructor_cohorts.html", cohorts=cohorts, active_nav="instructor_cohorts")
-
-
-@app.route("/instructor/labs")
-@instructor_required
-def instructor_labs():
-    lab_map = get_lab_status_map()
-    items = [{**obj, "enabled": lab_map.get(obj["slug"], True)} for obj in OBJECTIVES]
-    return render_template("instructor_labs.html", items=items, active_nav="instructor_labs")
-
-
-@app.route("/instructor/labs/<slug>/toggle", methods=["POST"])
-@instructor_required
-def instructor_toggle_lab(slug):
-    if slug not in OBJECTIVES_BY_SLUG:
-        return render_template("error.html", code=404, message="Lab not found."), 404
-    c = get_db()
-    row = c.execute("SELECT is_active FROM lab_settings WHERE slug = ?", (slug,)).fetchone()
-    new_val = 0 if (row and row["is_active"]) else 1
-    c.execute(
-        "INSERT INTO lab_settings (slug, is_active, updated_at) VALUES (?, ?, ?) "
-        "ON CONFLICT(slug) DO UPDATE SET is_active = excluded.is_active, updated_at = excluded.updated_at",
-        (slug, new_val, utcnow()),
-    )
-    c.commit()
-    flash(f"Updated availability for {OBJECTIVES_BY_SLUG[slug]['title']}.", "ok")
-    return redirect(url_for("instructor_labs"))
-
-
-@app.route("/instructor/solutions")
-@instructor_required
-def instructor_solutions():
-    return render_template(
-        "instructor_solutions.html",
-        objectives=OBJECTIVES,
-        solutions=INSTRUCTOR_SOLUTIONS,
-        active_nav="instructor_solutions",
-    )
-
-
-@app.route("/instructor/reset-progress", methods=["POST"])
-@instructor_required
-def instructor_reset_progress():
-    instructor = current_user()
-    c = get_db()
-    scope = request.form.get("scope", "")
-    student_id = request.form.get("student_id", type=int)
-    cohort_id = request.form.get("cohort_id", type=int)
-
-    if scope == "student" and student_id:
-        targets = c.execute(
-            "SELECT id, username FROM platform_users WHERE id = ? AND role = 'student'",
-            (student_id,),
-        ).fetchall()
-    elif scope == "cohort" and cohort_id:
-        targets = c.execute(
-            "SELECT id, username FROM platform_users WHERE cohort_id = ? AND role = 'student'",
-            (cohort_id,),
-        ).fetchall()
-    elif scope == "all":
-        targets = c.execute("SELECT id, username FROM platform_users WHERE role = 'student'").fetchall()
-    else:
-        flash("Invalid reset scope.", "err")
-        return redirect(url_for("instructor_dashboard"))
-
-    now = utcnow()
-    for t in targets:
-        prior = [
-            dict(r)
-            for r in c.execute(
-                "SELECT slug, points_awarded, completed_at FROM student_completions WHERE user_id = ?",
-                (t["id"],),
-            ).fetchall()
-        ]
-        snapshot = json.dumps({"username": t["username"], "completions": prior})
-        c.execute(
-            "INSERT INTO reset_events (reset_by_user_id, scope, target_user_id, snapshot_json, created_at) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (instructor["id"], scope, t["id"], snapshot, now),
-        )
-        c.execute("DELETE FROM student_completions WHERE user_id = ?", (t["id"],))
-        c.execute("DELETE FROM hint_unlocks WHERE user_id = ?", (t["id"],))
-        c.execute("DELETE FROM lesson_views WHERE user_id = ?", (t["id"],))
-        c.execute("DELETE FROM student_achievements WHERE user_id = ?", (t["id"],))
-        c.execute("UPDATE submissions SET is_archived = 1 WHERE user_id = ? AND is_archived = 0", (t["id"],))
-
-    c.commit()
-    flash(f"Reset active lab progress for {len(targets)} student(s). Accounts and historical records preserved.", "ok")
-    if scope == "student" and student_id:
-        return redirect(url_for("instructor_student_detail", student_id=student_id))
-    return redirect(url_for("instructor_dashboard"))
-
-
-def _csv_safe(val):
-    s = "" if val is None else str(val)
-    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
-        return "'" + s
-    return s
-
-
-@app.route("/instructor/reports/export.csv")
-@instructor_required
-def instructor_export_csv():
-    c = get_db()
-    cohort_id = request.args.get("cohort_id", type=int)
-    sql = (
-        "SELECT u.id, u.username, u.full_name, u.email, u.is_active, ch.name AS cohort_name "
-        "FROM platform_users u LEFT JOIN cohorts ch ON ch.id = u.cohort_id "
-        "WHERE u.role = 'student'"
-    )
-    params = []
-    if cohort_id:
-        sql += " AND u.cohort_id = ?"
-        params.append(cohort_id)
-    sql += " ORDER BY u.id ASC"
-    students = c.execute(sql, params).fetchall()
-
-    buf = io.StringIO()
-    writer = csv.writer(buf)
-    header = [
-        "student_id", "username", "full_name", "email", "cohort", "active",
-        "completed_labs", "total_active_labs", "completion_pct", "score", "max_score",
-    ] + [o["slug"] for o in OBJECTIVES]
-    writer.writerow(header)
-
-    for st in students:
-        s = get_student_stats(st["id"])
-        row = [
-            st["id"],
-            _csv_safe(st["username"]),
-            _csv_safe(st["full_name"]),
-            _csv_safe(st["email"]),
-            _csv_safe(st["cohort_name"] or ""),
-            "yes" if st["is_active"] else "no",
-            s["completed_count"],
-            s["total_active"],
-            s["percent"],
-            s["total_score"],
-            s["max_score"],
-        ] + ["DONE" if o["slug"] in s["completed_by_slug"] else "PENDING" for o in OBJECTIVES]
-        writer.writerow(row)
-
-    return Response(
-        buf.getvalue(),
-        mimetype="text/csv",
-        headers={"Content-Disposition": "attachment; filename=rockbank_student_progress.csv"},
-    )
+    flash("Active lab completions and hints reset. Your account, streak, and profile were preserved.", "ok")
+    return redirect(url_for("profile"))
 
 
 ensure_schema_and_seed()

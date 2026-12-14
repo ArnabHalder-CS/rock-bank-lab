@@ -12,7 +12,7 @@
         <span class="badge">{{ obj.difficulty }}</span>
         <span class="badge">Target: {{ obj.target_route }}</span>
         {% if completion %}<span class="badge badge-ok">Completed ({{ completion.completed_at }})</span>
-        {% elif not enabled %}<span class="badge badge-err">Disabled by Instructor</span>
+        {% elif not enabled %}<span class="badge badge-err">Unavailable</span>
         {% else %}<span class="badge badge-warn">Pending</span>{% endif %}
       </div>
     </div>
@@ -54,7 +54,7 @@
     <div class="panel">
       <h3>Submit Evidence Flag</h3>
       {% if not enabled %}
-        <p class="flash flash-err">Submissions are currently paused for this lab by your instructor.</p>
+        <p class="flash flash-err">Submissions are currently paused for this lab.</p>
       {% else %}
         <form method="post" action="{{ url_for('submit_flag', slug=obj.slug) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -6,4 +6,20 @@ document.addEventListener("DOMContentLoaded", function () {
       sidebar.classList.toggle("open");
     });
   }
+
+  document.querySelectorAll("[data-copy-target]").forEach(function (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var id = copyBtn.getAttribute("data-copy-target");
+      var el = document.getElementById(id);
+      if (!el) return;
+      var text = el.textContent || "";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          var prev = copyBtn.textContent;
+          copyBtn.textContent = "Copied";
+          setTimeout(function () { copyBtn.textContent = prev; }, 1400);
+        });
+      }
+    });
+  });
 });

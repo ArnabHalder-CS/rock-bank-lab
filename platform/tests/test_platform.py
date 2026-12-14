@@ -70,7 +70,7 @@ def test_platform_startup_and_seed(pclient):
     with closing(sqlite3.connect(app_mod.DB)) as conn:
         assert conn.execute("SELECT COUNT(*) FROM lab_settings").fetchone()[0] == 20
         assert conn.execute("SELECT COUNT(*) FROM cohorts").fetchone()[0] >= 1
-        assert conn.execute("SELECT role FROM platform_users WHERE username='instructor'").fetchone()[0] == "instructor"
+        assert conn.execute("SELECT COUNT(*) FROM platform_users WHERE role='instructor'").fetchone()[0] == 0
         assert conn.execute("SELECT role FROM platform_users WHERE username='student.demo'").fetchone()[0] == "student"
 
 
@@ -91,7 +91,7 @@ def test_platform_persists_without_reset_and_resets_cleanly(pclient):
     app_mod.reset_platform_db()
     with closing(sqlite3.connect(app_mod.DB)) as conn:
         assert conn.execute("SELECT 1 FROM platform_users WHERE username='persist_student'").fetchone() is None
-        assert conn.execute("SELECT COUNT(*) FROM platform_users").fetchone()[0] == 2
+        assert conn.execute("SELECT COUNT(*) FROM platform_users").fetchone()[0] == 1
 
 
 def test_student_registration_forces_student_role_and_hashes_bcrypt(pclient):
@@ -265,41 +265,63 @@ def test_google_oauth_login_and_safe_account_linking(pclient, monkeypatch):
     assert prov == "linked" and gsub == "g-sub-linked"
 
 
-def test_student_blocked_from_all_instructor_routes(pclient):
+def test_instructor_routes_removed_and_solutions_accessible_to_student(pclient):
     c, app_mod = pclient
     login_student(c, app_mod=app_mod)
-    tok = extract_csrf(c.get("/dashboard").data)
+    for removed in ["/instructor", "/instructor/login", "/instructor/solutions", "/instructor/students"]:
+        assert c.get(removed).status_code == 404
 
-    for path in ["/instructor", "/instructor/students", "/instructor/cohorts", "/instructor/labs", "/instructor/solutions", "/instructor/reports/export.csv"]:
-        assert c.get(path).status_code == 403
+    sol_page = c.get("/solutions")
+    assert sol_page.status_code == 200
+    body = sol_page.data.decode("utf-8")
+    assert "Solutions &amp; Command Walkthroughs" in body
+    assert app_mod.FLAGS["sql_injection"] in body
+    assert "curl -i" in body
 
-    for post_path in ["/instructor/labs/sql_injection/toggle", "/instructor/reset-progress"]:
-        assert c.post(post_path, data={"csrf_token": tok}).status_code == 403
 
-
-def test_instructor_management_reports_and_non_destructive_reset(pclient):
+def test_thm_profile_socials_streak_milestones_and_self_reset(pclient):
     c, app_mod = pclient
     login_student(c, app_mod=app_mod)
-    tok = extract_csrf(c.get("/labs/idor").data)
-    c.post("/labs/idor/submit", data={"flag": app_mod.FLAGS["idor"], "csrf_token": tok})
-    c.post("/logout", data={"csrf_token": extract_csrf(c.get("/dashboard").data)})
 
-    r_inst = login_instructor(c, app_mod)
-    assert r_inst.status_code == 302 and r_inst.headers["Location"] == "/instructor"
-    assert app_mod.FLAGS["sql_injection"].encode() in c.get("/instructor/solutions").data
+    dash = c.get("/dashboard").data.decode("utf-8")
+    assert "Daily Activity Streak" in dash
+    assert "2,700-Point Milestone Ladder" in dash
+    assert "hm-dot lvl-" in dash
 
-    csv_resp = c.get("/instructor/reports/export.csv")
-    assert csv_resp.status_code == 200
-    assert "DONE" in csv_resp.data.decode("utf-8")
+    tok = extract_csrf(c.get("/profile").data)
+    r_upd = c.post("/profile", data={
+        "action": "update_info",
+        "full_name": "Alex Cyber",
+        "email": "alex@university.edu",
+        "bio": "Testing OWASP top 20 labs.",
+        "github_url": "github.com/alexcyber",
+        "linkedin_url": "https://linkedin.com/in/alexcyber",
+        "instagram_url": "javascript:alert(1)",
+        "csrf_token": tok,
+    }, follow_redirects=True)
+    assert r_upd.status_code == 200
+    prof_html = r_upd.data.decode("utf-8")
+    assert "Alex Cyber" in prof_html
+    assert "https://github.com/alexcyber" in prof_html
+    assert "https://linkedin.com/in/alexcyber" in prof_html
+    assert "javascript:alert" not in prof_html
 
-    tok = extract_csrf(c.get("/instructor/students/2").data)
-    c.post("/instructor/reset-progress", data={"scope": "student", "student_id": "2", "csrf_token": tok})
+    # Solve 3 Beginner objectives (300 pts) -> unlock Apprentice milestone & answer display
+    for slug in ("sql_injection", "idor", "broken_access_control"):
+        t_lab = extract_csrf(c.get(f"/labs/{slug}").data)
+        c.post(f"/labs/{slug}/submit", data={"flag": app_mod.FLAGS[slug], "csrf_token": t_lab})
 
+    prof2 = c.get("/profile").data.decode("utf-8")
+    assert "Apprentice" in prof2
+    assert app_mod.FLAGS["idor"] in prof2
+
+    # Self-reset clears active completions while preserving profile, socials, and daily streak
+    t_reset = extract_csrf(c.get("/profile").data)
+    c.post("/profile/reset-progress", data={"csrf_token": t_reset}, follow_redirects=True)
     with closing(sqlite3.connect(app_mod.DB)) as conn:
-        assert conn.execute("SELECT 1 FROM platform_users WHERE id=2").fetchone() is not None
-        assert conn.execute("SELECT COUNT(*) FROM student_completions WHERE user_id=2").fetchone()[0] == 0
-        assert conn.execute("SELECT COUNT(*) FROM submissions WHERE user_id=2 AND is_archived=1").fetchone()[0] >= 1
-        assert conn.execute("SELECT COUNT(*) FROM reset_events WHERE target_user_id=2").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM student_completions WHERE user_id=1").fetchone()[0] == 0
+        assert conn.execute("SELECT github_url FROM platform_users WHERE id=1").fetchone()[0] == "https://github.com/alexcyber"
+        assert conn.execute("SELECT COUNT(*) FROM daily_activity WHERE user_id=1").fetchone()[0] >= 1
 
 
 def test_gateway_host_routing_isolation(monkeypatch):
@@ -342,21 +364,18 @@ def test_proxyfix_preserves_gateway_oauth_redirect(pclient, monkeypatch):
     assert qs["redirect_uri"][0] == "http://127.0.0.1:8080/auth/google/callback"
 
 
-def test_csv_export_neutralizes_formula_injection(pclient):
+def test_social_url_sanitization_and_solutions_filter(pclient):
     c, app_mod = pclient
-    tok = extract_csrf(c.get("/register").data)
-    c.post("/register", data={
-        "username": "formula.tester",
-        "full_name": "=CMD|' /C calc'!A0",
-        "email": "formula@rockbank.local",
-        "password": "FormulaPassword@2026",
-        "csrf_token": tok,
-    })
-    login_instructor(c, app_mod)
-    csv_resp = c.get("/instructor/reports/export.csv")
-    assert csv_resp.status_code == 200
-    body = csv_resp.data.decode("utf-8")
-    assert "'=CMD|' /C calc'!A0" in body
+    assert app_mod._safe_social_url("@alexcyber", "instagram.com") == "https://instagram.com/alexcyber"
+    assert app_mod._safe_social_url("javascript:alert(1)", "github.com") == ""
+    assert app_mod._safe_social_url("data:text/html,hi", "linkedin.com/in") == ""
+
+    login_student(c, app_mod=app_mod)
+    filtered = c.get("/solutions?difficulty=Advanced&q=pickle")
+    assert filtered.status_code == 200
+    body = filtered.data.decode("utf-8")
+    assert app_mod.FLAGS["insecure_deserialization"] in body
+    assert app_mod.FLAGS["sql_injection"] not in body
 
 
 def test_google_oauth_rejects_bad_state_and_unverified_email(pclient, monkeypatch):

@@ -55,9 +55,19 @@
         <div class="stat-val">{{ stats.questions_week }}</div>
       </div>
     </div>
-    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
-      <span class="muted">Total Score</span>
-      <strong style="color:var(--orange);font-size:15px">{{ stats.total_score }} / {{ stats.max_score }} pts</strong>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span class="{{ stats.milestone.current_tier.badge_cls }}">{{ stats.milestone.current_tier.name }}</span>
+        <strong style="color:var(--orange);font-size:14px">{{ stats.total_score }} / {{ stats.max_score }} pts</strong>
+      </div>
+      <div class="bar" style="margin:6px 0 4px"><div class="bar-fill bar-fill-orange" style="width:{{ stats.milestone.overall_pct }}%"></div></div>
+      <div class="muted" style="font-size:12px">
+        {% if stats.milestone.next_tier %}
+          {{ stats.milestone.points_to_next }} pts to <strong>{{ stats.milestone.next_tier.name }}</strong> ({{ stats.milestone.next_tier.min_pts }} pts)
+        {% else %}
+          All 2,700 milestone points completed!
+        {% endif %}
+      </div>
     </div>
   </aside>
 </div>
@@ -109,6 +119,70 @@
     </div>
   </div>
 </section>
+
+<div class="grid-2">
+  <section class="panel">
+    <div class="thm-card-head">
+      <div>
+        <h2 style="margin-bottom:2px">Daily Activity Streak</h2>
+        <div class="muted">Log in and complete labs daily to keep your streak green.</div>
+      </div>
+      <div class="streak-kpis">
+        <span class="streak-pill">Streak <strong>{{ stats.streak.current_streak }}d</strong></span>
+        <span class="streak-pill">Best <strong>{{ stats.streak.longest_streak }}d</strong></span>
+        <span class="streak-pill">Days <strong>{{ stats.streak.active_days }}</strong></span>
+      </div>
+    </div>
+    <div class="heatmap-scroll">
+      <div class="heatmap-grid" aria-label="Daily activity green dot calendar">
+        {% for col in stats.streak.weeks_grid %}
+          <div class="hm-col">
+            {% for cell in col %}
+              <span
+                class="hm-dot lvl-{{ cell.level }} {{ 'is-today' if cell.is_today }}"
+                title="{{ cell.date }}: {{ cell.count }} activity event(s){% if cell.points %} (+{{ cell.points }} pts){% endif %}"
+              ></span>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="hm-legend">
+      <span>Less</span>
+      <span class="hm-dot"></span>
+      <span class="hm-dot lvl-1"></span>
+      <span class="hm-dot lvl-2"></span>
+      <span class="hm-dot lvl-3"></span>
+      <span class="hm-dot lvl-4"></span>
+      <span>More</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="thm-card-head">
+      <div>
+        <h2 style="margin-bottom:2px">2,700-Point Milestone Ladder</h2>
+        <div class="muted">
+          {% if stats.milestone.next_tier %}
+            Earn <strong>{{ stats.milestone.points_to_next }} more pts</strong> to unlock <strong>{{ stats.milestone.next_tier.name }}</strong>
+          {% else %}
+            Mastermind milestone unlocked ({{ stats.max_score }} pts)!
+          {% endif %}
+        </div>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('solutions') }}">Solutions &amp; Commands &rarr;</a>
+    </div>
+    <div class="bar"><div class="bar-fill bar-fill-orange" style="width:{{ stats.milestone.overall_pct }}%"></div></div>
+    <div class="milestone-ladder">
+      {% for tier in stats.milestone.tiers %}
+        <div class="ms-step {{ 'is-unlocked' if tier.unlocked }} {{ 'is-current' if tier.is_current }}">
+          <div class="ms-step-name">{{ '✓ ' if tier.unlocked else '' }}{{ tier.name }}</div>
+          <div class="ms-step-pts">{{ tier.min_pts }} pts</div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
 
 <div class="section-head">
   <h2>Career Paths</h2>

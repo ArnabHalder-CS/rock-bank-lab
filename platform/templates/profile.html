@@ -1,22 +1,195 @@
 {% extends "base.html" %}
-{% block title %}Profile &amp; Account -- ROCK BANK LAB{% endblock %}
+{% block title %}Profile &amp; Socials -- ROCK BANK LAB{% endblock %}
 {% block content %}
-<h1>Student Profile &amp; Account Linking</h1>
+<!-- TryHackMe-style Hero Header -->
+<section class="thm-hero">
+  <div class="thm-identity">
+    <div class="thm-avatar">
+      {% if u.avatar_url %}<img src="{{ u.avatar_url }}" alt="{{ u.full_name }}">{% else %}{{ u.full_name[:2].upper() }}{% endif %}
+    </div>
+    <div>
+      <div class="thm-title-row">
+        <h1>{{ u.full_name }}</h1>
+        <span class="{{ stats.milestone.current_tier.badge_cls }}">{{ stats.milestone.current_tier.name }}</span>
+        {% if u.cohort_name %}<span class="badge badge-blue">{{ u.cohort_code }}</span>{% endif %}
+      </div>
+      <div class="thm-handle">@{{ u.username }} &middot; {{ u.email }}</div>
+      <p class="thm-bio">
+        {{ u.bio if u.bio else "Cybersecurity learner practicing web penetration testing and defensive engineering on ROCK BANK LAB." }}
+      </p>
+      <div class="social-row">
+        {% if u.github_url %}
+          <a class="social-pill" href="{{ u.github_url }}" target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.7-1.28-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.07.79 2.16v3.2c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+            GitHub
+          </a>
+        {% endif %}
+        {% if u.linkedin_url %}
+          <a class="social-pill" href="{{ u.linkedin_url }}" target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21h-4v-5.5c0-1.31-.02-3-1.83-3-1.83 0-2.11 1.43-2.11 2.9V21h-4V9Z"/></svg>
+            LinkedIn
+          </a>
+        {% endif %}
+        {% if u.instagram_url %}
+          <a class="social-pill" href="{{ u.instagram_url }}" target="_blank" rel="noopener noreferrer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg>
+            Instagram
+          </a>
+        {% endif %}
+        {% if not u.github_url and not u.linkedin_url and not u.instagram_url %}
+          <span class="muted">Add your GitHub, LinkedIn, or Instagram profile links below.</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="thm-kpis">
+    <div class="thm-kpi">
+      <div class="thm-kpi-val" style="color:#39D353">{{ stats.streak.current_streak }}d</div>
+      <div class="thm-kpi-lbl">Day Streak</div>
+    </div>
+    <div class="thm-kpi">
+      <div class="thm-kpi-val" style="color:var(--orange)">{{ stats.total_score }}</div>
+      <div class="thm-kpi-lbl">of {{ stats.max_score }} pts</div>
+    </div>
+    <div class="thm-kpi">
+      <div class="thm-kpi-val" style="color:var(--blue-bright)">{{ stats.completed_count }}/20</div>
+      <div class="thm-kpi-lbl">Solved Labs</div>
+    </div>
+    <div class="thm-kpi">
+      <div class="thm-kpi-val">#{{ stats.student_rank }}</div>
+      <div class="thm-kpi-lbl">Global Rank</div>
+    </div>
+  </div>
+</section>
+
+<!-- Daily Streak Green Dots + Milestone Ladder -->
+<div class="grid-2">
+  <section class="panel">
+    <div class="thm-card-head">
+      <div>
+        <h2 style="margin-bottom:2px">Daily Activity &amp; Streak</h2>
+        <div class="muted">Log in and investigate labs daily to grow your green-dot streak.</div>
+      </div>
+      <div class="streak-kpis">
+        <span class="streak-pill">Streak <strong>{{ stats.streak.current_streak }}d</strong></span>
+        <span class="streak-pill">Best <strong>{{ stats.streak.longest_streak }}d</strong></span>
+        <span class="streak-pill">Active <strong>{{ stats.streak.active_days }}d</strong></span>
+      </div>
+    </div>
+    <div class="heatmap-scroll">
+      <div class="heatmap-grid" aria-label="Daily activity green dot calendar">
+        {% for col in stats.streak.weeks_grid %}
+          <div class="hm-col">
+            {% for cell in col %}
+              <span
+                class="hm-dot lvl-{{ cell.level }} {{ 'is-today' if cell.is_today }}"
+                title="{{ cell.date }}: {{ cell.count }} activity event(s){% if cell.points %} (+{{ cell.points }} pts){% endif %}"
+              ></span>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="hm-legend">
+      <span>Less</span>
+      <span class="hm-dot"></span>
+      <span class="hm-dot lvl-1"></span>
+      <span class="hm-dot lvl-2"></span>
+      <span class="hm-dot lvl-3"></span>
+      <span class="hm-dot lvl-4"></span>
+      <span>More (Last {{ stats.streak.weeks }} weeks)</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="thm-card-head">
+      <div>
+        <h2 style="margin-bottom:2px">Points Milestones ({{ stats.max_score }} pts)</h2>
+        <div class="muted">
+          {% if stats.milestone.next_tier %}
+            <strong>{{ stats.milestone.points_to_next }} pts</strong> away from <strong>{{ stats.milestone.next_tier.name }}</strong>
+          {% else %}
+            Mastermind milestone reached!
+          {% endif %}
+        </div>
+      </div>
+      <span class="{{ stats.milestone.current_tier.badge_cls }}">{{ stats.milestone.current_tier.name }}</span>
+    </div>
+    <div class="bar"><div class="bar-fill bar-fill-orange" style="width:{{ stats.milestone.overall_pct }}%"></div></div>
+    <div class="milestone-ladder">
+      {% for tier in stats.milestone.tiers %}
+        <div class="ms-step {{ 'is-unlocked' if tier.unlocked }} {{ 'is-current' if tier.is_current }}">
+          <div class="ms-step-name">{{ '✓ ' if tier.unlocked else '' }}{{ tier.name }}</div>
+          <div class="ms-step-pts">{{ tier.min_pts }} pts</div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<!-- Complete 20 Vulnerabilities & Answers Matrix -->
+<section class="panel">
+  <div class="thm-card-head">
+    <div>
+      <h2 style="margin-bottom:2px">Vulnerability Progress &amp; Answers ({{ stats.completed_count }} / 20 Solved)</h2>
+      <div class="muted">Complete checklist of all 20 ROCK BANK vulnerabilities with captured answers and solution links.</div>
+    </div>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('solutions') }}">Open Full Solutions &amp; Commands</a>
+  </div>
+  <div class="bar" style="margin-bottom:14px"><div class="bar-fill" style="width:{{ stats.percent }}%"></div></div>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Vulnerability</th><th>Difficulty</th><th>Pts</th><th>Status</th><th>Answer Flag</th><th>Guide</th></tr>
+    </thead>
+    <tbody>
+    {% for o in objectives %}
+      {% set done = stats.completed_by_slug.get(o.slug) %}
+      <tr>
+        <td>{{ "%02d"|format(o.id) }}</td>
+        <td><a href="{{ url_for('lab_detail', slug=o.slug) }}"><strong>{{ o.title }}</strong></a></td>
+        <td><span class="badge {{ 'badge-ok' if o.difficulty=='Beginner' else ('badge-warn' if o.difficulty=='Intermediate' else 'badge-err') }}">{{ o.difficulty }}</span></td>
+        <td>{{ o.points }}</td>
+        <td>
+          {% if done %}
+            <span class="badge badge-ok">Solved</span>
+          {% else %}
+            <span class="badge">Pending</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if done %}
+            <code>{{ solutions[o.slug].flag }}</code>
+          {% else %}
+            <span class="muted">Not submitted yet</span>
+          {% endif %}
+        </td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('solutions') }}#{{ o.slug }}">Command</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<!-- Edit Profile, Social Links & Account Settings -->
 <div class="grid-2">
   <div class="panel">
-    <h2>Account Details</h2>
-    <p class="muted">Username: <strong>{{ u.username }}</strong> &middot; Auth: <span class="badge badge-blue">{{ u.auth_provider }}</span> &middot; Score: <strong>{{ stats.total_score }}/{{ stats.max_score }}</strong></p>
+    <h2>Edit Profile &amp; Social Links</h2>
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="update_info">
       <div class="field"><label>Display Name</label><input name="full_name" value="{{ u.full_name }}" required></div>
       <div class="field"><label>Email</label><input name="email" type="email" value="{{ u.email }}" required></div>
-      <button class="btn btn-orange" type="submit">Update Profile</button>
+      <div class="field"><label>Bio</label><textarea name="bio" rows="2" placeholder="AppSec enthusiast / Cybersecurity learner...">{{ u.bio or '' }}</textarea></div>
+      <div class="field"><label>GitHub URL or Username</label><input name="github_url" value="{{ u.github_url or '' }}" placeholder="https://github.com/username"></div>
+      <div class="field"><label>LinkedIn URL or Handle</label><input name="linkedin_url" value="{{ u.linkedin_url or '' }}" placeholder="https://linkedin.com/in/username"></div>
+      <div class="field"><label>Instagram URL or Handle</label><input name="instagram_url" value="{{ u.instagram_url or '' }}" placeholder="https://instagram.com/username"></div>
+      <button class="btn btn-orange" type="submit">Save Profile &amp; Socials</button>
     </form>
   </div>
 
   <div class="panel">
-    <h2>Password &amp; Google Account Linking</h2>
+    <h2>Password, Google &amp; Lab Reset</h2>
     <form method="post" style="margin-bottom:18px">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="change_password">
@@ -29,26 +202,35 @@
       <button class="btn btn-ghost" type="submit">{{ 'Update Password' if has_local_password else 'Set Local Password' }}</button>
     </form>
 
-    <div style="padding-top:14px;border-top:1px solid var(--border)">
-      <h3 style="font-size:15px">Google OAuth Link</h3>
+    <div style="padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:14px">
+      <h3 style="font-size:15px">Google Sign-In Link</h3>
       {% if u.google_sub %}
-        <p class="muted">Google Sign-In is <span class="badge badge-ok">Linked</span> to this account (no Google password stored).</p>
+        <p class="muted">Google Sign-In is <span class="badge badge-ok">Linked</span> to this account.</p>
         <form method="post" action="{{ url_for('google_unlink') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="btn btn-ghost btn-sm" type="submit">Unlink Google Account</button>
         </form>
       {% elif google_oauth_enabled %}
-        <p class="muted">Link your verified Google account to sign in with either Google or your local password.</p>
+        <p class="muted">Link your verified Google account for single-click sign-in.</p>
         <a class="google-btn" href="{{ url_for('google_link_start') }}">Link Google Account</a>
       {% else %}
-        <p class="muted">Google Sign-In is optional and not enabled on this local lab setup. Your username and password work offline at any time.</p>
+        <p class="muted">Google Sign-In is optional and not enabled on this local setup. Username and password work offline anytime.</p>
       {% endif %}
+    </div>
+
+    <div>
+      <h3 style="font-size:15px">Reset My Lab Progress</h3>
+      <p class="muted">Clear solved flags and hints to replay all 20 objectives while keeping your profile, socials, and streak intact.</p>
+      <form method="post" action="{{ url_for('profile_reset_progress') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Reset Completed Labs</button>
+      </form>
     </div>
   </div>
 </div>
 
 <div class="panel">
-  <h2>Submission History</h2>
+  <h2>Recent Submission Log</h2>
   <table>
     <thead><tr><th>Objective</th><th>Submitted Value</th><th>Result</th><th>Points</th><th>State</th><th>Time</th></tr></thead>
     <tbody>

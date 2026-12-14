@@ -213,10 +213,71 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .cert{background:#111723;border:4px double var(--orange);border-radius:16px;padding:42px;text-align:center;max-width:780px;margin:20px auto}
 .footer{text-align:center;color:#64748B;font-size:12px;padding:18px 24px;border-top:1px solid var(--border)}
 
+/* ---- TryHackMe Streak Green-Dots Heatmap & Milestones ---- */
+.thm-card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.streak-kpis{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.streak-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#0E1420;border:1px solid var(--border);font-size:12px;font-weight:700;color:#E2E8F0}
+.streak-pill strong{color:#39D353;font-size:13.5px}
+
+.heatmap-scroll{overflow-x:auto;padding-bottom:6px}
+.heatmap-grid{display:inline-flex;gap:4px;padding:10px 12px;background:#0D1117;border:1px solid #21262D;border-radius:12px;min-width:max-content}
+.hm-col{display:flex;flex-direction:column;gap:4px}
+.hm-dot{width:13px;height:13px;border-radius:3px;background:#161B22;border:1px solid rgba(255,255,255,.04);transition:transform .12s ease}
+.hm-dot:hover{transform:scale(1.22);border-color:#fff}
+.hm-dot.lvl-1{background:#0E4429}
+.hm-dot.lvl-2{background:#006D32}
+.hm-dot.lvl-3{background:#26A641}
+.hm-dot.lvl-4{background:#39D353}
+.hm-dot.is-today{outline:1.5px solid #F97316;outline-offset:1px}
+.hm-legend{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;color:var(--muted);justify-content:flex-end}
+.hm-legend .hm-dot{width:11px;height:11px}
+
+.milestone-ladder{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:14px}
+.ms-step{padding:10px 11px;border-radius:10px;background:#0E1420;border:1px solid var(--border);font-size:12px}
+.ms-step.is-unlocked{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.08)}
+.ms-step.is-current{border-color:var(--orange);background:var(--orange-soft);box-shadow:0 0 14px rgba(249,115,22,.18)}
+.ms-step-name{font-weight:700;color:#fff;font-size:12.5px}
+.ms-step-pts{font-size:11px;color:var(--muted)}
+
+/* ---- TryHackMe Style Profile Header & Socials ---- */
+.thm-hero{
+  background:linear-gradient(135deg,#121928 0%,#0B0F18 65%,#1A1424 100%);
+  border:1px solid var(--border);border-radius:18px;padding:26px 28px;margin-bottom:20px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:22px;
+}
+.thm-identity{display:flex;align-items:center;gap:20px;flex:1;min-width:260px}
+.thm-avatar{
+  width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,var(--orange),#EA580C);
+  border:3px solid rgba(56,189,248,.45);box-shadow:0 0 24px rgba(249,115,22,.28);
+  color:#fff;font-weight:800;font-size:28px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;
+}
+.thm-avatar img{width:100%;height:100%;object-fit:cover}
+.thm-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:4px}
+.thm-title-row h1{font-size:24px;margin:0}
+.thm-handle{color:var(--muted);font-size:13px;font-weight:600}
+.thm-bio{color:#CBD5E1;font-size:13.5px;margin:6px 0 12px;max-width:60ch}
+.social-row{display:flex;flex-wrap:wrap;gap:8px}
+.social-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;
+  background:#0E1420;border:1px solid var(--border);color:#E2E8F0;font-size:12px;font-weight:600;text-decoration:none!important;
+  transition:border-color .15s,transform .15s;
+}
+.social-pill:hover{border-color:var(--blue-bright);color:#fff;transform:translateY(-1px)}
+.thm-kpis{display:grid;grid-template-columns:repeat(4,minmax(95px,1fr));gap:10px}
+.thm-kpi{background:#0E1420;border:1px solid var(--border);border-radius:12px;padding:12px 14px;text-align:center}
+.thm-kpi-val{font-size:20px;font-weight:800;color:#fff;line-height:1.1}
+.thm-kpi-lbl{font-size:11px;color:var(--muted);margin-top:4px}
+
+/* ---- Solutions Command Box ---- */
+.cmd-wrap{position:relative;margin:10px 0}
+.cmd-pre{background:#090D16;border:1px solid var(--border);border-radius:10px;padding:12px 76px 12px 14px;margin:0;overflow-x:auto;color:#7DD3FC;font:12.5px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.copy-cmd-btn{position:absolute;top:8px;right:8px}
+
 /* ---- Responsive ---- */
 @media (max-width:1080px){
   .hero-row{grid-template-columns:1fr}
   .ring-grid{grid-template-columns:1fr}
+  .thm-kpis{grid-template-columns:repeat(2,minmax(100px,1fr));width:100%}
 }
 @media (max-width:860px){
   .sidebar{transform:translateX(-100%);transition:transform .2s ease}
