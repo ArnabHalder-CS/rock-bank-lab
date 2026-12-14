@@ -41,7 +41,7 @@
         <p class="muted">Link your verified Google account to sign in with either Google or your local password.</p>
         <a class="google-btn" href="{{ url_for('google_link_start') }}">Link Google Account</a>
       {% else %}
-        <p class="muted">Google OAuth is not configured on this instance (<code>GOOGLE_CLIENT_ID</code> / <code>GOOGLE_CLIENT_SECRET</code> unset).</p>
+        <p class="muted">Google Sign-In is optional and not enabled on this local lab setup. Your username and password work offline at any time.</p>
       {% endif %}
     </div>
   </div>

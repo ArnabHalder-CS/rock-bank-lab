@@ -6,9 +6,9 @@
 </div>
 <div class="panel">
   <h3 style="font-size:16px">Import a statement from another bank</h3>
-  <p class="muted">Upload an XML export and we'll bring it into your history.</p>
+  <p class="muted">Paste your exported statement data below to bring historical entries into your account ledger.</p>
   <form method="post" action="{{ url_for('statements_import') }}">
-    <textarea name="xml" rows="5" placeholder="&lt;statement&gt;&lt;line&gt;...&lt;/line&gt;&lt;/statement&gt;"></textarea>
+    <textarea name="xml" rows="5" placeholder="Paste exported bank statement data..."></textarea>
     <button class="btn btn-light" style="margin-top:10px">Import</button>
   </form>
 </div>

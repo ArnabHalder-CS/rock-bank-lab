@@ -13,9 +13,9 @@
 
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="field"><label>Username</label><input name="username" required minlength="3" placeholder="e.g. arnab.sec"></div>
-      <div class="field"><label>Full Display Name</label><input name="full_name" required placeholder="e.g. Arnab Halder"></div>
-      <div class="field"><label>Email</label><input name="email" type="email" required placeholder="arnab@example.edu"></div>
+      <div class="field"><label>Username</label><input name="username" required minlength="3" placeholder="e.g. student.alex"></div>
+      <div class="field"><label>Full Display Name</label><input name="full_name" required placeholder="e.g. Alex Rivera"></div>
+      <div class="field"><label>Email</label><input name="email" type="email" required placeholder="student@university.edu"></div>
       <div class="field"><label>Cohort Code (optional)</label><input name="cohort_code" placeholder="ROCK2026"></div>
       <div class="field"><label>Password (min 8 chars)</label><input name="password" type="password" required minlength="8"></div>
       <button class="btn btn-orange" style="width:100%" type="submit">Create Student Account</button>
