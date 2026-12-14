@@ -275,6 +275,7 @@ def test_instructor_routes_removed_and_solutions_accessible_to_student(pclient):
     assert sol_page.status_code == 200
     body = sol_page.data.decode("utf-8")
     assert "Solutions &amp; Command Walkthroughs" in body
+    assert "Browser / DevTools / Burp Method" in body
     assert app_mod.FLAGS["sql_injection"] in body
     assert "curl -i" in body
 

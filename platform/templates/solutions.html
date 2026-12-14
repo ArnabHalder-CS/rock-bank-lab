@@ -47,10 +47,13 @@
       </div>
     </div>
 
-    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">How to Solve</div>
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Browser / DevTools / Burp Method (GUI Web Pentest)</div>
+    <pre class="cmd-pre" style="margin-bottom:12px;color:#E2E8F0;background:#0E1420;padding:12px 14px">{{ item.solution.browser_steps }}</pre>
+
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">How It Works</div>
     <p style="margin-top:0">{{ item.solution.walkthrough }}</p>
 
-    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em">Command / Payload</div>
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em">Terminal / curl Method {% if cloud_sandbox %}(Target Base: {{ bank_url }}){% endif %}</div>
     <div class="cmd-wrap">
       <pre class="cmd-pre" id="cmd-{{ item.slug }}">{{ item.solution.command }}</pre>
       <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="cmd-{{ item.slug }}">Copy</button>
