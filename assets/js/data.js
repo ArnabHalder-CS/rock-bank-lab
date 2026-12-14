@@ -155,7 +155,7 @@ window.ROCK_BANK_DATA = {
       platform: "Windows 10 / 11 (64-bit) with Python 3.10+",
       requirements: "Python 3.10+, 2 GB RAM free, loopback-only binding (127.0.0.1)",
       version: "v2.0.0",
-      size: "133.3 KB",
+      size: "136.2 KB",
       guideTitle: "Windows Setup Guide",
       guideSummary: "Extract the ZIP, run install_windows.bat to create .venv and clean databases, then launch start_lab.bat to open http://127.0.0.1:8080.",
       status: "available"
@@ -171,7 +171,7 @@ window.ROCK_BANK_DATA = {
       platform: "Kali Linux 2024+ / Ubuntu 22.04 LTS & 24.04 LTS",
       requirements: "Python 3.10+, python3-venv, pip, 2 GB RAM free, loopback-only binding",
       version: "v2.0.0",
-      size: "94.9 KB",
+      size: "96.7 KB",
       guideTitle: "Linux Native Setup Overview",
       guideSummary: "Extract the tar.gz archive in a non-root workspace, run ./install_linux.sh, then ./start_lab.sh.",
       status: "available"
@@ -187,7 +187,7 @@ window.ROCK_BANK_DATA = {
       platform: "Linux, Windows (Docker Desktop), macOS",
       requirements: "Docker Engine 24+, Compose v2, 2 GB RAM, localhost port binding",
       version: "v2.0.0",
-      size: "126.8 KB",
+      size: "127.1 KB",
       guideTitle: "Docker Compose Setup Overview",
       guideSummary: "Extract the ZIP, copy .env.example to .env, and run docker compose up -d --build.",
       status: "available"
@@ -203,7 +203,7 @@ window.ROCK_BANK_DATA = {
       platform: "macOS 13+ (Apple Silicon M-series & Intel x86_64)",
       requirements: "Python 3.10+, Xcode Command Line Tools (if compiling native wheels)",
       version: "v2.0.0",
-      size: "125.8 KB",
+      size: "126.0 KB",
       guideTitle: "macOS Setup Guidance",
       guideSummary: "Extract the ZIP, run chmod +x install_macos.sh start_macos.sh stop_macos.sh reset_macos.sh && ./install_macos.sh.",
       status: "available"
