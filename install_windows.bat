@@ -3,22 +3,20 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0"
 
 echo ============================================================
-echo   ROCK BANK LAB 2.0 -- Windows Installer
+echo   ROCK BANK LAB 2.0 -- Windows Setup
 echo ============================================================
 echo.
 
-where python >nul 2>&1
+python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] Python 3.10+ was not found on PATH.
-    echo Install Python 3.10 or newer from https://www.python.org/downloads/
-    echo Ensure "Add Python to PATH" is checked during installation.
-    exit /b 1
-)
-
-python -c "import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)"
-if errorlevel 1 (
-    echo [ERROR] Python 3.10 or newer is required.
-    python --version
+    echo [ERROR] Python 3.10 or newer was not found on PATH.
+    echo.
+    echo How to fix in 1 minute:
+    echo   1. Download Python from https://www.python.org/downloads/
+    echo   2. On the first installer screen, CHECK "Add Python to PATH"
+    echo   3. Click "Install Now", then run start_lab.bat again.
+    echo.
+    if not "%ROCK_NO_PAUSE%"=="1" pause
     exit /b 1
 )
 
@@ -26,7 +24,8 @@ if not exist ".venv\Scripts\python.exe" (
     echo [1/4] Creating local virtual environment in .venv ...
     python -m venv .venv
     if errorlevel 1 (
-        echo [ERROR] Failed to create virtual environment.
+        echo [ERROR] Failed to create .venv virtual environment.
+        if not "%ROCK_NO_PAUSE%"=="1" pause
         exit /b 1
     )
 ) else (
@@ -37,30 +36,29 @@ echo [2/4] Installing required Python packages ...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip --quiet
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 (
-    echo [ERROR] Dependency installation failed. Check your internet connection and retry.
+    echo [ERROR] Package installation failed. Check your internet connection and retry.
+    if not "%ROCK_NO_PAUSE%"=="1" pause
     exit /b 1
 )
 
 if not exist ".env" if exist ".env.example" (
-    echo [3/4] Creating default .env configuration from .env.example ...
+    echo [3/4] Creating default .env configuration ...
     copy /Y ".env.example" ".env" >nul
 ) else (
     echo [3/4] Environment configuration ready.
 )
 
-echo [4/4] Initializing clean lab databases and platform signing secret ...
+echo [4/4] Initializing clean lab databases ...
 ".venv\Scripts\python.exe" run_lab.py --init-only
 if errorlevel 1 (
     echo [ERROR] Database initialization failed.
+    if not "%ROCK_NO_PAUSE%"=="1" pause
     exit /b 1
 )
 
 echo.
-echo [SUCCESS] ROCK BANK LAB 2.0 installation is complete.
+echo [SUCCESS] ROCK BANK LAB 2.0 is ready!
+echo Double-click start_lab.bat to open http://127.0.0.1:8080 in your browser.
 echo.
-echo Next steps:
-echo   1. Run start_lab.bat (or double-click start_lab.bat)
-echo   2. Open http://127.0.0.1:8080 in your browser
-echo   3. Run stop_lab.bat to stop all services when finished
-echo.
+if not "%ROCK_NO_PAUSE%"=="1" if "%ROCK_CALLED_FROM_START%"=="" pause
 endlocal
