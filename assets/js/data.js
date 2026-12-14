@@ -155,9 +155,9 @@ window.ROCK_BANK_DATA = {
       platform: "Windows 10 / 11 (64-bit) with Python 3.10+",
       requirements: "Python 3.10+, 2 GB RAM free, loopback-only binding (127.0.0.1)",
       version: "v2.0.0",
-      size: "134.3 KB",
-      guideTitle: "Windows Setup Guide",
-      guideSummary: "Extract the ZIP, run install_windows.bat to create .venv and clean databases, then launch start_lab.bat to open http://127.0.0.1:8080.",
+      size: "124.9 KB",
+      guideTitle: "Windows Simple 4-Step Setup",
+      guideSummary: "Extract the ZIP and double-click start_lab.bat — it installs automatically on first run and opens http://127.0.0.1:8080.",
       status: "available"
     },
     {

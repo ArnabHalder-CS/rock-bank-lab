@@ -403,10 +403,13 @@
 
       let actionNode;
       if (isAvailable && href) {
-        const label = doc.ctaLabel || `Open / Download${sizeSuffix} ↗`;
+        const isPdf = href.endsWith(".pdf");
+        const label = doc.ctaLabel || (isPdf ? `Download PDF${sizeSuffix} ↓` : `Open / Download${sizeSuffix} ↗`);
         actionNode = el("a", "btn btn--outline-crimson btn--sm doc-card__action", label);
         actionNode.href = href;
-        if (href.endsWith(".pdf") || href.endsWith(".txt")) {
+        if (isPdf) {
+          actionNode.setAttribute("download", "");
+        } else if (href.endsWith(".txt")) {
           actionNode.target = "_blank";
           actionNode.rel = "noopener";
         }
@@ -583,8 +586,8 @@
         name: "Windows / Unified Lab Package",
         asset_name: "ROCK-BANK-LAB-v2.0.0-windows.zip",
         download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-windows.zip",
-        size_human: "134.3 KB",
-        sha256: "e2d5a597b462e1d9fce181578bca1aeb9827172f86e9ac2e19f0431dfc42668f",
+        size_human: "124.9 KB",
+        sha256: "28249f904f066b158db46b6da4f30a9324c4677a4882764d36a59dea740c5189",
         available: true,
         verified: true,
         status: "verified",
@@ -630,7 +633,7 @@
     },
     documentation: {
       installation_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Installation-Guide.pdf", size_human: "65.5 KB", verified: true },
-      windows_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf", size_human: "66.3 KB", verified: true },
+      windows_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf", size_human: "75.1 KB", verified: true },
       linux_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf", size_human: "68.1 KB", verified: true },
       docker_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf", size_human: "67.0 KB", verified: true },
       macos_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf", size_human: "78.5 KB", verified: true },
