@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}@{{ target.username }} -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="thm-hero">
+  <div class="thm-identity">
+    <div class="thm-avatar">
+      {% if target.avatar_url %}<img src="{{ target.avatar_url }}" alt="">{% else %}{{ target.full_name[:2].upper() }}{% endif %}
+    </div>
+    <div>
+      <div class="thm-title-row">
+        <h1>{{ target.full_name }}</h1>
+        <span class="badge badge-orange">{{ stats.milestone.current_tier.name }}</span>
+        {% if follow_state.is_friend %}<span class="badge badge-green">Mutual Friend</span>{% endif %}
+      </div>
+      <div class="thm-handle">@{{ target.username }} · {{ cohort.name if cohort else 'Independent' }}</div>
+      <p class="thm-bio">{{ target.bio or 'Security learner practising offensive & defensive banking workflows.' }}</p>
+      <div class="social-row">
+        {% if not is_self %}
+        <form method="post" action="{{ url_for('toggle_follow', target_id=target.id) }}" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ url_for('public_profile', username=target.username) }}">
+          <button class="btn {{ 'btn-ghost' if follow_state.i_follow else 'btn-orange' }} btn-sm" type="submit">
+            {{ 'Unfollow' if follow_state.i_follow else ('Follow Back' if follow_state.follows_me else 'Follow') }}
+          </button>
+        </form>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('messages_chat', username=target.username) }}">Send Message</a>
+        {% else %}
+        <a class="btn btn-orange btn-sm" href="{{ url_for('profile') }}">Edit My Profile</a>
+        {% endif %}
+        {% if target.github_url %}<a class="social-pill" href="{{ target.github_url }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
+        {% if target.linkedin_url %}<a class="social-pill" href="{{ target.linkedin_url }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}
+        {% if target.instagram_url %}<a class="social-pill" href="{{ target.instagram_url }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="thm-kpis">
+    <div class="thm-kpi"><div class="thm-kpi-val" style="color:var(--blue-bright)">{{ stats.total_score }}</div><div class="thm-kpi-lbl">Points</div></div>
+    <div class="thm-kpi"><div class="thm-kpi-val">{{ stats.completed_count }}/20</div><div class="thm-kpi-lbl">Labs Solved</div></div>
+    <div class="thm-kpi"><div class="thm-kpi-val">{{ stats.social.followers }}</div><div class="thm-kpi-lbl">Followers</div></div>
+    <div class="thm-kpi"><div class="thm-kpi-val">{{ stats.social.following }}</div><div class="thm-kpi-lbl">Following</div></div>
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:18px">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+    <h3 style="margin:0">Daily Lab Streak</h3>
+    <div style="display:flex;gap:10px">
+      <span class="streak-pill"><strong>{{ stats.streak.current_streak }}d</strong> Current Streak</span>
+      <span class="streak-pill"><strong>{{ stats.streak.longest_streak }}d</strong> Best Streak</span>
+    </div>
+  </div>
+  <div class="heatmap-scroll">
+    <div class="heatmap-grid">
+      {% for col in stats.streak.weeks_grid %}
+      <div class="hm-col">
+        {% for cell in col %}
+        <div class="hm-dot lvl-{{ cell.level }} {{ 'is-today' if cell.is_today }}" title="{{ cell.date }}: {{ cell.count }} activities"></div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="social-layout">
+  <div class="panel">
+    <h3 style="margin-top:0">Completed Objectives ({{ solved_objs|length }}/20)</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      {% for o in solved_objs %}
+      <span class="badge badge-green">#{{ '%02d'|format(o.number) }} {{ o.title }}</span>
+      {% else %}
+      <p class="muted" style="margin:0">No verified objectives solved yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:0">Achievements ({{ earned_badges|length }})</h3>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      {% for b in earned_badges %}
+      <div style="padding:10px;border-radius:10px;background:#0E1420;border:1px solid var(--border)">
+        <strong style="color:#fff">{{ b.title }}</strong>
+        <div class="muted" style="font-size:12px">{{ b.description }}</div>
+      </div>
+      {% else %}
+      <p class="muted" style="margin:0">No badges earned yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

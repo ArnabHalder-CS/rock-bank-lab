@@ -24,6 +24,8 @@ from urllib.parse import urlencode, urlparse
 import bcrypt
 import requests as http_client
 from werkzeug.middleware.proxy_fix import ProxyFix
+
+from db_compat import INTEGRITY_ERRORS, is_postgres_enabled, open_platform_connection
 from flask import (
     Flask,
     Response,
@@ -63,7 +65,7 @@ app.config.update(
 
 
 def _load_or_create_secret():
-    env_key = os.environ.get("PLATFORM_SECRET_KEY")
+    env_key = os.environ.get("PLATFORM_SECRET_KEY") or os.environ.get("PLATFORM_SECRET")
     if env_key:
         return env_key
     secret_file = os.path.abspath(os.environ.get("PLATFORM_SECRET_FILE", ".platform_secret"))
@@ -213,6 +215,23 @@ CREATE TABLE IF NOT EXISTS daily_activity (
     points_earned INTEGER NOT NULL DEFAULT 0,
     UNIQUE(user_id, activity_date)
 );
+
+CREATE TABLE IF NOT EXISTS user_follows (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    follower_id INTEGER NOT NULL REFERENCES platform_users(id),
+    followed_id INTEGER NOT NULL REFERENCES platform_users(id),
+    created_at TEXT NOT NULL,
+    UNIQUE(follower_id, followed_id)
+);
+
+CREATE TABLE IF NOT EXISTS direct_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sender_id INTEGER NOT NULL REFERENCES platform_users(id),
+    recipient_id INTEGER NOT NULL REFERENCES platform_users(id),
+    body TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -250,10 +269,7 @@ def google_oauth_config():
 
 
 def db():
-    conn = sqlite3.connect(DB, timeout=15, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    return open_platform_connection(DB)
 
 
 def get_db():
@@ -320,7 +336,7 @@ def ensure_schema_and_seed():
 
 
 def reset_platform_db():
-    if os.path.exists(DB):
+    if not is_postgres_enabled() and os.path.exists(DB):
         os.remove(DB)
     ensure_schema_and_seed()
 
@@ -597,10 +613,23 @@ def evaluate_achievements(user_id: int):
 
 
 def bank_connection_status():
+    cloud_sandbox = os.environ.get("ROCKBANK_CLOUD_SANDBOX", "0") == "1"
     bank_url = os.environ.get("BANK_URL", "http://127.0.0.1:5000").rstrip("/")
-    bank_public_url = os.environ.get("BANK_PUBLIC_URL", bank_url).rstrip("/")
+    bank_public_url = os.environ.get("BANK_PUBLIC_URL", "/bank" if cloud_sandbox else bank_url).rstrip("/")
     gateway_port = os.environ.get("GATEWAY_PORT", "8080")
     bank_gateway_url = os.environ.get("BANK_GATEWAY_URL", f"http://bank.localhost:{gateway_port}").rstrip("/")
+
+    if cloud_sandbox or bank_public_url.startswith("/"):
+        return {
+            "bank_url": bank_public_url or "/bank",
+            "bank_internal_url": bank_public_url or "/bank",
+            "bank_gateway_url": bank_public_url or "/bank",
+            "reachable": True,
+            "status_code": 200,
+            "latency_ms": 0.4,
+            "cloud_sandbox": True,
+        }
+
     reachable = False
     status_code = None
     latency_ms = None
@@ -619,6 +648,7 @@ def bank_connection_status():
         "reachable": reachable,
         "status_code": status_code,
         "latency_ms": latency_ms,
+        "cloud_sandbox": False,
     }
 
 
@@ -626,17 +656,27 @@ def bank_connection_status():
 def inject_globals():
     u = current_user()
     unread_count = 0
+    unread_messages = 0
     if u:
-        unread_count = get_db().execute(
+        c = get_db()
+        unread_count = c.execute(
             "SELECT COUNT(*) n FROM notifications WHERE user_id = ? AND is_read = 0",
             (u["id"],),
         ).fetchone()["n"]
+        unread_messages = c.execute(
+            "SELECT COUNT(*) n FROM direct_messages WHERE recipient_id = ? AND is_read = 0",
+            (u["id"],),
+        ).fetchone()["n"]
+    cloud_sandbox = os.environ.get("ROCKBANK_CLOUD_SANDBOX", "0") == "1"
+    default_bank = "/bank" if cloud_sandbox else os.environ.get("BANK_URL", "http://127.0.0.1:5000")
     return {
         "u": u,
         "csrf_token": get_csrf_token,
-        "bank_url": os.environ.get("BANK_PUBLIC_URL", os.environ.get("BANK_URL", "http://127.0.0.1:5000")).rstrip("/"),
+        "bank_url": os.environ.get("BANK_PUBLIC_URL", default_bank).rstrip("/"),
         "unread_notifications": unread_count,
+        "unread_messages": unread_messages,
         "google_oauth_enabled": google_oauth_config()["enabled"],
+        "cloud_sandbox": cloud_sandbox,
     }
 
 
@@ -668,7 +708,7 @@ def get_leaderboard_rows(limit=None):
     c = get_db()
     rows = c.execute(
         """
-        SELECT u.id, u.username, u.full_name, u.cohort_id, ch.name AS cohort_name,
+        SELECT u.id, u.username, u.full_name, u.avatar_url, u.cohort_id, ch.name AS cohort_name,
                COALESCE(SUM(sc.points_awarded), 0) AS total_score,
                COUNT(DISTINCT sc.slug) AS completed_count,
                (SELECT COUNT(*) FROM student_achievements sa WHERE sa.user_id = u.id) AS badge_count,
@@ -677,7 +717,7 @@ def get_leaderboard_rows(limit=None):
         LEFT JOIN cohorts ch ON ch.id = u.cohort_id
         LEFT JOIN student_completions sc ON sc.user_id = u.id
         WHERE u.role = 'student' AND u.is_active = 1
-        GROUP BY u.id
+        GROUP BY u.id, u.username, u.full_name, u.avatar_url, u.cohort_id, ch.name
         ORDER BY total_score DESC, completed_count DESC, badge_count DESC, u.id ASC
         """
     ).fetchall()
@@ -752,6 +792,7 @@ def get_student_stats(user_id: int):
 
     milestone = compute_milestones(total_score, max_score)
     streak = get_streak_and_heatmap(user_id)
+    social = get_social_counts(user_id)
 
     return {
         "completed_by_slug": completed_by_slug,
@@ -776,7 +817,156 @@ def get_student_stats(user_id: int):
         "lab_map": lab_map,
         "milestone": milestone,
         "streak": streak,
+        "social": social,
     }
+
+
+def get_social_counts(user_id: int) -> dict:
+    c = get_db()
+    followers = c.execute(
+        "SELECT COUNT(*) n FROM user_follows WHERE followed_id = ?",
+        (user_id,),
+    ).fetchone()["n"]
+    following = c.execute(
+        "SELECT COUNT(*) n FROM user_follows WHERE follower_id = ?",
+        (user_id,),
+    ).fetchone()["n"]
+    friends = c.execute(
+        "SELECT COUNT(*) n FROM user_follows f1 "
+        "JOIN user_follows f2 ON f1.followed_id = f2.follower_id AND f1.follower_id = f2.followed_id "
+        "WHERE f1.follower_id = ?",
+        (user_id,),
+    ).fetchone()["n"]
+    return {"followers": followers, "following": following, "friends": friends}
+
+
+def get_follow_state(viewer_id: int, target_id: int) -> dict:
+    c = get_db()
+    i_follow = bool(
+        c.execute(
+            "SELECT 1 FROM user_follows WHERE follower_id = ? AND followed_id = ?",
+            (viewer_id, target_id),
+        ).fetchone()
+    )
+    follows_me = bool(
+        c.execute(
+            "SELECT 1 FROM user_follows WHERE follower_id = ? AND followed_id = ?",
+            (target_id, viewer_id),
+        ).fetchone()
+    )
+    return {
+        "i_follow": i_follow,
+        "follows_me": follows_me,
+        "is_friend": i_follow and follows_me,
+    }
+
+
+def get_community_feed(limit: int = 20):
+    c = get_db()
+    solves = c.execute(
+        """
+        SELECT sc.slug, sc.points_awarded, sc.completed_at AS ts,
+               u.id AS user_id, u.username, u.full_name, u.avatar_url
+        FROM student_completions sc
+        JOIN platform_users u ON u.id = sc.user_id
+        WHERE u.role = 'student' AND u.is_active = 1
+        ORDER BY sc.id DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    badges = c.execute(
+        """
+        SELECT sa.badge_slug, sa.earned_at AS ts,
+               u.id AS user_id, u.username, u.full_name, u.avatar_url
+        FROM student_achievements sa
+        JOIN platform_users u ON u.id = sa.user_id
+        WHERE u.role = 'student' AND u.is_active = 1
+        ORDER BY sa.id DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    events = []
+    for r in solves:
+        obj = OBJECTIVES_BY_SLUG.get(r["slug"])
+        if obj:
+            events.append({
+                "kind": "solve",
+                "username": r["username"],
+                "full_name": r["full_name"],
+                "avatar_url": r["avatar_url"] or "",
+                "title": obj["title"],
+                "detail": f"+{r['points_awarded']} pts · {obj['difficulty']}",
+                "ts": r["ts"],
+            })
+    for r in badges:
+        badge = ACHIEVEMENTS_BY_SLUG.get(r["badge_slug"])
+        if badge:
+            events.append({
+                "kind": "badge",
+                "username": r["username"],
+                "full_name": r["full_name"],
+                "avatar_url": r["avatar_url"] or "",
+                "title": badge["title"],
+                "detail": badge["description"],
+                "ts": r["ts"],
+            })
+    events.sort(key=lambda item: item["ts"], reverse=True)
+    return events[:limit]
+
+
+def get_dm_threads(user_id: int):
+    c = get_db()
+    peers = c.execute(
+        """
+        SELECT id, username, full_name, avatar_url
+        FROM platform_users
+        WHERE role = 'student' AND is_active = 1 AND id != ?
+        ORDER BY username ASC
+        """,
+        (user_id,),
+    ).fetchall()
+    following_ids = {
+        r["followed_id"]
+        for r in c.execute("SELECT followed_id FROM user_follows WHERE follower_id = ?", (user_id,)).fetchall()
+    }
+    follower_ids = {
+        r["follower_id"]
+        for r in c.execute("SELECT follower_id FROM user_follows WHERE followed_id = ?", (user_id,)).fetchall()
+    }
+    threads = []
+    for p in peers:
+        last_msg = c.execute(
+            """
+            SELECT body, created_at, sender_id
+            FROM direct_messages
+            WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)
+            ORDER BY id DESC LIMIT 1
+            """,
+            (user_id, p["id"], p["id"], user_id),
+        ).fetchone()
+        unread = c.execute(
+            "SELECT COUNT(*) n FROM direct_messages WHERE sender_id = ? AND recipient_id = ? AND is_read = 0",
+            (p["id"], user_id),
+        ).fetchone()["n"]
+        is_friend = (p["id"] in following_ids) and (p["id"] in follower_ids)
+        if last_msg or p["id"] in following_ids or p["id"] in follower_ids or len(threads) < 12:
+            threads.append({
+                "id": p["id"],
+                "username": p["username"],
+                "full_name": p["full_name"],
+                "avatar_url": p["avatar_url"] or "",
+                "is_friend": is_friend,
+                "i_follow": p["id"] in following_ids,
+                "follows_me": p["id"] in follower_ids,
+                "unread": unread,
+                "last_body": last_msg["body"] if last_msg else "",
+                "last_at": last_msg["created_at"] if last_msg else "",
+                "has_history": bool(last_msg),
+            })
+    threads.sort(key=lambda t: (t["unread"] > 0, t["has_history"], t["last_at"], t["is_friend"]), reverse=True)
+    return threads
 
 
 # ================================================================ Public & Auth
@@ -842,7 +1032,8 @@ def register():
                     c.commit()
                     flash("Registration complete. Please sign in.", "ok")
                     return redirect(url_for("login"))
-                except sqlite3.IntegrityError:
+                except INTEGRITY_ERRORS:
+                    c.rollback()
                     error = "That username is already registered."
     return render_template("register.html", cohorts=cohorts, error=error)
 
@@ -1499,6 +1690,244 @@ def certificate():
         cert_code=cert_code,
         issued_date=utcnow(),
         active_nav="certificate",
+    )
+
+
+# ================================================================ Health & Instagram-Style Social
+def _safe_next_url(raw: str, fallback: str) -> str:
+    val = (raw or "").strip()
+    if val.startswith("/") and not val.startswith("//"):
+        return val
+    return fallback
+
+
+@app.route("/health")
+def health():
+    db_ok = True
+    try:
+        get_db().execute("SELECT 1").fetchone()
+    except Exception:
+        db_ok = False
+    code = 200 if db_ok else 503
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "db": "postgres" if is_postgres_enabled() else "sqlite",
+        "cloud_sandbox": os.environ.get("ROCKBANK_CLOUD_SANDBOX", "0") == "1",
+    }, code
+
+
+@app.route("/community")
+@student_required
+def community():
+    u = current_user()
+    record_study_activity(u["id"], "community_view")
+    q = request.args.get("q", "").strip()
+    tab = request.args.get("tab", "discover").strip().lower()
+    if tab not in ("discover", "following", "friends"):
+        tab = "discover"
+
+    c = get_db()
+    ranked = get_leaderboard_rows()
+    following_ids = {
+        r["followed_id"]
+        for r in c.execute("SELECT followed_id FROM user_follows WHERE follower_id = ?", (u["id"],)).fetchall()
+    }
+    follower_ids = {
+        r["follower_id"]
+        for r in c.execute("SELECT follower_id FROM user_follows WHERE followed_id = ?", (u["id"],)).fetchall()
+    }
+
+    members = []
+    ql = q.lower()
+    for row in ranked:
+        uid = row["id"]
+        is_self = (uid == u["id"])
+        i_follow = uid in following_ids
+        follows_me = uid in follower_ids
+        is_friend = i_follow and follows_me
+        if tab == "following" and not i_follow:
+            continue
+        if tab == "friends" and not is_friend:
+            continue
+        if ql and ql not in row["username"].lower() and ql not in row["full_name"].lower():
+            continue
+        social = get_social_counts(uid)
+        tier = compute_milestones(row["total_score"], sum(o["points"] for o in OBJECTIVES))["current_tier"]
+        members.append({
+            **row,
+            "is_self": is_self,
+            "i_follow": i_follow,
+            "follows_me": follows_me,
+            "is_friend": is_friend,
+            "social": social,
+            "tier": tier,
+        })
+
+    feed = get_community_feed(18)
+    my_social = get_social_counts(u["id"])
+    return render_template(
+        "community.html",
+        members=members,
+        feed=feed,
+        my_social=my_social,
+        q=q,
+        tab=tab,
+        active_nav="community",
+    )
+
+
+@app.route("/u/<username>")
+@student_required
+def public_profile(username):
+    u = current_user()
+    c = get_db()
+    target = c.execute(
+        "SELECT id, username, full_name, avatar_url, bio, github_url, linkedin_url, instagram_url, cohort_id, created_at "
+        "FROM platform_users WHERE username = ? AND role = 'student' AND is_active = 1",
+        (username.strip(),),
+    ).fetchone()
+    if not target:
+        return render_template("error.html", code=404, message="Student profile not found."), 404
+
+    record_study_activity(u["id"], "public_profile_view", target["username"])
+    stats = get_student_stats(target["id"])
+    follow_state = get_follow_state(u["id"], target["id"]) if target["id"] != u["id"] else {
+        "i_follow": False, "follows_me": False, "is_friend": False
+    }
+    earned_rows = c.execute(
+        "SELECT badge_slug, earned_at FROM student_achievements WHERE user_id = ?",
+        (target["id"],),
+    ).fetchall()
+    earned_badges = [
+        {**ACHIEVEMENTS_BY_SLUG[r["badge_slug"]], "earned_at": r["earned_at"]}
+        for r in earned_rows
+        if r["badge_slug"] in ACHIEVEMENTS_BY_SLUG
+    ]
+    solved_objs = [
+        o for o in OBJECTIVES if o["slug"] in stats["completed_by_slug"]
+    ]
+    cohort = c.execute("SELECT name, code FROM cohorts WHERE id = ?", (target["cohort_id"],)).fetchone()
+    return render_template(
+        "public_profile.html",
+        target=target,
+        cohort=cohort,
+        stats=stats,
+        follow_state=follow_state,
+        earned_badges=earned_badges,
+        solved_objs=solved_objs,
+        is_self=(target["id"] == u["id"]),
+        active_nav="community",
+    )
+
+
+@app.route("/follow/<int:target_id>", methods=["POST"])
+@student_required
+def toggle_follow(target_id):
+    u = current_user()
+    c = get_db()
+    target = c.execute(
+        "SELECT id, username FROM platform_users WHERE id = ? AND role = 'student' AND is_active = 1",
+        (target_id,),
+    ).fetchone()
+    if not target:
+        flash("Student account not found.", "err")
+        return redirect(url_for("community"))
+    if target["id"] == u["id"]:
+        flash("You cannot follow yourself.", "err")
+        return redirect(url_for("public_profile", username=u["username"]))
+
+    existing = c.execute(
+        "SELECT id FROM user_follows WHERE follower_id = ? AND followed_id = ?",
+        (u["id"], target["id"]),
+    ).fetchone()
+    if existing:
+        c.execute("DELETE FROM user_follows WHERE id = ?", (existing["id"],))
+        flash(f"Unfollowed @{target['username']}.", "info")
+    else:
+        c.execute(
+            "INSERT OR IGNORE INTO user_follows (follower_id, followed_id, created_at) VALUES (?, ?, ?)",
+            (u["id"], target["id"], utcnow()),
+        )
+        create_notification(
+            target["id"],
+            f"@{u['username']} followed you",
+            f"Check their profile or message them from Community / Messages.",
+            "info",
+        )
+        flash(f"Following @{target['username']}.", "ok")
+    c.commit()
+    dest = _safe_next_url(request.form.get("next", ""), url_for("public_profile", username=target["username"]))
+    return redirect(dest)
+
+
+@app.route("/messages")
+@student_required
+def messages_inbox():
+    u = current_user()
+    record_study_activity(u["id"], "messages_view")
+    threads = get_dm_threads(u["id"])
+    return render_template(
+        "messages.html",
+        threads=threads,
+        peer=None,
+        chat_rows=[],
+        follow_state=None,
+        active_nav="messages",
+    )
+
+
+@app.route("/messages/<username>", methods=["GET", "POST"])
+@student_required
+def messages_chat(username):
+    u = current_user()
+    c = get_db()
+    peer = c.execute(
+        "SELECT id, username, full_name, avatar_url, bio FROM platform_users "
+        "WHERE username = ? AND role = 'student' AND is_active = 1",
+        (username.strip(),),
+    ).fetchone()
+    if not peer or peer["id"] == u["id"]:
+        flash("Select another active student to chat with.", "err")
+        return redirect(url_for("messages_inbox"))
+
+    if request.method == "POST":
+        body = request.form.get("body", "").strip()
+        if not body:
+            flash("Message cannot be empty.", "err")
+        else:
+            c.execute(
+                "INSERT INTO direct_messages (sender_id, recipient_id, body, is_read, created_at) "
+                "VALUES (?, ?, ?, 0, ?)",
+                (u["id"], peer["id"], body[:1000], utcnow()),
+            )
+            c.commit()
+            record_study_activity(u["id"], "direct_message", peer["username"])
+        return redirect(url_for("messages_chat", username=peer["username"]))
+
+    c.execute(
+        "UPDATE direct_messages SET is_read = 1 WHERE sender_id = ? AND recipient_id = ? AND is_read = 0",
+        (peer["id"], u["id"]),
+    )
+    c.commit()
+    chat_rows = c.execute(
+        """
+        SELECT id, sender_id, recipient_id, body, is_read, created_at
+        FROM direct_messages
+        WHERE (sender_id = ? AND recipient_id = ?) OR (sender_id = ? AND recipient_id = ?)
+        ORDER BY id ASC
+        LIMIT 120
+        """,
+        (u["id"], peer["id"], peer["id"], u["id"]),
+    ).fetchall()
+    threads = get_dm_threads(u["id"])
+    follow_state = get_follow_state(u["id"], peer["id"])
+    return render_template(
+        "messages.html",
+        threads=threads,
+        peer=peer,
+        chat_rows=chat_rows,
+        follow_state=follow_state,
+        active_nav="messages",
     )
 
 

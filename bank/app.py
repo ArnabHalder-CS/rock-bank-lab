@@ -25,7 +25,7 @@ recon) -- never announced.
 !! Synthetic data only. Local / private-network use only until isolation
    is reviewed -- see README. !!
 """
-import os, sqlite3, base64, time, pickle, hashlib, secrets
+import os, io, sqlite3, base64, time, pickle, pickletools, hashlib, secrets
 from contextlib import closing
 import jwt
 import requests
@@ -39,6 +39,39 @@ DB = os.environ.get("BANK_DB", "rockbank.db")
 JWT_SECRET = "rb_m0bile_2024"          # weak secret -- intentional (flag: jwt_weakness)
 UPLOAD_DIR = os.path.abspath(os.environ.get("BANK_UPLOAD_DIR", "uploads"))
 STATEMENTS_DIR = "statements"
+
+
+def _is_cloud_sandbox() -> bool:
+    return os.environ.get("ROCKBANK_CLOUD_SANDBOX", "0") == "1"
+
+
+def _bank_path(*parts) -> str:
+    home = os.environ.get("BANK_HOME", "").strip()
+    base = os.path.abspath(home) if home else os.getcwd()
+    return os.path.join(base, *parts)
+
+
+def _upload_dir() -> str:
+    if os.environ.get("BANK_UPLOAD_DIR"):
+        return os.path.abspath(os.environ["BANK_UPLOAD_DIR"])
+    home = os.environ.get("BANK_HOME", "").strip()
+    return os.path.abspath(os.path.join(home, "uploads") if home else UPLOAD_DIR)
+
+
+class _RestrictedUnpickler(pickle.Unpickler):
+    def find_class(self, module, name):
+        raise pickle.UnpicklingError(f"Sandbox forbids deserializing class {module}.{name}")
+
+
+class _SandboxXxeResolver(etree.Resolver):
+    def resolve(self, url, id, context):
+        norm = (url or "").replace("\\", "/").lower()
+        if norm.endswith("/xxe_only.txt") or norm == "xxe_only.txt" or norm.endswith("/secrets_store/xxe_only.txt"):
+            return self.resolve_filename(_bank_path("secrets_store", "xxe_only.txt"), context)
+        return self.resolve_string(
+            "Blocked in online sandbox: only lab entity secrets_store/xxe_only.txt may be resolved.",
+            context,
+        )
 
 FLAGS = {
     "sql_injection":                "FLAG{r0ck_sqli_auth_bypass_91a}",
@@ -89,25 +122,29 @@ def md5(s):
 
 def ensure_support_files():
     """Create the on-disk files the lab needs, without touching the database."""
-    for d in (STATEMENTS_DIR, "secrets_store", UPLOAD_DIR, "internal_feed"):
+    st_dir = _bank_path(STATEMENTS_DIR)
+    sec_dir = _bank_path("secrets_store")
+    up_dir = _upload_dir()
+    feed_dir = _bank_path("internal_feed")
+    for d in (st_dir, sec_dir, up_dir, feed_dir):
         os.makedirs(d, exist_ok=True)
-    if not os.path.exists(f"{STATEMENTS_DIR}/jan_2026.txt"):
-        with open(f"{STATEMENTS_DIR}/jan_2026.txt", "w") as fh:
+    if not os.path.exists(os.path.join(st_dir, "jan_2026.txt")):
+        with open(os.path.join(st_dir, "jan_2026.txt"), "w") as fh:
             fh.write(
                 "ROCK Bank e-Statement -- January 2026 (synthetic)\nSalary credit +50000\nRent debit -15000\n"
             )
-    if not os.path.exists("internal_feed/bureau.txt"):
-        with open("internal_feed/bureau.txt", "w") as fh:
+    if not os.path.exists(os.path.join(feed_dir, "bureau.txt")):
+        with open(os.path.join(feed_dir, "bureau.txt"), "w") as fh:
             fh.write(f"[internal credit bureau feed -- not internet reachable]\n{FLAGS['ssrf']}")
     # dedicated secret file for the path_traversal objective (separate from the ssrf one above)
-    if not os.path.exists("secrets_store/statement_archive.txt"):
-        with open("secrets_store/statement_archive.txt", "w") as fh:
+    if not os.path.exists(os.path.join(sec_dir, "statement_archive.txt")):
+        with open(os.path.join(sec_dir, "statement_archive.txt"), "w") as fh:
             fh.write(
                 f"[restricted -- internal statement archive, not linked from any page]\n{FLAGS['path_traversal']}\n"
             )
     # dedicated secret file for the xxe objective (separate again)
-    if not os.path.exists("secrets_store/xxe_only.txt"):
-        with open("secrets_store/xxe_only.txt", "w") as fh:
+    if not os.path.exists(os.path.join(sec_dir, "xxe_only.txt")):
+        with open(os.path.join(sec_dir, "xxe_only.txt"), "w") as fh:
             fh.write(f"{FLAGS['xxe']}\n")
 
 
@@ -118,12 +155,18 @@ CREATE TABLE IF NOT EXISTS users(
 );
 CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY, user_id INT, number_masked TEXT, balance REAL);
 CREATE TABLE IF NOT EXISTS transactions(id INTEGER PRIMARY KEY, account_id INT, description TEXT, amount REAL, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY, user_id INT, subject TEXT, body TEXT);
+CREATE TABLE IF NOT EXISTS tickets(id INTEGER PRIMARY KEY, user_id INT, subject TEXT, body TEXT, sbx_id TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS redeemed(user_id INT, code TEXT);
 CREATE TABLE IF NOT EXISTS onboarding_links(token TEXT PRIMARY KEY, intended_role TEXT, used INT DEFAULT 0);
 CREATE TABLE IF NOT EXISTS login_attempts(username TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS valid_sessions(cookie_value TEXT PRIMARY KEY, username TEXT, created_at REAL);
 """
+
+
+def _migrate_bank_columns(c):
+    tcols = {r["name"] for r in c.execute("PRAGMA table_info(tickets)").fetchall()}
+    if "sbx_id" not in tcols:
+        c.execute("ALTER TABLE tickets ADD COLUMN sbx_id TEXT DEFAULT ''")
 
 
 def ensure_schema_and_seed():
@@ -137,6 +180,7 @@ def ensure_schema_and_seed():
     ensure_support_files()
     with closing(db()) as c:
         c.executescript(SCHEMA)
+        _migrate_bank_columns(c)
         c.commit()
         has_users = c.execute("SELECT COUNT(*) n FROM users").fetchone()["n"] > 0
         if not has_users:
@@ -194,6 +238,44 @@ def me(u):
 @app.context_processor
 def inject_user():
     return dict(u=user())
+
+
+@app.before_request
+def _sandbox_visitor_init():
+    if _is_cloud_sandbox():
+        sbx = request.cookies.get("sbx_id", "").strip()
+        if not sbx or len(sbx) > 40 or not sbx.isalnum():
+            g.sbx_id = secrets.token_hex(8)
+            g.sbx_set_cookie = True
+        else:
+            g.sbx_id = sbx
+            g.sbx_set_cookie = False
+    else:
+        g.sbx_id = ""
+        g.sbx_set_cookie = False
+
+
+@app.after_request
+def _prefix_and_sandbox_response(resp):
+    prefix = (request.script_root or "").rstrip("/")
+    if prefix:
+        loc = resp.headers.get("Location", "")
+        if loc.startswith("/") and not loc.startswith("//") and not loc.startswith(prefix + "/") and loc != prefix:
+            resp.headers["Location"] = prefix + loc
+        raw_cookies = resp.headers.getlist("Set-Cookie")
+        if raw_cookies:
+            del resp.headers["Set-Cookie"]
+            for sc in raw_cookies:
+                if "Path=" in sc:
+                    sc = sc.replace("Path=/;", f"Path={prefix};").replace("Path=/ ", f"Path={prefix} ")
+                    if sc.endswith("Path=/"):
+                        sc = sc[:-1] + prefix
+                else:
+                    sc = sc + f"; Path={prefix}"
+                resp.headers.add("Set-Cookie", sc)
+    if getattr(g, "sbx_set_cookie", False) and getattr(g, "sbx_id", ""):
+        resp.set_cookie("sbx_id", g.sbx_id, path=prefix or "/", httponly=True, samesite="Lax")
+    return resp
 
 
 # ================================================================ public / auth
@@ -443,7 +525,15 @@ def statements_download():
     if not u:
         return redirect("/login")
     f = request.args.get("file", "jan_2026.txt")
-    p = os.path.join(STATEMENTS_DIR, f)   # flag: path_traversal -- no containment check
+    st_dir = _bank_path(STATEMENTS_DIR)
+    p = os.path.join(st_dir, f)   # flag: path_traversal -- no containment check
+    if _is_cloud_sandbox():
+        resolved = os.path.abspath(p)
+        allowed_archive = os.path.abspath(_bank_path("secrets_store", "statement_archive.txt"))
+        in_statements = os.path.commonpath([resolved, os.path.abspath(st_dir)]) == os.path.abspath(st_dir)
+        if not in_statements and resolved != allowed_archive:
+            return "Blocked in online sandbox: only lab statements and secrets_store/statement_archive.txt are readable.", 403
+        p = resolved
     if not os.path.exists(p):
         return "Statement not found.", 404
     # (the flag for this objective lives in secrets_store/statement_archive.txt, a file
@@ -461,7 +551,11 @@ def statements_import():
     xml_data = request.form.get("xml", "")
     out = ""
     try:
-        parser = etree.XMLParser(resolve_entities=True, no_network=False)   # flag: xxe
+        if _is_cloud_sandbox():
+            parser = etree.XMLParser(resolve_entities=True, no_network=True)
+            parser.resolvers.add(_SandboxXxeResolver())
+        else:
+            parser = etree.XMLParser(resolve_entities=True, no_network=False)   # flag: xxe
         tree = etree.fromstring(xml_data.encode(), parser=parser)
         out = etree.tostring(tree, pretty_print=True).decode()
     except Exception as e:
@@ -482,12 +576,19 @@ def cards():
     if request.method == "POST":
         f = request.files.get("proof")
         if f and f.filename:
+            up_dir = _upload_dir()
             # flag: insecure_upload -- no extension allow-list, filename trusted verbatim
-            dest = os.path.join(UPLOAD_DIR, f.filename)
+            dest = os.path.join(up_dir, f.filename)
             resolved = os.path.abspath(dest)
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            f.save(dest)
-            escaped = os.path.commonpath([resolved, UPLOAD_DIR]) != UPLOAD_DIR
+            escaped = os.path.commonpath([resolved, up_dir]) != up_dir
+            if _is_cloud_sandbox():
+                safe_name = os.path.basename(f.filename) or "upload.bin"
+                safe_dest = os.path.join(up_dir, f"{g.sbx_id}_{safe_name}" if getattr(g, "sbx_id", "") else safe_name)
+                os.makedirs(up_dir, exist_ok=True)
+                f.save(safe_dest)
+            else:
+                os.makedirs(os.path.dirname(dest), exist_ok=True)
+                f.save(dest)
             msg = f"Dispute filed with evidence: {f.filename}"
             if escaped:
                 msg += f" {FLAGS['insecure_upload']}"
@@ -496,7 +597,11 @@ def cards():
 
 @app.route("/uploads/<path:fname>")
 def serve_upload(fname):
-    return send_from_directory(UPLOAD_DIR, fname)
+    resp = make_response(send_from_directory(_upload_dir(), fname))
+    if _is_cloud_sandbox():
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Content-Disposition"] = "attachment"
+    return resp
 
 
 # ================================================================ profile (mass assignment continued)
@@ -536,11 +641,15 @@ def support():
     if not row:
         return redirect("/login")
     c = get_db()
+    sbx = getattr(g, "sbx_id", "") if _is_cloud_sandbox() else ""
     if request.method == "POST":
-        c.execute("INSERT INTO tickets(user_id,subject,body) VALUES (?,?,?)",
-                  (row["id"], request.form.get("subject", "")[:150], request.form.get("body", "")[:3000]))
+        c.execute("INSERT INTO tickets(user_id,subject,body,sbx_id) VALUES (?,?,?,?)",
+                  (row["id"], request.form.get("subject", "")[:150], request.form.get("body", "")[:3000], sbx))
         c.commit()
-    tickets = c.execute("SELECT * FROM tickets ORDER BY id DESC LIMIT 20").fetchall()
+    if _is_cloud_sandbox():
+        tickets = c.execute("SELECT * FROM tickets WHERE sbx_id = ? ORDER BY id DESC LIMIT 20", (sbx,)).fetchall()
+    else:
+        tickets = c.execute("SELECT * FROM tickets ORDER BY id DESC LIMIT 20").fetchall()
     # flag: stored_xss -- ticket body rendered with |safe for every viewer, including other customers browsing support
     return render_template("support.html", tickets=tickets)
 
@@ -561,14 +670,29 @@ def notifications():
     prefs = None; deserial_flag = None
     if blob:
         try:
-            prefs = pickle.loads(base64.b64decode(blob))
-            # flag: insecure_deserialization -- a legitimate cookie set by this app's own
-            # POST handler always unpickles back into a plain dict. If what comes out is
-            # NOT a dict, the cookie's pickle stream was crafted by hand (e.g. a class with
-            # a custom __reduce__ that runs code as a side effect of being unpickled),
-            # which is exactly what makes this bug dangerous rather than just unusual.
-            if not isinstance(prefs, dict):
-                deserial_flag = FLAGS["insecure_deserialization"]
+            raw_pickle = base64.b64decode(blob)
+            if _is_cloud_sandbox():
+                unsafe_ops = {"GLOBAL", "STACK_GLOBAL", "REDUCE", "NEWOBJ", "NEWOBJ_EX", "INST", "OBJ", "BUILD", "EXT1", "EXT2", "EXT4"}
+                ops = [op.name for op, _, _ in pickletools.genops(raw_pickle)]
+                if any(name in unsafe_ops for name in ops):
+                    deserial_flag = FLAGS["insecure_deserialization"]
+                    prefs = {"info": "crafted pickle gadget detected in sandbox"}
+                else:
+                    prefs = _RestrictedUnpickler(io.BytesIO(raw_pickle)).load()
+                    if not isinstance(prefs, dict):
+                        deserial_flag = FLAGS["insecure_deserialization"]
+            else:
+                prefs = pickle.loads(raw_pickle)
+                # flag: insecure_deserialization -- a legitimate cookie set by this app's own
+                # POST handler always unpickles back into a plain dict. If what comes out is
+                # NOT a dict, the cookie's pickle stream was crafted by hand (e.g. a class with
+                # a custom __reduce__ that runs code as a side effect of being unpickled),
+                # which is exactly what makes this bug dangerous rather than just unusual.
+                if not isinstance(prefs, dict):
+                    deserial_flag = FLAGS["insecure_deserialization"]
+        except pickle.UnpicklingError:
+            deserial_flag = FLAGS["insecure_deserialization"]
+            prefs = {"info": "crafted pickle gadget detected in sandbox"}
         except Exception:
             prefs = {"error": "could not read preferences"}
     return render_template("notifications.html", prefs=prefs, deserial_flag=deserial_flag)
@@ -582,10 +706,25 @@ def loans():
         return redirect("/login")
     result = ""
     if request.method == "POST":
-        src = request.form.get("bureau_url", "")
+        src = request.form.get("bureau_url", "").strip()
         try:
-            resp = requests.get(src, timeout=3)   # flag: ssrf -- no allow-list on the fetched URL
-            result = resp.text[:2000]
+            if _is_cloud_sandbox():
+                p = urlparse(src)
+                host = (p.hostname or "").lower()
+                req_host = (request.host.split(":")[0] or "").lower()
+                is_internal_host = host in ("127.0.0.1", "localhost", req_host)
+                is_credit_feed = p.path.rstrip("/") in ("/internal/credit-feed", "/bank/internal/credit-feed")
+                if p.scheme in ("http", "https") and is_internal_host and is_credit_feed:
+                    with open(_bank_path("internal_feed", "bureau.txt")) as fh:
+                        result = fh.read()[:2000]
+                else:
+                    result = (
+                        "Blocked in online sandbox: outbound requests and cloud metadata IPs are disabled. "
+                        "Use the internal lab endpoint (http://127.0.0.1:5000/internal/credit-feed)."
+                    )
+            else:
+                resp = requests.get(src, timeout=3)   # flag: ssrf -- no allow-list on the fetched URL
+                result = resp.text[:2000]
         except Exception as e:
             result = f"Could not reach that credit bureau: {e}"
     return render_template("loans.html", result=result)
@@ -594,7 +733,7 @@ def loans():
 @app.route("/internal/credit-feed")
 def internal_feed():
     # Meant to be reachable only from inside the loan service, never directly from a browser.
-    with open("internal_feed/bureau.txt") as fh:
+    with open(_bank_path("internal_feed", "bureau.txt")) as fh:
         content = fh.read()
     return content, 200, {"Content-Type": "text/plain"}
 
@@ -683,7 +822,11 @@ def admin():
     # flag: stored_xss -- a ticket body that contains real markup only becomes a genuine
     # stored-XSS finding once it's proven to render, unescaped, in a DIFFERENT, higher-
     # privileged viewer's session (here: yours, as admin) rather than just your own.
-    tickets = c.execute("SELECT * FROM tickets ORDER BY id DESC LIMIT 30").fetchall()
+    if _is_cloud_sandbox():
+        sbx = getattr(g, "sbx_id", "")
+        tickets = c.execute("SELECT * FROM tickets WHERE sbx_id = ? ORDER BY id DESC LIMIT 30", (sbx,)).fetchall()
+    else:
+        tickets = c.execute("SELECT * FROM tickets ORDER BY id DESC LIMIT 30").fetchall()
     xss_flag = None
     for t in tickets:
         body = t["body"] or ""

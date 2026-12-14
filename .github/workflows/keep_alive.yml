@@ -1,0 +1,14 @@
+name: Keep Cloud Academy Warm
+
+on:
+  schedule:
+    - cron: '*/40 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    if: ${{ vars.KOYEB_HEALTH_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health endpoint
+        run: curl -fsS --max-time 20 "${{ vars.KOYEB_HEALTH_URL }}"

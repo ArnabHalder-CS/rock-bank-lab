@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Messages -- ROCK BANK LAB{% endblock %}
+{% block content %}
+<div class="section-head">
+  <div>
+    <h1>Direct Messages</h1>
+    <p class="muted">Chat with friends and fellow students across the ROCK BANK LAB community.</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('community') }}">Find Students</a>
+</div>
+
+<div class="dm-shell">
+  <aside class="dm-threads">
+    <div style="padding:12px 14px;border-bottom:1px solid var(--border);font-weight:700;font-size:13px;color:#fff">
+      Conversations ({{ threads|length }})
+    </div>
+    {% for t in threads %}
+    <a class="dm-thread {{ 'active' if peer and peer.username == t.username }}" href="{{ url_for('messages_chat', username=t.username) }}">
+      <div class="member-avatar" style="width:38px;height:38px;font-size:13px">
+        {% if t.avatar_url %}<img src="{{ t.avatar_url }}" alt="">{% else %}{{ t.full_name[:2].upper() }}{% endif %}
+      </div>
+      <div style="min-width:0;flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+          <strong style="color:#fff;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@{{ t.username }}</strong>
+          {% if t.unread > 0 %}<span class="badge badge-orange">{{ t.unread }}</span>{% elif t.is_friend %}<span class="badge badge-green">Friend</span>{% endif %}
+        </div>
+        <div class="muted" style="font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+          {{ t.last_body or 'Say hello to start chatting' }}
+        </div>
+      </div>
+    </a>
+    {% else %}
+    <div style="padding:16px" class="muted">No other active students available yet.</div>
+    {% endfor %}
+  </aside>
+
+  <section class="dm-chat">
+    {% if peer %}
+    <div class="dm-chat-head">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="member-avatar" style="width:38px;height:38px;font-size:13px">
+          {% if peer.avatar_url %}<img src="{{ peer.avatar_url }}" alt="">{% else %}{{ peer.full_name[:2].upper() }}{% endif %}
+        </div>
+        <div>
+          <a href="{{ url_for('public_profile', username=peer.username) }}" style="color:#fff;font-weight:700;text-decoration:none">{{ peer.full_name }}</a>
+          <div class="muted" style="font-size:12px">@{{ peer.username }} {% if follow_state and follow_state.is_friend %}· Mutual Friend{% endif %}</div>
+        </div>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('public_profile', username=peer.username) }}">View Profile</a>
+    </div>
+
+    <div class="dm-messages" id="dm-messages">
+      {% for msg in chat_rows %}
+      <div class="dm-bubble {{ 'mine' if msg.sender_id == u.id else 'theirs' }}">
+        <div>{{ msg.body }}</div>
+        <div class="dm-time">{{ msg.created_at }}</div>
+      </div>
+      {% else %}
+      <p class="muted" style="margin:auto;text-align:center">No messages with @{{ peer.username }} yet. Send a message below.</p>
+      {% endfor %}
+    </div>
+
+    <form class="dm-compose" method="post" action="{{ url_for('messages_chat', username=peer.username) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="body" maxlength="1000" required placeholder="Write a message to @{{ peer.username }}..." autocomplete="off">
+      <button class="btn btn-orange" type="submit">Send</button>
+    </form>
+    {% else %}
+    <div style="margin:auto;padding:32px;text-align:center;max-width:420px">
+      <h3 style="margin-top:0">Select a Conversation</h3>
+      <p class="muted">Pick any student from the left sidebar or visit Community to follow classmates and start chatting.</p>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('community') }}">Explore Community</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+<script>
+  const box = document.getElementById('dm-messages');
+  if (box) box.scrollTop = box.scrollHeight;
+</script>
+{% endblock %}

@@ -4,30 +4,39 @@
 <div class="section-head">
   <div>
     <h1>Student Leaderboard</h1>
-    <p class="muted">Live rankings computed strictly from verified flag completions in ROCK BANK LAB.</p>
+    <p class="muted">Live rankings computed strictly from verified flag completions in ROCK BANK LAB. Click any student to view their profile.</p>
   </div>
-  <span class="badge badge-orange">{{ rows|length }} Active Students</span>
+  <div style="display:flex;gap:8px;align-items:center">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('community') }}">Community Feed</a>
+    <span class="badge badge-orange">{{ rows|length }} Active Students</span>
+  </div>
 </div>
 
 <div class="panel">
   <table>
-    <thead><tr><th>Rank</th><th>Student</th><th>Cohort</th><th>Solved Labs</th><th>Achievements</th><th>Total Score</th></tr></thead>
+    <thead><tr><th>Rank</th><th>Student</th><th>Cohort</th><th>Solved Labs</th><th>Achievements</th><th>Total Score</th><th>Profile</th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr style="{{ 'background:rgba(249,115,22,.08);' if r.id == u.id }}">
         <td><strong>#{{ r.rank }}</strong></td>
         <td>
-          <strong>{{ r.full_name }}</strong>
+          <a href="{{ url_for('public_profile', username=r.username) }}" style="color:#fff;font-weight:700;text-decoration:none">{{ r.full_name }}</a>
           {% if r.id == u.id %}<span class="badge badge-orange">You</span>{% endif %}
-          <div class="muted">@{{ r.username }}</div>
+          <div class="muted"><a href="{{ url_for('public_profile', username=r.username) }}" style="color:var(--muted);text-decoration:none">@{{ r.username }}</a></div>
         </td>
         <td>{{ r.cohort_name or 'Independent' }}</td>
         <td>{{ r.completed_count }} / 20</td>
         <td>{{ r.badge_count }}</td>
         <td><strong style="color:var(--blue-bright)">{{ r.total_score }} pts</strong></td>
+        <td>
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('public_profile', username=r.username) }}">View</a>
+          {% if r.id != u.id %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('messages_chat', username=r.username) }}">Chat</a>
+          {% endif %}
+        </td>
       </tr>
     {% else %}
-      <tr><td colspan="6" class="muted">No active students ranked yet.</td></tr>
+      <tr><td colspan="7" class="muted">No active students ranked yet.</td></tr>
     {% endfor %}
     </tbody>
   </table>

@@ -420,3 +420,138 @@ def test_bank_public_url_split_and_packaging_files(pclient, monkeypatch):
     for sh in ("install_linux.sh", "start_lab.sh", "stop_lab.sh", "reset_lab.sh", "install_macos.sh", "start_macos.sh", "stop_macos.sh", "reset_macos.sh"):
         raw = open(os.path.join(ROOT_DIR, sh), "rb").read()
         assert b"\r\n" not in raw, f"CRLF found in {sh}"
+
+
+def test_health_and_instagram_social_follow_and_dm(pclient):
+    c, app_mod = pclient
+    h = c.get("/health")
+    assert h.status_code == 200
+    assert h.get_json()["status"] == "ok"
+
+    # Register a second student (friend.alice)
+    reg_tok = extract_csrf(c.get("/register").data)
+    r_reg = c.post("/register", data={
+        "username": "friend.alice",
+        "full_name": "Alice Sec",
+        "email": "alice@example.edu",
+        "password": "Password@999!",
+        "csrf_token": reg_tok,
+    }, follow_redirects=False)
+    assert r_reg.status_code == 302
+
+    # Sign in as student.demo, discover Alice on /community, follow her, send a DM
+    login_student(c, app_mod=app_mod)
+    comm_html = c.get("/community?q=friend.alice").data.decode("utf-8")
+    assert "@friend.alice" in comm_html
+    assert "Alice Sec" in comm_html
+
+    prof_alice = c.get("/u/friend.alice")
+    assert prof_alice.status_code == 200
+    tok = extract_csrf(prof_alice.data)
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        alice_id = conn.execute("SELECT id FROM platform_users WHERE username='friend.alice'").fetchone()[0]
+
+    r_follow = c.post(f"/follow/{alice_id}", data={"csrf_token": tok, "next": "/u/friend.alice"}, follow_redirects=True)
+    assert r_follow.status_code == 200
+    assert "Unfollow" in r_follow.data.decode("utf-8")
+
+    # Send a message containing XSS characters -> must be escaped on render
+    dm_page = c.get("/messages/friend.alice")
+    assert dm_page.status_code == 200
+    dm_tok = extract_csrf(dm_page.data)
+    c.post("/messages/friend.alice", data={
+        "body": "Hey Alice <script>alert(1)</script> ready for SQLi?",
+        "csrf_token": dm_tok,
+    }, follow_redirects=True)
+
+    # Log out & log in as friend.alice -> verify mutual follow creates Friend badge + unread clears on read
+    c.post("/logout", data={"csrf_token": extract_csrf(c.get("/dashboard").data)})
+    login_tok = extract_csrf(c.get("/login").data)
+    c.post("/login", data={"username": "friend.alice", "password": "Password@999!", "csrf_token": login_tok}, follow_redirects=True)
+
+    inbox_html = c.get("/messages").data.decode("utf-8")
+    assert "@student.demo" in inbox_html
+    chat_html = c.get("/messages/student.demo").data.decode("utf-8")
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in chat_html
+    assert "<script>alert(1)</script>" not in chat_html
+
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        demo_id = conn.execute("SELECT id FROM platform_users WHERE username='student.demo'").fetchone()[0]
+    follow_back_tok = extract_csrf(c.get("/u/student.demo").data)
+    c.post(f"/follow/{demo_id}", data={"csrf_token": follow_back_tok, "next": "/community?tab=friends"}, follow_redirects=True)
+    friends_html = c.get("/community?tab=friends").data.decode("utf-8")
+    assert "@student.demo" in friends_html
+    assert "Friend" in friends_html
+
+
+def test_db_compat_sql_helpers():
+    if os.path.join(ROOT_DIR, "platform") not in sys.path:
+        sys.path.insert(0, os.path.join(ROOT_DIR, "platform"))
+    import db_compat
+
+    assert db_compat._replace_qmarks("SELECT * FROM t WHERE a=? AND b='x?' AND c=?") == "SELECT * FROM t WHERE a=%s AND b='x?' AND c=%s"
+    assert not db_compat.is_postgres_enabled()
+
+
+def test_wsgi_cloud_and_bank_cloud_sandbox(tmp_path, monkeypatch):
+    import base64
+    import pickle
+    from werkzeug.test import Client
+    from werkzeug.wrappers import Response
+
+    monkeypatch.setenv("ROCKBANK_CLOUD_SANDBOX", "1")
+    monkeypatch.setenv("BANK_PUBLIC_URL", "/bank")
+    monkeypatch.setenv("PLATFORM_DB", str(tmp_path / "cloud_platform.db"))
+    monkeypatch.setenv("BANK_DB", str(tmp_path / "cloud_bank.db"))
+    monkeypatch.setenv("BANK_UPLOAD_DIR", str(tmp_path / "cloud_uploads"))
+    monkeypatch.setenv("BANK_HOME", os.path.join(ROOT_DIR, "bank"))
+
+    if ROOT_DIR not in sys.path:
+        sys.path.insert(0, ROOT_DIR)
+    if "wsgi_cloud" in sys.modules:
+        del sys.modules["wsgi_cloud"]
+    import wsgi_cloud
+
+    client = Client(wsgi_cloud.application, Response)
+
+    # 1. Unified single-port routing: /health -> Academy, /bank/ -> Bank
+    assert client.get("/health").status_code == 200
+    r_bank_home = client.get("/bank/")
+    assert r_bank_home.status_code == 200
+    assert "ROCK BANK" in r_bank_home.data.decode("utf-8").upper()
+
+    # 2. Login to /bank/login -> redirect must stay under /bank/dashboard with Path=/bank cookie
+    r_login = client.post("/bank/login", data={"username": "arjun.mehta", "password": "Password@123"})
+    assert r_login.status_code == 302
+    assert r_login.headers["Location"].endswith("/bank/dashboard")
+
+    # 3. Sandbox Path Traversal: archive allowed, /etc/passwd blocked
+    assert "FLAG{" in client.get("/bank/statements/download?file=../secrets_store/statement_archive.txt").data.decode("utf-8")
+    assert client.get("/bank/statements/download?file=../../etc/passwd").status_code == 403
+
+    # 4. Sandbox SSRF: metadata blocked, internal credit feed works
+    r_ssrf_block = client.post("/bank/loans", data={"bureau_url": "http://169.254.169.254/latest/meta-data/"}).data.decode("utf-8")
+    assert "Blocked in online sandbox" in r_ssrf_block
+    r_ssrf_ok = client.post("/bank/loans", data={"bureau_url": "http://127.0.0.1:5000/internal/credit-feed"}).data.decode("utf-8")
+    assert "FLAG{" in r_ssrf_ok
+
+    # 5. Sandbox Pickle Deserialization: gadget detected WITHOUT executing __reduce__ side-effect
+    marker = str(tmp_path / "pwned_marker.txt")
+    class Gadget:
+        def __reduce__(self):
+            return (eval, (f"open({marker!r}, 'w').write('RCE')",))
+
+    evil_blob = base64.b64encode(pickle.dumps(Gadget())).decode()
+    client.set_cookie("notif_prefs", evil_blob, path="/bank")
+    r_pickle = client.get("/bank/notifications")
+    assert "FLAG{r0ck_pickle_notif_prefs_rce_2d9}" in r_pickle.data.decode("utf-8")
+    assert not os.path.exists(marker), "CRITICAL: __reduce__ must NEVER execute in cloud sandbox!"
+
+    # 6. Sandbox Stored XSS: scoped to visitor sbx_id cookie (isolated between two visitors)
+    client.post("/bank/support", data={"subject": "XSS", "body": "<script>alert(9)</script>"})
+    assert "<script>alert(9)</script>" in client.get("/bank/support").data.decode("utf-8")
+
+    client2 = Client(wsgi_cloud.application, Response)
+    assert client2.post("/bank/login", data={"username": "arjun.mehta", "password": "Password@123"}).status_code == 302
+    assert "<script>alert(9)</script>" not in client2.get("/bank/support").data.decode("utf-8")
+
