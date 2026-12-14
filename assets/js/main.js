@@ -651,7 +651,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Visitor Rating & Suggestions (FormSubmit -> beamastermind.l4b@gmail.com)
+     Visitor Rating & Review (Play Store style -> FormSubmit)
      ------------------------------------------------------------------------ */
   function setupFeedbackForm() {
     const form = document.getElementById("feedback-form");
@@ -664,23 +664,32 @@
     const statusBox = document.getElementById("feedback-status");
 
     const RATING_LABELS = {
-      1: "1 / 5 Stars — Needs Work",
-      2: "2 / 5 Stars — Fair",
-      3: "3 / 5 Stars — Good",
-      4: "4 / 5 Stars — Very Good",
-      5: "5 / 5 Stars — Excellent"
+      1: "1 / 5 · Poor",
+      2: "2 / 5 · Needs work",
+      3: "3 / 5 · Good",
+      4: "4 / 5 · Very good",
+      5: "5 / 5 · Loved it"
     };
 
+    let selectedRating = 5;
+
+    function paintStars(val) {
+      starBtns.forEach((b) => {
+        const starVal = Number(b.getAttribute("data-rating"));
+        b.classList.toggle("is-lit", starVal <= val);
+        b.setAttribute("aria-pressed", starVal <= selectedRating ? "true" : "false");
+      });
+      if (ratingText) ratingText.textContent = RATING_LABELS[val] || `${val} / 5`;
+    }
+
     starBtns.forEach((btn) => {
+      const val = Number(btn.getAttribute("data-rating")) || 5;
+      btn.addEventListener("mouseenter", () => paintStars(val));
+      btn.addEventListener("mouseleave", () => paintStars(selectedRating));
       btn.addEventListener("click", () => {
-        const val = Number(btn.getAttribute("data-rating")) || 5;
-        starBtns.forEach((b) => {
-          const active = Number(b.getAttribute("data-rating")) === val;
-          b.classList.toggle("is-selected", active);
-          b.setAttribute("aria-pressed", active ? "true" : "false");
-        });
+        selectedRating = val;
         if (ratingInput) ratingInput.value = `${val} / 5 Stars`;
-        if (ratingText) ratingText.textContent = RATING_LABELS[val] || `${val} / 5 Stars`;
+        paintStars(selectedRating);
       });
     });
 
@@ -693,7 +702,7 @@
 
       submitBtn.disabled = true;
       const origLabel = submitBtn.textContent;
-      submitBtn.textContent = "Sending...";
+      submitBtn.textContent = "Submitting...";
       statusBox.hidden = true;
       statusBox.className = "feedback-status";
 
@@ -701,7 +710,6 @@
         rating: formData.get("rating"),
         name: formData.get("name") || "Anonymous Visitor",
         email: formData.get("email") || "Not provided",
-        category: formData.get("category"),
         message: formData.get("message"),
         _subject: formData.get("_subject"),
         _template: "table"
@@ -723,24 +731,22 @@
         if (resp.ok && (dataResp.success === "true" || dataResp.success === true || !dataResp.message)) {
           statusBox.hidden = false;
           statusBox.classList.add("feedback-status--ok");
-          statusBox.textContent =
-            "Thank you! Your rating and suggestion have been sent to beamastermind.l4b@gmail.com.";
+          statusBox.textContent = "Thank you! Your rating and review have been submitted.";
           form.reset();
-          starBtns.forEach((b) => {
-            const isFive = b.getAttribute("data-rating") === "5";
-            b.classList.toggle("is-selected", isFive);
-            b.setAttribute("aria-pressed", isFive ? "true" : "false");
-          });
+          selectedRating = 5;
           if (ratingInput) ratingInput.value = "5 / 5 Stars";
-          if (ratingText) ratingText.textContent = RATING_LABELS[5];
+          paintStars(5);
         } else {
-          throw new Error(dataResp.message || "Submission could not be verified.");
+          const rawMsg = (dataResp && dataResp.message) || "";
+          if (rawMsg.toLowerCase().includes("activation")) {
+            throw new Error("Form setup pending confirmation by the site owner.");
+          }
+          throw new Error(rawMsg || "Submission failed.");
         }
       } catch (err) {
         statusBox.hidden = false;
         statusBox.classList.add("feedback-status--err");
-        statusBox.textContent =
-          `Could not send via web form (${err.message}). You can email beamastermind.l4b@gmail.com directly.`;
+        statusBox.textContent = `Could not submit right now (${err.message}). Please try again shortly.`;
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = origLabel;
