@@ -10,14 +10,17 @@ vulnerable ROCK Bank target (`bank/app.py` on port 5000) isolated.
 import csv
 import io
 import os
+import re
 import hmac
 import json
 import time
 import hashlib
 import secrets
+import smtplib
 import sqlite3
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from functools import wraps
 from urllib.parse import urlencode, urlparse
 
@@ -232,6 +235,19 @@ CREATE TABLE IF NOT EXISTS direct_messages (
     is_read INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS support_tickets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticket_number TEXT UNIQUE NOT NULL,
+    full_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    category TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    message TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Open',
+    email_sent INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -351,6 +367,8 @@ def get_csrf_token() -> str:
 
 @app.before_request
 def enforce_csrf():
+    if request.path.startswith("/api/support-tickets"):
+        return
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
         expected = session.get("_csrf_token", "")
@@ -1714,6 +1732,187 @@ def health():
         "db": "postgres" if is_postgres_enabled() else "sqlite",
         "cloud_sandbox": os.environ.get("ROCKBANK_CLOUD_SANDBOX", "0") == "1",
     }, code
+
+
+# ================================================================ Customer Service Ticket API
+_SUPPORT_RATE = {}
+_SUPPORT_ALLOWED_ORIGINS = {
+    "https://be-a-mastermind.onrender.com",
+    "https://rockbank-academy.onrender.com",
+    "http://127.0.0.1:8080",
+    "http://127.0.0.1:5001",
+    "http://localhost:8080",
+    "http://localhost:5001",
+}
+
+
+def _apply_support_cors(resp):
+    origin = (request.headers.get("Origin") or "").rstrip("/")
+    if origin in _SUPPORT_ALLOWED_ORIGINS or origin.startswith(("http://127.0.0.1:", "http://localhost:")):
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Vary"] = "Origin"
+    else:
+        resp.headers["Access-Control-Allow-Origin"] = "https://be-a-mastermind.onrender.com"
+    resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    return resp
+
+
+def _clean_header_val(raw: str, max_len: int = 160) -> str:
+    return re.sub(r"[\r\n]+", " ", (raw or "").strip())[:max_len]
+
+
+def _send_support_emails(ticket: dict):
+    inbox = _clean_header_val(os.environ.get("SUPPORT_INBOX_EMAIL", "beamastermind.l4b@gmail.com"), 120)
+    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "465"))
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+
+    if not smtp_user or not smtp_pass:
+        return False, "pending_smtp"
+
+    admin_msg = EmailMessage()
+    admin_msg["Subject"] = f"[Ticket {ticket['ticket_number']}] {ticket['category']}: {ticket['subject']}"
+    admin_msg["From"] = smtp_user
+    admin_msg["To"] = inbox
+    admin_msg["Reply-To"] = ticket["email"]
+    admin_msg.set_content(
+        f"New Customer Service Ticket Received\n"
+        f"=====================================\n"
+        f"Ticket Token : {ticket['ticket_number']}\n"
+        f"Status       : {ticket['status']}\n"
+        f"Created At   : {ticket['created_at']}\n"
+        f"Name         : {ticket['full_name']}\n"
+        f"Email        : {ticket['email']}\n"
+        f"Category     : {ticket['category']}\n"
+        f"Subject      : {ticket['subject']}\n\n"
+        f"Complaint / Message:\n{ticket['message']}\n"
+    )
+
+    user_msg = EmailMessage()
+    user_msg["Subject"] = f"[{ticket['ticket_number']}] Support Ticket Received — BE A MASTERMIND"
+    user_msg["From"] = smtp_user
+    user_msg["To"] = ticket["email"]
+    user_msg["Reply-To"] = inbox
+    user_msg.set_content(
+        f"Hello {ticket['full_name']},\n\n"
+        f"Thank you for contacting BE A MASTERMIND (ROCK BANK LAB) Customer Service.\n"
+        f"Please wait while our team reviews your issue.\n\n"
+        f"Automated Ticket Token Number : {ticket['ticket_number']}\n"
+        f"Category                      : {ticket['category']}\n"
+        f"Subject                       : {ticket['subject']}\n"
+        f"Status                        : Open\n\n"
+        f"Check status anytime at:\n"
+        f"https://be-a-mastermind.onrender.com/support.html?ticket={ticket['ticket_number']}\n\n"
+        f"— BE A MASTERMIND / ROCK BANK LAB Support Team ({inbox})\n"
+    )
+
+    try:
+        if smtp_port == 587:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as s:
+                s.starttls()
+                s.login(smtp_user, smtp_pass)
+                s.send_message(admin_msg)
+                s.send_message(user_msg)
+        else:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=10) as s:
+                s.login(smtp_user, smtp_pass)
+                s.send_message(admin_msg)
+                s.send_message(user_msg)
+        return True, "sent"
+    except Exception:
+        return False, "smtp_error"
+
+
+@app.route("/api/support-tickets", methods=["POST", "OPTIONS"])
+def api_create_support_ticket():
+    if request.method == "OPTIONS":
+        return _apply_support_cors(Response("", status=204))
+
+    ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "unknown")
+    now_ts = time.time()
+    recent = [ts for ts in _SUPPORT_RATE.get(ip, []) if now_ts - ts < 600]
+    if len(recent) >= 6:
+        resp = Response(
+            json.dumps({"ok": False, "error": "Too many support tickets from this connection. Please wait a few minutes."}),
+            status=429,
+            mimetype="application/json",
+        )
+        return _apply_support_cors(resp)
+
+    payload = request.get_json(silent=True) or request.form or {}
+    full_name = _clean_header_val(payload.get("full_name") or payload.get("name") or "", 80)
+    email = _clean_header_val(payload.get("email") or "", 120).lower()
+    category = _clean_header_val(payload.get("category") or "General Support", 60) or "General Support"
+    subject = _clean_header_val(payload.get("subject") or f"{category} Request", 140) or f"{category} Request"
+    message = (payload.get("message") or "").strip()[:3000]
+
+    if len(full_name) < 2:
+        return _apply_support_cors(Response(json.dumps({"ok": False, "error": "Please enter your name."}), status=400, mimetype="application/json"))
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+        return _apply_support_cors(Response(json.dumps({"ok": False, "error": "Please enter a valid email address so we can send your ticket token."}), status=400, mimetype="application/json"))
+    if len(message) < 5:
+        return _apply_support_cors(Response(json.dumps({"ok": False, "error": "Please describe your issue in at least a few words."}), status=400, mimetype="application/json"))
+
+    ticket_number = f"RBL-{datetime.now(timezone.utc).strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
+    created_at = utcnow()
+    ticket = {
+        "ticket_number": ticket_number,
+        "full_name": full_name,
+        "email": email,
+        "category": category,
+        "subject": subject,
+        "message": message,
+        "status": "Open",
+        "created_at": created_at,
+    }
+
+    email_sent, email_note = _send_support_emails(ticket)
+    c = get_db()
+    c.execute(
+        "INSERT INTO support_tickets "
+        "(ticket_number, full_name, email, category, subject, message, status, email_sent, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, 'Open', ?, ?)",
+        (ticket_number, full_name, email, category, subject, message, 1 if email_sent else 0, created_at),
+    )
+    c.commit()
+    recent.append(now_ts)
+    _SUPPORT_RATE[ip] = recent
+
+    body = {
+        "ok": True,
+        "ticket_number": ticket_number,
+        "status": "Open",
+        "email": email,
+        "category": category,
+        "subject": subject,
+        "email_sent": email_sent,
+        "email_note": email_note,
+        "created_at": created_at,
+    }
+    return _apply_support_cors(Response(json.dumps(body), status=201, mimetype="application/json"))
+
+
+@app.route("/api/support-tickets/<ticket_number>", methods=["GET", "OPTIONS"])
+def api_lookup_support_ticket(ticket_number):
+    if request.method == "OPTIONS":
+        return _apply_support_cors(Response("", status=204))
+
+    email = _clean_header_val(request.args.get("email", ""), 120).lower()
+    tnum = _clean_header_val(ticket_number, 40).upper()
+    if not email or not tnum:
+        return _apply_support_cors(Response(json.dumps({"ok": False, "error": "Enter both ticket token number and email."}), status=400, mimetype="application/json"))
+
+    row = get_db().execute(
+        "SELECT ticket_number, full_name, category, subject, status, email_sent, created_at "
+        "FROM support_tickets WHERE ticket_number = ? AND LOWER(email) = ?",
+        (tnum, email),
+    ).fetchone()
+    if not row:
+        return _apply_support_cors(Response(json.dumps({"ok": False, "error": "No matching ticket found for that token and email."}), status=404, mimetype="application/json"))
+
+    return _apply_support_cors(Response(json.dumps({"ok": True, **dict(row)}), status=200, mimetype="application/json"))
 
 
 @app.route("/community")

@@ -28,6 +28,7 @@ PG_ID_TABLES = {
     "daily_activity",
     "user_follows",
     "direct_messages",
+    "support_tickets",
 }
 
 

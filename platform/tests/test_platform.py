@@ -556,3 +556,54 @@ def test_wsgi_cloud_and_bank_cloud_sandbox(tmp_path, monkeypatch):
     assert client2.post("/bank/login", data={"username": "arjun.mehta", "password": "Password@123"}).status_code == 302
     assert "<script>alert(9)</script>" not in client2.get("/bank/support").data.decode("utf-8")
 
+
+def test_support_ticket_api_creates_token_and_dispatches_two_emails(pclient, monkeypatch):
+    c, app_mod = pclient
+    sent_messages = []
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout=10):
+            pass
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def login(self, user, pwd):
+            pass
+        def send_message(self, msg):
+            sent_messages.append(msg)
+
+    monkeypatch.setenv("SMTP_USER", "beamastermind.l4b@gmail.com")
+    monkeypatch.setenv("SMTP_PASS", "fake-app-pass")
+    monkeypatch.setattr(app_mod.smtplib, "SMTP_SSL", FakeSMTP)
+
+    r_create = c.post(
+        "/api/support-tickets",
+        json={
+            "full_name": "Priya Nair",
+            "email": "priya@example.edu",
+            "category": "Installation Help",
+            "subject": "Docker port conflict",
+            "message": "Port 8080 is already used on my laptop, how can I change it?",
+        },
+        headers={"Origin": "https://be-a-mastermind.onrender.com"},
+    )
+    assert r_create.status_code == 201
+    assert r_create.headers["Access-Control-Allow-Origin"] == "https://be-a-mastermind.onrender.com"
+    data = r_create.get_json()
+    assert data["ok"] is True
+    assert data["ticket_number"].startswith("RBL-")
+    assert data["email_sent"] is True
+    assert len(sent_messages) == 2
+    assert sent_messages[0]["To"] == "beamastermind.l4b@gmail.com"
+    assert data["ticket_number"] in sent_messages[0]["Subject"]
+    assert "priya@example.edu" in sent_messages[0].get_content()
+    assert sent_messages[1]["To"] == "priya@example.edu"
+    assert "Please wait" in sent_messages[1].get_content()
+
+    # Lookup succeeds only with matching email
+    r_lookup = c.get(f"/api/support-tickets/{data['ticket_number']}?email=priya@example.edu")
+    assert r_lookup.status_code == 200 and r_lookup.get_json()["status"] == "Open"
+    assert c.get(f"/api/support-tickets/{data['ticket_number']}?email=other@example.edu").status_code == 404
+
+
