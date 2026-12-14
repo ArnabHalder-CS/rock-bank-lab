@@ -271,6 +271,10 @@ def test_instructor_routes_removed_and_solutions_accessible_to_student(pclient):
     for removed in ["/instructor", "/instructor/login", "/instructor/solutions", "/instructor/students"]:
         assert c.get(removed).status_code == 404
 
+    lab_page = c.get("/labs/xxe").data.decode("utf-8")
+    assert "Launch Exact Lab Page" in lab_page
+    assert "/statements" in lab_page
+
     sol_page = c.get("/solutions")
     assert sol_page.status_code == 200
     body = sol_page.data.decode("utf-8")

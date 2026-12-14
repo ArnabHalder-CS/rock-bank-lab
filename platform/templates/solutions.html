@@ -61,9 +61,12 @@
 
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
       <div><strong>Answer Flag:</strong> <code>{{ item.solution.flag }}</code></div>
-      <a class="btn btn-orange btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">
-        {{ 'View Lab Details' if item.done else 'Open Lab & Submit Flag →' }}
-      </a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-ghost btn-sm" href="{{ bank_url }}{{ item.target_path }}" target="_blank" rel="noopener">Launch Target Route</a>
+        <a class="btn btn-orange btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">
+          {{ 'View Lab Details' if item.done else 'Open Lab & Submit Flag →' }}
+        </a>
+      </div>
     </div>
   </article>
 {% else %}

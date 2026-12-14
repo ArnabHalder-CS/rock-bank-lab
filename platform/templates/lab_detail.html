@@ -16,7 +16,10 @@
         {% else %}<span class="badge badge-warn">Pending</span>{% endif %}
       </div>
     </div>
-    <a class="btn btn-primary" href="{{ bank_url }}" target="_blank" rel="noopener">Open ROCK Bank Target</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-primary" href="{{ bank_url }}{{ obj.target_path }}" target="_blank" rel="noopener">Launch Exact Lab Page &rarr;</a>
+      <a class="btn btn-light" href="{{ bank_url }}/" target="_blank" rel="noopener">Open Full Bank</a>
+    </div>
   </div>
 </div>
 

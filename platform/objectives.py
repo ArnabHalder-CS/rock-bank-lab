@@ -602,6 +602,32 @@ OBJECTIVES = [
     },
 ]
 
+LAB_TARGET_PATHS = {
+    "sql_injection": "/login",
+    "idor": "/accounts/2",
+    "broken_access_control": "/admin/audit-log",
+    "privilege_escalation": "/onboard/a91f7e2c",
+    "stored_xss": "/support",
+    "reflected_xss": "/transactions",
+    "csrf": "/transfers",
+    "ssrf": "/loans",
+    "path_traversal": "/statements",
+    "weak_auth": "/robots.txt",
+    "session_mgmt": "/admin",
+    "jwt_weakness": "/dashboard",
+    "mass_assignment": "/profile",
+    "insecure_upload": "/cards",
+    "race_condition": "/dashboard",
+    "rate_limiting": "/login",
+    "open_redirect": "/login?next=https://example.com",
+    "xxe": "/statements",
+    "insecure_deserialization": "/notifications",
+    "business_logic_info_exposure": "/transfers",
+}
+
+for _obj in OBJECTIVES:
+    _obj["target_path"] = LAB_TARGET_PATHS.get(_obj["slug"], "/")
+
 OBJECTIVES_BY_SLUG = {obj["slug"]: obj for obj in OBJECTIVES}
 
 INSTRUCTOR_SOLUTIONS = {
