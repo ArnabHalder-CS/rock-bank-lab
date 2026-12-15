@@ -88,21 +88,40 @@
     });
   }
 
-  // Reels Prev / Next snap controls + keyboard arrows
-  var viewport = document.getElementById("reels-viewport");
-  if (viewport) {
-    var prevBtn = document.getElementById("reel-prev");
-    var nextBtn = document.getElementById("reel-next");
-    if (prevBtn) prevBtn.addEventListener("click", function () { viewport.scrollBy({ top: -640, behavior: "smooth" }); });
-    if (nextBtn) nextBtn.addEventListener("click", function () { viewport.scrollBy({ top: 640, behavior: "smooth" }); });
-    document.addEventListener("keydown", function (e) {
-      if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "TEXTAREA")) return;
-      if (e.key === "ArrowDown") viewport.scrollBy({ top: 640, behavior: "smooth" });
-      if (e.key === "ArrowUp") viewport.scrollBy({ top: -640, behavior: "smooth" });
+  // Direct Messages: live @username filter, auto-scroll, quick reply chips
+  var dmSearch = document.getElementById("dm-thread-search");
+  if (dmSearch) {
+    var emptyNote = document.getElementById("dm-empty-search");
+    dmSearch.addEventListener("input", function () {
+      var term = dmSearch.value.trim().toLowerCase().replace(/^@+/, "");
+      var visible = 0;
+      document.querySelectorAll(".dm-thread[data-search]").forEach(function (row) {
+        var hay = row.getAttribute("data-search") || "";
+        var match = !term || hay.indexOf(term) !== -1;
+        row.hidden = !match;
+        if (match) visible += 1;
+      });
+      if (emptyNote) emptyNote.hidden = visible > 0;
     });
   }
 
-  // Public Profile Tabs (Posts Grid / Reels / Solved 20 Labs)
+  var dmMessages = document.getElementById("dm-messages");
+  if (dmMessages) {
+    dmMessages.scrollTop = dmMessages.scrollHeight;
+  }
+
+  var dmBody = document.getElementById("dm-body-input");
+  if (dmBody) {
+    document.querySelectorAll("[data-dm-quick]").forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var text = chip.getAttribute("data-dm-quick") || "";
+        dmBody.value = dmBody.value ? dmBody.value.trim() + " " + text : text;
+        dmBody.focus();
+      });
+    });
+  }
+
+  // Public Profile Tabs (Achievement Posts / Solved 20 Labs)
   document.querySelectorAll("[data-ig-tab]").forEach(function (tabBtn) {
     tabBtn.addEventListener("click", function () {
       var target = tabBtn.getAttribute("data-ig-tab");

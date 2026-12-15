@@ -864,24 +864,36 @@ def test_strict_security_headers_hsts_and_no_inline_scripts(pclient):
     assert "script-src 'self'" in csp and "frame-ancestors 'self'" in csp and "object-src 'none'" in csp
 
 
-def test_instagram_posts_stories_reels_likes_and_comments(pclient):
+def test_instagram_posts_stories_friend_search_and_messages(pclient):
     c, app_mod = pclient
+    # Create peer student maya.sec in fresh DB so @username search & DM work
+    now_str = app_mod.utcnow()
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        cohort_id = conn.execute("SELECT id FROM cohorts ORDER BY id ASC LIMIT 1").fetchone()[0]
+        conn.execute(
+            "INSERT INTO platform_users (username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, created_at) "
+            "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?)",
+            ("maya.sec", app_mod.hash_password("Maya@StrongPass99!"), "Maya Sen", "maya@example.edu", cohort_id, now_str),
+        )
+        conn.commit()
     login_student(c, app_mod=app_mod)
 
-    # 1. Starter feed, stories, and curated Reels load cleanly
+    # 1. Reels route removed cleanly (404), while achievement feed & 24h stories load
+    assert c.get("/reels").status_code == 404
     comm_html = c.get("/community").data.decode("utf-8")
     assert "ig-stories-bar" in comm_html
+    assert "Watch Security Reels" not in comm_html
     assert "Inside the ROCK BANK Cyber Range" in comm_html
 
-    reels_html = c.get("/reels").data.decode("utf-8")
-    assert "reels-viewport" in reels_html
-    assert "SQL Injection Auth Bypass in 20 Seconds" in reels_html
+    # 2. Search friend by @username in Community and Messages (leading @ supported!)
+    search_html = c.get("/community?q=@maya").data.decode("utf-8")
+    assert "@maya.sec" in search_html
 
-    # 2. Create a new Post, a 24h Story, and a new Reel
+    # 3. Create Achievement Post & 24h Streak Story (legacy kind='reel' normalizes to 'post')
     tok = extract_csrf(c.get("/community").data)
     r_post = c.post("/social/post", data={
         "kind": "post",
-        "category": "JWT",
+        "category": "Achievement",
         "title": "Cracked Weak JWT Signing Key",
         "caption": "Always use 256-bit secrets and forbid alg=none!",
         "card_theme": "gold",
@@ -900,18 +912,18 @@ def test_instagram_posts_stories_reels_likes_and_comments(pclient):
     }, follow_redirects=True)
     assert r_story.status_code == 200 and "Day 1 Milestone" in r_story.data.decode("utf-8")
 
-    r_reel = c.post("/social/post", data={
+    r_norm = c.post("/social/post", data={
         "kind": "reel",
-        "category": "60s Tip",
-        "title": "XXE File Disclosure Trick",
-        "caption": "1. Open /statements\n2. Disable resolve_entities in lxml!",
+        "category": "Achievement",
+        "title": "XXE Milestone Unlocked",
+        "caption": "Disabled resolve_entities cleanly!",
         "card_theme": "blue",
         "lab_slug": "xxe",
-        "csrf_token": extract_csrf(c.get("/reels").data),
+        "csrf_token": extract_csrf(c.get("/community").data),
     }, follow_redirects=True)
-    assert r_reel.status_code == 200 and "XXE File Disclosure Trick" in r_reel.data.decode("utf-8")
+    assert r_norm.status_code == 200 and "XXE Milestone Unlocked" in r_norm.data.decode("utf-8")
 
-    # 3. AJAX Like, Save, Comment + Profile 3-Column Grid check
+    # 4. AJAX Like, Save, Comment + Profile Grid (no Reels tab)
     with closing(sqlite3.connect(app_mod.DB)) as conn:
         post_id = conn.execute("SELECT id FROM social_posts WHERE title='Cracked Weak JWT Signing Key'").fetchone()[0]
 
@@ -931,6 +943,20 @@ def test_instagram_posts_stories_reels_likes_and_comments(pclient):
 
     prof_html = c.get("/u/student.demo").data.decode("utf-8")
     assert "ig-grid-3" in prof_html and "Cracked Weak JWT Signing Key" in prof_html
+    assert 'data-ig-tab="reels"' not in prof_html
+
+    # 5. Enhanced Direct Messages: live @username search, quick replies, and You: preview
+    dm_page = c.get("/messages/maya.sec")
+    dm_html = dm_page.data.decode("utf-8")
+    assert dm_page.status_code == 200
+    assert "dm-thread-search" in dm_html and "data-dm-quick" in dm_html
+    dm_tok = extract_csrf(dm_page.data)
+    r_dm = c.post("/messages/maya.sec", data={
+        "body": "Hey Maya, nice streak!",
+        "csrf_token": dm_tok,
+    }, follow_redirects=True)
+    dm_after = r_dm.data.decode("utf-8")
+    assert r_dm.status_code == 200 and "Hey Maya, nice streak!" in dm_after and "You: Hey Maya, nice streak!" in dm_after
 
 
 

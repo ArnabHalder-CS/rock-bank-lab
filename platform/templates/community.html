@@ -4,11 +4,10 @@
 <div class="section-head">
   <div>
     <h1>Community Feed</h1>
-    <p class="muted">Share write-ups, post 24h stories, like &amp; comment, discover classmates, and launch Reels.</p>
+    <p class="muted">Share lab achievements &amp; streaks, post 24h stories, like &amp; comment, and search classmates by @username.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <a class="btn btn-orange btn-sm" href="{{ url_for('reels') }}">Watch Security Reels</a>
-    <a class="btn btn-ghost btn-sm" href="{{ url_for('messages_inbox') }}">DM Inbox</a>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('messages_inbox') }}">DM Inbox</a>
     <span class="badge badge-blue">{{ my_social.followers }} Followers</span>
     <span class="badge badge-green">{{ my_social.friends }} Friends</span>
   </div>
@@ -19,14 +18,14 @@
   <form method="get" action="{{ url_for('community') }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="btn {{ 'btn-orange' if tab == 'feed' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='feed', q=q) }}">Home Feed</a>
-      <a class="btn {{ 'btn-orange' if tab == 'discover' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='discover', q=q) }}">Explore People</a>
+      <a class="btn {{ 'btn-orange' if tab == 'discover' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='discover', q=q) }}">Find Friends</a>
       <a class="btn {{ 'btn-orange' if tab == 'following' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='following', q=q) }}">Following</a>
       <a class="btn {{ 'btn-orange' if tab == 'friends' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='friends', q=q) }}">Mutual Friends</a>
       <a class="btn {{ 'btn-orange' if tab == 'saved' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='saved', q=q) }}">Saved Posts</a>
     </div>
-    <div style="display:flex;gap:8px;flex:1;max-width:300px">
+    <div style="display:flex;gap:8px;flex:1;max-width:340px">
       <input type="hidden" name="tab" value="{{ tab }}">
-      <input name="q" value="{{ q }}" placeholder="Search @username, post, or tag..." style="flex:1">
+      <input name="q" value="{{ q }}" placeholder="Search friends by @username, name, or post..." style="flex:1">
       <button class="btn btn-ghost btn-sm" type="submit">Search</button>
     </div>
   </form>
@@ -105,10 +104,9 @@
       <form method="post" action="{{ url_for('social_create_post') }}" style="display:flex;flex-direction:column;gap:10px">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <select name="kind" style="max-width:130px">
-            <option value="post">Feed Post</option>
-            <option value="story">24h Story</option>
-            <option value="reel">60s Reel</option>
+          <select name="kind" style="max-width:160px">
+            <option value="post">Achievement Post</option>
+            <option value="story">24h Streak Story</option>
           </select>
           <select name="card_theme" style="max-width:140px">
             <option value="crimson">Crimson Card</option>
@@ -119,17 +117,24 @@
             <option value="purple">Violet Neon</option>
           </select>
           <select name="lab_slug" style="flex:1;min-width:160px">
-            <option value="">Tag Objective (Optional)</option>
+            <option value="">Tag Lab Milestone (Optional)</option>
             {% for o in objectives %}
             <option value="{{ o.slug }}">#{{ '%02d'|format(o.id) }} {{ o.title }}</option>
             {% endfor %}
           </select>
         </div>
-        <input name="title" maxlength="110" placeholder="Headline (e.g. Solved #08 SSRF via /bank/loans!)">
-        <textarea name="caption" rows="2" maxlength="1200" required placeholder="Share a security insight, study note, or streak update with the community..."></textarea>
+        <input name="title" maxlength="110" placeholder="Achievement headline (e.g. Solved #08 SSRF &amp; hit 500 pts!)">
+        <textarea name="caption" rows="2" maxlength="1200" required placeholder="Share your milestone, lab streak, badge unlock, or study takeaway with friends..."></textarea>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <input name="category" maxlength="32" value="AppSec" placeholder="Tag" style="max-width:130px">
-          <button class="btn btn-orange btn-sm" type="submit">Share Post</button>
+          <input name="category" maxlength="32" value="Achievement" list="achievement-tags" placeholder="Tag (e.g. Achievement)" style="max-width:160px">
+          <datalist id="achievement-tags">
+            <option value="Achievement">
+            <option value="Streak">
+            <option value="Badge">
+            <option value="Milestone">
+            <option value="Lab Tip">
+          </datalist>
+          <button class="btn btn-orange btn-sm" type="submit">Share Update</button>
         </div>
       </form>
     </div>

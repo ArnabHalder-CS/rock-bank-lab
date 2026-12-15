@@ -415,14 +415,9 @@ def ensure_schema_and_seed():
             if demo_row:
                 did = demo_row["id"]
                 starter_items = [
-                    ("story", "Welcome", "Live on BE A MASTERMIND", "Starting my 20-challenge banking cyber range streak today!", "crimson", ""),
-                    ("post", "AppSec", "Inside the ROCK BANK Cyber Range", "Practising SQLi, IDOR, JWT tampering, and SSRF inside the sandboxed banking lab. Drop your favorite objective below!", "obsidian", "sql_injection"),
-                    ("post", "Tip", "Browser DevTools > F12 Pro Tip", "You don't always need heavy scripts for web pentesting — inspect Cookies, hidden inputs, and Network headers directly in Chrome DevTools.", "blue", "mass_assignment"),
-                    ("reel", "60s Exploit", "SQL Injection Auth Bypass in 20 Seconds", "1. Open /bank/login\n2. Enter admin' -- as username\n3. Query skips password check & sets x_audit_note cookie.\nFix: Always use parameterized SQL (? or %s)!", "crimson", "sql_injection"),
-                    ("reel", "60s Exploit", "IDOR: Reading Any Account Statement", "1. Log in as arjun.mehta (/accounts/2)\n2. Change URL ID to /accounts/3 or /accounts/1\n3. Missing ownership check exposes full transactions.\nFix: Enforce WHERE id = ? AND user_id = current_user.id!", "blue", "idor"),
-                    ("reel", "60s Exploit", "JWT alg:none & Weak Secret Crack", "Mobile APIs signed with 'rb_m0bile_2024' or accepting alg='none' let attackers forge role='admin' claims.\nFix: Pin HS256/RS256 algorithms & use 256-bit secrets!", "gold", "jwt_weakness"),
-                    ("reel", "60s Exploit", "Race Condition Double Cashback", "Fire two concurrent POST /redeem-cashback requests inside the 0.4s window before DB marks redeemed.\nFix: Atomic SQL UPDATE ... WHERE redeemed = 0 + row locks!", "green", "race_condition"),
-                    ("reel", "60s Exploit", "SSRF to Internal Credit Bureau Feed", "POST /loans fetches any bureau_url blindly with requests.get(). Reaching /internal/credit-feed exposes internal data.\nFix: Strict domain/IP allowlists blocking loopback & 169.254.169.254!", "purple", "ssrf"),
+                    ("story", "Streak", "Live on BE A MASTERMIND", "Starting my 20-challenge banking cyber range streak today!", "crimson", ""),
+                    ("post", "Achievement", "Inside the ROCK BANK Cyber Range", "Unlocked my first Foundation badge! Practising SQLi, IDOR, JWT tampering, and SSRF inside the sandboxed banking lab.", "obsidian", "sql_injection"),
+                    ("post", "Lab Tip", "Browser DevTools > F12 Pro Tip", "Inspect Cookies, hidden inputs, and Network headers directly in Chrome DevTools to spot Mass Assignment & Session issues fast.", "blue", "mass_assignment"),
                 ]
                 for kind, cat, title, caption, theme, slug in starter_items:
                     c.execute(
@@ -1270,20 +1265,20 @@ def get_dm_threads(user_id: int):
             (p["id"], user_id),
         ).fetchone()["n"]
         is_friend = (p["id"] in following_ids) and (p["id"] in follower_ids)
-        if last_msg or p["id"] in following_ids or p["id"] in follower_ids or len(threads) < 12:
-            threads.append({
-                "id": p["id"],
-                "username": p["username"],
-                "full_name": p["full_name"],
-                "avatar_url": p["avatar_url"] or "",
-                "is_friend": is_friend,
-                "i_follow": p["id"] in following_ids,
-                "follows_me": p["id"] in follower_ids,
-                "unread": unread,
-                "last_body": last_msg["body"] if last_msg else "",
-                "last_at": last_msg["created_at"] if last_msg else "",
-                "has_history": bool(last_msg),
-            })
+        threads.append({
+            "id": p["id"],
+            "username": p["username"],
+            "full_name": p["full_name"],
+            "avatar_url": p["avatar_url"] or "",
+            "is_friend": is_friend,
+            "i_follow": p["id"] in following_ids,
+            "follows_me": p["id"] in follower_ids,
+            "unread": unread,
+            "last_body": last_msg["body"] if last_msg else "",
+            "last_mine": bool(last_msg and last_msg["sender_id"] == user_id),
+            "last_at": last_msg["created_at"] if last_msg else "",
+            "has_history": bool(last_msg),
+        })
     threads.sort(key=lambda t: (t["unread"] > 0, t["has_history"], t["last_at"], t["is_friend"]), reverse=True)
     return threads
 
@@ -2426,7 +2421,7 @@ def community():
     }
 
     members = []
-    ql = q.lower()
+    ql = q.lower().lstrip("@")
     for row in ranked:
         uid = row["id"]
         is_self = (uid == u["id"])
@@ -2477,28 +2472,14 @@ def community():
     )
 
 
-@app.route("/reels")
-@student_required
-def reels():
-    u = current_user()
-    record_study_activity(u["id"], "reels_view")
-    reel_items = _enrich_social_posts("reel", u["id"], limit=30)
-    return render_template(
-        "reels.html",
-        reels=reel_items,
-        objectives=OBJECTIVES,
-        active_nav="reels",
-    )
-
-
 @app.route("/social/post", methods=["POST"])
 @student_required
 def social_create_post():
     u = current_user()
     kind = request.form.get("kind", "post").strip().lower()
-    if kind not in ("post", "reel", "story"):
+    if kind not in ("post", "story"):
         kind = "post"
-    category = request.form.get("category", "AppSec").strip()[:32] or "AppSec"
+    category = request.form.get("category", "Achievement").strip()[:32] or "Achievement"
     title = request.form.get("title", "").strip()[:110]
     caption = request.form.get("caption", "").strip()[:1200]
     card_theme = request.form.get("card_theme", "crimson").strip().lower()
@@ -2509,10 +2490,10 @@ def social_create_post():
         lab_slug = ""
 
     if len(caption) < 2:
-        flash("Please write a short caption or note before posting.", "err")
-        return redirect(url_for("reels" if kind == "reel" else "community"))
+        flash("Please write a short caption or achievement note before posting.", "err")
+        return redirect(url_for("community"))
     if not title:
-        title = "Quick Lab Story" if kind == "story" else (OBJECTIVES_BY_SLUG[lab_slug]["title"] if lab_slug else "Community Update")
+        title = "Lab Story Update" if kind == "story" else (OBJECTIVES_BY_SLUG[lab_slug]["title"] if lab_slug else "Achievement Update")
 
     c = get_db()
     c.execute(
@@ -2523,7 +2504,7 @@ def social_create_post():
     c.commit()
     record_study_activity(u["id"], f"social_{kind}_create", lab_slug)
     flash(f"{kind.capitalize()} shared to the community!", "ok")
-    return redirect(url_for("reels" if kind == "reel" else "community"))
+    return redirect(url_for("community"))
 
 
 @app.route("/social/like/<int:post_id>", methods=["POST"])
@@ -2611,8 +2592,7 @@ def social_add_comment(post_id):
         if post["user_id"] != u["id"]:
             create_notification(post["user_id"], f"@{u['username']} commented", body[:90], "info")
         c.commit()
-    fallback = url_for("reels") if post["kind"] == "reel" else url_for("community")
-    return redirect(_safe_next_url(request.form.get("next", ""), fallback))
+    return redirect(_safe_next_url(request.form.get("next", ""), url_for("community")))
 
 
 @app.route("/u/<username>")
@@ -2646,7 +2626,6 @@ def public_profile(username):
         o for o in OBJECTIVES if o["slug"] in stats["completed_by_slug"]
     ]
     user_posts = _enrich_social_posts("post", u["id"], filter_user_id=target["id"], limit=24)
-    user_reels = _enrich_social_posts("reel", u["id"], filter_user_id=target["id"], limit=24)
     cohort = c.execute("SELECT name, code FROM cohorts WHERE id = ?", (target["cohort_id"],)).fetchone()
     return render_template(
         "public_profile.html",
@@ -2657,7 +2636,6 @@ def public_profile(username):
         earned_badges=earned_badges,
         solved_objs=solved_objs,
         user_posts=user_posts,
-        user_reels=user_reels,
         is_self=(target["id"] == u["id"]),
         active_nav="community",
     )

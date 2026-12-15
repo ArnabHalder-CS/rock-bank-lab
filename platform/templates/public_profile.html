@@ -28,7 +28,7 @@
       </div>
 
       <div class="ig-prof-stats">
-        <span><strong>{{ user_posts|length + user_reels|length }}</strong> posts</span>
+        <span><strong>{{ user_posts|length }}</strong> posts</span>
         <span><strong>{{ stats.social.followers }}</strong> followers</span>
         <span><strong>{{ stats.social.following }}</strong> following</span>
         <span><strong>{{ stats.completed_count }}/20</strong> labs</span>
@@ -58,10 +58,9 @@
 </div>
 {% endif %}
 
-<!-- Instagram Profile Tabs -->
+<!-- Profile Tabs -->
 <div class="ig-tabs">
-  <button class="btn btn-orange btn-sm" type="button" data-ig-tab="posts">Posts Grid ({{ user_posts|length }})</button>
-  <button class="btn btn-ghost btn-sm" type="button" data-ig-tab="reels">Reels ({{ user_reels|length }})</button>
+  <button class="btn btn-orange btn-sm" type="button" data-ig-tab="posts">Achievement Posts ({{ user_posts|length }})</button>
   <button class="btn btn-ghost btn-sm" type="button" data-ig-tab="labs">Solved Labs ({{ solved_objs|length }}/20)</button>
 </div>
 
@@ -77,23 +76,7 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="panel"><p class="muted" style="margin:0">No posts shared yet.</p></div>
-  {% endif %}
-</div>
-
-<div data-ig-pane="reels" hidden>
-  {% if user_reels %}
-  <div class="ig-grid-3">
-    {% for r in user_reels %}
-    <a class="ig-grid-tile ig-theme-{{ r.card_theme }}" href="{{ url_for('reels') }}#reel-{{ r.id }}">
-      <span class="badge badge-blue" style="align-self:flex-start">REEL</span>
-      <strong style="font-size:16px">{{ r.title }}</strong>
-      <div class="muted" style="font-size:12px">&#10084; {{ r.likes_count }} &middot; &#128172; {{ r.comments_count }}</div>
-    </a>
-    {% endfor %}
-  </div>
-  {% else %}
-  <div class="panel"><p class="muted" style="margin:0">No Reels published yet.</p></div>
+  <div class="panel"><p class="muted" style="margin:0">No achievement posts shared yet.</p></div>
   {% endif %}
 </div>
 

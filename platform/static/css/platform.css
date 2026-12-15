@@ -366,16 +366,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .ig-right-rail{position:sticky;top:76px;display:flex;flex-direction:column;gap:16px}
 .ig-suggest-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}
 
-/* ---- Instagram Reels 9:16 Player ---- */
-.reels-layout{display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;max-width:980px;margin:0 auto}
-.reels-viewport{height:640px;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:20px;border:1px solid var(--border);background:#05070C;scrollbar-width:none}
-.reels-viewport::-webkit-scrollbar{display:none}
-.reel-slide{height:640px;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:24px 72px 24px 24px}
-.reel-rail{position:absolute;right:14px;bottom:26px;display:flex;flex-direction:column;gap:16px;align-items:center}
-.reel-rail-btn{width:44px;height:44px;border-radius:50%;background:rgba(15,23,42,.75);border:1px solid rgba(255,255,255,.18);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:11px;gap:2px}
-.reel-rail-btn.is-liked{color:#F43F5E;border-color:#F43F5E}
-.reel-rail-btn.is-saved{color:#F59E0B;border-color:#F59E0B}
-.reel-caption{background:rgba(9,13,22,.68);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:16px;white-space:pre-line;line-height:1.55;font-size:14px;color:#E2E8F0}
+/* ---- Modern Direct Messages Search & Quick Replies ---- */
+.dm-search-wrap{padding:12px 14px;border-bottom:1px solid var(--border);background:rgba(14,20,32,.75)}
+.dm-thread-list{flex:1;max-height:460px;overflow-y:auto}
+.dm-empty-note{padding:18px 14px;text-align:center;font-size:12.5px}
+.dm-quick-row{display:flex;gap:8px;flex-wrap:wrap;padding:8px 16px 0;border-top:1px solid var(--border)}
+.dm-quick-chip{background:#111927;border:1px solid var(--border);color:#CBD5E1;border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer;transition:border-color .12s,color .12s}
+.dm-quick-chip:hover{border-color:var(--orange);color:#fff}
+.ig-note-pill.active{border-color:var(--orange);background:rgba(249,115,22,.12)}
 
 /* ---- Instagram 3-Column Profile Grid & Modal ---- */
 .ig-prof-stats{display:flex;gap:24px;flex-wrap:wrap;margin:10px 0 12px;font-size:14px}
@@ -391,7 +389,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)}
 .ig-online-dot{width:8px;height:8px;border-radius:50%;background:#22C55E;box-shadow:0 0 8px #22C55E}
 
 @media (max-width:980px){
-  .ig-shell,.reels-layout{grid-template-columns:1fr}
+  .ig-shell{grid-template-columns:1fr}
   .ig-right-rail{position:static}
   .ig-grid-3{grid-template-columns:repeat(2,1fr)}
 }
