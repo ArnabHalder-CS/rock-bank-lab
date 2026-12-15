@@ -64,6 +64,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("PLATFORM_COOKIE_SECURE", "0") == "1",
     PERMANENT_SESSION_LIFETIME=28800,
+    MAX_CONTENT_LENGTH=2 * 1024 * 1024,
 )
 
 
@@ -530,9 +531,14 @@ def add_security_headers(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "SAMEORIGIN"
     resp.headers["Referrer-Policy"] = "same-origin"
+    resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     resp.headers["Content-Security-Policy"] = (
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;"
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: https:; base-uri 'self'; frame-ancestors 'self'; object-src 'none';"
     )
+    if request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https":
+        resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if session.get("sid"):
         resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
         resp.headers["Pragma"] = "no-cache"
@@ -2576,6 +2582,11 @@ def handle_400(err):
 @app.errorhandler(429)
 def handle_429(err):
     return render_template("error.html", code=429, message="Too many requests. Please slow down."), 429
+
+
+@app.errorhandler(413)
+def handle_413(err):
+    return render_template("error.html", code=413, message="Request payload exceeds allowed size limit."), 413
 
 
 @app.errorhandler(500)

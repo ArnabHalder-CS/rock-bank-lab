@@ -4,7 +4,11 @@ document.addEventListener("DOMContentLoaded", function () {
   if (btn && sidebar) {
     btn.addEventListener("click", function () {
       sidebar.classList.toggle("open");
-    });
+      var dmBox = document.getElementById("dm-messages");
+  if (dmBox) {
+    dmBox.scrollTop = dmBox.scrollHeight;
+  }
+});
   }
 
   document.querySelectorAll("[data-copy-target]").forEach(function (copyBtn) {
@@ -18,8 +22,24 @@ document.addEventListener("DOMContentLoaded", function () {
           var prev = copyBtn.textContent;
           copyBtn.textContent = "Copied";
           setTimeout(function () { copyBtn.textContent = prev; }, 1400);
-        });
+          var dmBox = document.getElementById("dm-messages");
+  if (dmBox) {
+    dmBox.scrollTop = dmBox.scrollHeight;
+  }
+});
       }
-    });
-  });
+      var dmBox = document.getElementById("dm-messages");
+  if (dmBox) {
+    dmBox.scrollTop = dmBox.scrollHeight;
+  }
+});
+    var dmBox = document.getElementById("dm-messages");
+  if (dmBox) {
+    dmBox.scrollTop = dmBox.scrollHeight;
+  }
+});
+  var dmBox = document.getElementById("dm-messages");
+  if (dmBox) {
+    dmBox.scrollTop = dmBox.scrollHeight;
+  }
 });

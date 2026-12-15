@@ -853,6 +853,18 @@ def test_academy_waf_blocks_acunetix_nessus_metasploit_scripts_and_payloads(pcli
     assert r_weak.status_code == 200 and "too common" in r_weak.data.decode("utf-8")
 
 
+def test_strict_security_headers_hsts_and_no_inline_scripts(pclient):
+    c, _ = pclient
+    r = c.get("/login", headers={"X-Forwarded-Proto": "https"})
+    assert r.status_code == 200
+    assert "max-age=31536000" in r.headers.get("Strict-Transport-Security", "")
+    assert r.headers.get("Cross-Origin-Opener-Policy") == "same-origin"
+    assert "camera=()" in r.headers.get("Permissions-Policy", "")
+    csp = r.headers.get("Content-Security-Policy", "")
+    assert "script-src 'self'" in csp and "frame-ancestors 'self'" in csp and "object-src 'none'" in csp
+
+
+
 
 
 
