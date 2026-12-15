@@ -198,11 +198,23 @@ def test_student_workflow_labs_hints_scoring_and_certificate(pclient):
 
     import re
 
-    # Partial progress: complete all 7 modules of SOC Analyst track FIRST -> unlocks BAM-SOC while 20/20 master stays locked
+    # Partial progress: complete all 7 modules of SOC Analyst track FIRST -> auto-mints BAM-SOC immediately while 20/20 stays locked
     soc_mods = app_mod.CAREER_PATHS_BY_SLUG["soc-analyst"]["modules"]
     for slug in soc_mods:
         tok = extract_csrf(c.get(f"/labs/{slug}").data)
         c.post(f"/labs/{slug}/submit", data={"flag": app_mod.FLAGS[slug], "csrf_token": tok})
+
+    # Verify certificate was ALREADY auto-generated on final flag submission before even opening /certificate
+    auto_rows = app_mod.get_db().execute(
+        "SELECT cert_code, track_slug FROM certificates WHERE track_slug = 'soc-analyst'"
+    ).fetchall()
+    assert len(auto_rows) == 1 and auto_rows[0]["cert_code"].startswith("BAM-SOC-")
+
+    # Explicit Generate button POST works too
+    r_soc_page = c.get("/certificate/soc-analyst")
+    tok_gen = extract_csrf(r_soc_page.data)
+    r_gen = c.post("/certificate/soc-analyst/generate", data={"csrf_token": tok_gen}, follow_redirects=False)
+    assert r_gen.status_code == 302
 
     r_soc = c.get("/certificate/soc-analyst")
     assert r_soc.status_code == 200
@@ -213,9 +225,11 @@ def test_student_workflow_labs_hints_scoring_and_certificate(pclient):
     assert m_soc is not None
     assert "qrMatrix" in soc_html and "barcodeBits" in soc_html
 
-    # Master 20/20 must STILL be locked after only 7 labs
+    # Master 20/20 must STILL be locked after only 7 labs, and ?preview=1 renders safe watermarked layout without real ID
     r_master_locked = c.get("/certificate/master")
     assert r_master_locked.status_code == 200 and "Completion Certificate Locked" in r_master_locked.data.decode("utf-8")
+    r_preview = c.get("/certificate/master?preview=1")
+    assert r_preview.status_code == 200 and "SAMPLE-PREVIEW-LOCKED" in r_preview.data.decode("utf-8")
 
     # Complete remaining labs -> Master VAPT + all 4 career paths unlock!
     for obj in app_mod.OBJECTIVES:

@@ -70,23 +70,32 @@
 
   function drawBrandMarkTopRight(x, y, isDark) {
     ctx.save();
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = isDark ? "#F8FAFC" : "#0F172A";
+    ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+    var w1 = ctx.measureText("BE A MASTERMIND").width;
+    ctx.fillText("BE A MASTERMIND", x, y - 9);
+
+    ctx.fillStyle = isDark ? "#94A3B8" : "#475569";
+    ctx.font = "700 11.5px ui-monospace, Consolas, monospace";
+    var subTxt = "CYBERSECURITY ACADEMY  \u00b7  ROCK BANK LAB";
+    var w2 = ctx.measureText(subTxt).width;
+    ctx.fillText(subTxt, x, y + 14);
+
+    var blockW = Math.max(w1, w2);
+    var logoX = x - blockW - 76;
     if (brandImg && brandImg.complete && brandImg.naturalWidth > 0) {
-      ctx.drawImage(brandImg, x - 266, y - 24, 48, 48);
+      ctx.drawImage(brandImg, logoX, y - 30, 60, 60);
     } else {
-      hexPath(ctx, x - 235, y, 16);
+      hexPath(ctx, logoX + 30, y, 18);
       ctx.lineWidth = 2;
       ctx.strokeStyle = isDark ? "#E2E8F0" : "#0F172A";
       ctx.stroke();
-      hexPath(ctx, x - 235, y, 8);
+      hexPath(ctx, logoX + 30, y, 9);
       ctx.strokeStyle = certData.accent || "#F43F5E";
       ctx.stroke();
     }
-
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = isDark ? "#F1F5F9" : "#0F172A";
-    ctx.font = "700 20px system-ui, -apple-system, sans-serif";
-    ctx.fillText("BE A MASTERMIND", x, y);
     ctx.restore();
   }
 
@@ -351,24 +360,35 @@
     ctx.fillText(certData.trackBadge || "BAM-VAPT", 96, 248);
 
     ctx.fillStyle = textMuted;
-    ctx.font = "600 16px ui-monospace, Consolas, monospace";
-    ctx.fillText("COMPLETION CREDENTIAL  //  " + certData.trackTitle.toUpperCase(), 96, 278);
+    ctx.font = "700 15.5px ui-monospace, Consolas, monospace";
+    ctx.fillText("COURSE / TRACK  //  " + certData.trackTitle.toUpperCase(), 96, 282);
+
+    ctx.fillStyle = accent;
+    ctx.font = "700 12.5px ui-monospace, Consolas, monospace";
+    ctx.fillText("THIS CREDENTIAL IS PROUDLY AWARDED TO", 96, 326);
 
     ctx.fillStyle = textMain;
     ctx.font = "800 62px system-ui, -apple-system, sans-serif";
-    ctx.fillText(certData.fullName, 96, 368);
+    ctx.fillText(certData.fullName, 96, 386);
 
     ctx.fillStyle = textMuted;
-    ctx.font = "500 22px system-ui, -apple-system, sans-serif";
+    ctx.font = "500 20px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      "has completed all " + certData.solved + " / " + certData.totalActive +
-      " hands-on practical modules in " + certData.trackTitle,
-      96, 434
+      "for successfully completing all " + certData.solved + " / " + certData.totalActive +
+      " hands-on practical modules in",
+      96, 438
     );
+    ctx.fillStyle = isDark ? "#E2E8F0" : "#1E293B";
+    ctx.font = "700 21px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      "within the BE A MASTERMIND (ROCK BANK LAB 2.0) training environment (" +
-      certData.score + " / " + certData.maxScore + " pts).",
-      96, 468
+      certData.trackTitle + " \u2014 BE A MASTERMIND Cybersecurity Academy",
+      96, 470
+    );
+    ctx.fillStyle = textMuted;
+    ctx.font = "600 14.5px ui-monospace, Consolas, monospace";
+    ctx.fillText(
+      "VERIFIED SCORE: " + certData.score + " / " + certData.maxScore + " PTS  \u00b7  ROCK BANK LAB 2.0",
+      96, 502
     );
 
     // Clean subtle domain pills below text
@@ -378,8 +398,8 @@
       var lbl = cat.length > 22 ? cat.slice(0, 20) + "\u2026" : cat;
       ctx.font = "600 13px ui-monospace, Consolas, monospace";
       var pw = Math.max(130, ctx.measureText(lbl).width + 32);
-      if (px + pw > 920) return;
-      roundRect(ctx, px, 514, pw, 34, 17);
+      if (px + pw > 910) return;
+      roundRect(ctx, px, 536, pw, 34, 17);
       ctx.fillStyle = isDark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.05)";
       ctx.fill();
       ctx.lineWidth = 1;
@@ -389,7 +409,7 @@
       ctx.fillStyle = textMuted;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(lbl, px + pw / 2, 531);
+      ctx.fillText(lbl, px + pw / 2, 553);
       px += pw + 10;
     });
 
@@ -397,7 +417,21 @@
     drawCrest(1225, 445, isDark);
 
     // Bottom-left: Optical Code-128B Barcode + Credential Metadata
-    drawBarcode(96, 725, 360, 56, certData.barcodeBits, isDark);
+    if (certData.isPreview) {
+      roundRect(ctx, 96, 725, 360, 56, 8);
+      ctx.fillStyle = isDark ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.06)";
+      ctx.fill();
+      ctx.strokeStyle = hairline;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = textMuted;
+      ctx.font = "700 13px ui-monospace, Consolas, monospace";
+      ctx.fillText("BARCODE LOCKED UNTIL 100% COMPLETION", 96 + 180, 753);
+    } else {
+      drawBarcode(96, 725, 360, 56, certData.barcodeBits, isDark);
+    }
 
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
@@ -426,10 +460,34 @@
     ctx.font = "600 13.5px system-ui, sans-serif";
     ctx.fillText("Arnab Halder \u2014 Founder, BE A MASTERMIND", W - 260, 865);
     ctx.font = "500 12px ui-monospace, Consolas, monospace";
-    ctx.fillText("Verify: /verify/" + certData.certCode, W - 260, 890);
+    ctx.fillText(certData.isPreview ? "Preview Mode (Not Yet Issued)" : ("Verify: /verify/" + certData.certCode), W - 260, 890);
 
     // Scannable QR Block bottom-right
-    drawQR(W - 210, 756, 114, certData.qrMatrix);
+    if (certData.isPreview) {
+      roundRect(ctx, W - 220, 746, 134, 134, 10);
+      ctx.fillStyle = isDark ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.06)";
+      ctx.fill();
+      ctx.strokeStyle = hairline;
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = textMuted;
+      ctx.font = "700 11px ui-monospace, Consolas, monospace";
+      ctx.fillText("QR AT 100%", W - 153, 813);
+
+      // Subtle diagonal Sample Preview watermark
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.rotate(-0.26);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = isDark ? "rgba(248,250,252,0.075)" : "rgba(15,23,42,0.075)";
+      ctx.font = "900 72px ui-monospace, Consolas, sans-serif";
+      ctx.fillText("SAMPLE PREVIEW", 0, 0);
+      ctx.restore();
+    } else {
+      drawQR(W - 210, 756, 114, certData.qrMatrix);
+    }
   }
 
   if (certData.badgeUrl) {

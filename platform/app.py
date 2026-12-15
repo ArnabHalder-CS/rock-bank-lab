@@ -2024,6 +2024,8 @@ def submit_flag(slug):
             record_daily_activity(u["id"], is_login=False, actions=0, points=awarded)
         evaluate_achievements(u["id"])
     c.commit()
+    if is_correct and awarded:
+        _auto_issue_newly_completed(u)
     return redirect(url_for("lab_detail", slug=slug))
 
 
@@ -2248,6 +2250,50 @@ def _issue_or_fetch_certificate(u, track_eval: dict):
     return cert_code, issued_date, sig_hmac
 
 
+def _auto_issue_newly_completed(u):
+    """Automatically mint and register completion credentials the moment any track or all 20 labs hit 100%."""
+    stats = get_student_stats(u["id"])
+    c = get_db()
+    for spec in CERT_TRACK_SPECS:
+        tr = _evaluate_track_eligibility(spec, stats)
+        if not tr["eligible"]:
+            continue
+        seed_str = f"{u['id']}:{u['username']}:{tr['slug']}:{tr['done']}"
+        digest_len = 12 if tr["slug"] == "master" else 8
+        digest = hashlib.sha256(seed_str.encode()).hexdigest()[:digest_len].upper()
+        cert_code = f"{tr['code_prefix']}-{digest}"
+        already = c.execute("SELECT 1 FROM certificates WHERE cert_code = ?", (cert_code,)).fetchone()
+        if already:
+            continue
+        code, _, _ = _issue_or_fetch_certificate(u, tr)
+        create_notification(
+            u["id"],
+            f"Certificate Auto-Generated: {tr['title']}",
+            f"Credential ID {code} issued automatically. Open Certificates to download or share.",
+            "ok",
+        )
+        c.commit()
+        flash(f"Certificate auto-generated for {tr['title']} ({code})! Open Certificates to view or download.", "ok")
+
+
+@app.route("/certificate/<track_slug>/generate", methods=["POST"])
+@student_required
+def generate_certificate(track_slug):
+    req_slug = (track_slug or "").strip().lower()
+    spec = CERT_TRACKS_BY_SLUG.get(req_slug)
+    if not spec:
+        return render_template("error.html", code=404, message="Certificate track not found."), 404
+    u = current_user()
+    stats = get_student_stats(u["id"])
+    tr = _evaluate_track_eligibility(spec, stats)
+    if not tr["eligible"]:
+        flash(f"Complete all {tr['total']} labs in {tr['title']} ({tr['done']}/{tr['total']} done) before generating this credential.", "err")
+        return redirect(url_for("certificate", track_slug=req_slug))
+    code, _, _ = _issue_or_fetch_certificate(u, tr)
+    flash(f"Completion Certificate generated and registered in public registry ({code}).", "ok")
+    return redirect(url_for("certificate", track_slug=req_slug) + "#cert-stage")
+
+
 @app.route("/certificate")
 @app.route("/certificate/<track_slug>")
 @student_required
@@ -2256,6 +2302,7 @@ def certificate(track_slug=None):
     stats = get_student_stats(u["id"])
     tracks_summary = [_evaluate_track_eligibility(spec, stats) for spec in CERT_TRACK_SPECS]
     req_slug = (track_slug or request.args.get("track") or "").strip().lower()
+    preview_mode = (request.args.get("preview") or "").strip() == "1"
 
     if req_slug and req_slug in CERT_TRACKS_BY_SLUG:
         active_eval = next(t for t in tracks_summary if t["slug"] == req_slug)
@@ -2267,17 +2314,20 @@ def certificate(track_slug=None):
             unlocked_track = next((t for t in tracks_summary if t["eligible"]), None)
             active_eval = unlocked_track or master_eval
 
-    # Map existing issued cert codes for every unlocked track in Vault cards
+    # Check or auto-issue certificates for every completed track
+    c = get_db()
     for tr in tracks_summary:
         if tr["eligible"]:
             code, issued, hmac_sig = _issue_or_fetch_certificate(u, tr)
             tr["cert_code"] = code
             tr["issued_at"] = issued
             tr["sig_hmac"] = hmac_sig
+            tr["issued"] = True
         else:
             tr["cert_code"] = ""
             tr["issued_at"] = ""
             tr["sig_hmac"] = ""
+            tr["issued"] = False
 
     eligible = active_eval["eligible"]
     cert_code = active_eval["cert_code"] if eligible else None
@@ -2298,8 +2348,11 @@ def certificate(track_slug=None):
         "certificate.html",
         stats=stats,
         tracks_summary=tracks_summary,
+        master_track=tracks_summary[0],
+        path_tracks=tracks_summary[1:],
         active_track=active_eval,
         eligible=eligible,
+        preview_mode=preview_mode and not eligible,
         cert_code=cert_code,
         sig_hmac=sig_hmac,
         issued_date=issued_date,

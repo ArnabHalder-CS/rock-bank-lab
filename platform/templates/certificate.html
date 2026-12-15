@@ -1,21 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Completion Certificates -- BE A MASTERMIND | ROCK BANK LAB{% endblock %}
+{% block title %}Certification Center -- BE A MASTERMIND | ROCK BANK LAB{% endblock %}
 {% block content %}
 <style>
-  .cert-vault-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:22px}
-  .cert-vault-card{background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;transition:border-color .15s,transform .15s}
-  .cert-vault-card.is-active{border-color:rgba(244,63,94,.55);box-shadow:0 0 24px rgba(244,63,94,.14)}
-  .cert-vault-card:hover{border-color:var(--border-strong);transform:translateY(-1px)}
-  .cert-vault-top{display:flex;align-items:center;gap:12px}
-  .cert-crest-mini{width:46px;height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .cc-hero-wrap{text-align:center;margin:8px auto 26px;max-width:560px}
+  .cc-hero-title{font-size:20px;font-weight:700;margin:0 0 6px;color:#fff}
+  .cc-hero-sub{font-size:12.5px;color:#FB923C;margin:0 0 14px}
+  .cc-featured-card{position:relative;overflow:hidden;border-radius:16px;padding:24px 26px;background:radial-gradient(circle at 88% 85%,rgba(244,63,94,.12),transparent 52%),linear-gradient(145deg,#111622,#0A0D14);border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px}
+  .cc-featured-card.is-active{border-color:rgba(244,63,94,.55);box-shadow:0 0 28px rgba(244,63,94,.16)}
+  .cc-section-head{text-align:center;margin:26px auto 16px}
+  .cc-section-head h2{margin:0 0 4px;font-size:19px;color:#fff}
+  .cc-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:26px}
+  .cc-track-card{position:relative;overflow:hidden;border-radius:16px;padding:22px 24px;background:radial-gradient(circle at 8% 95%,rgba(139,92,246,.08),transparent 45%),linear-gradient(155deg,#10141F,#090C12);border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;gap:16px;transition:border-color .15s,transform .15s}
+  .cc-track-card.is-active{border-color:rgba(56,189,248,.5);box-shadow:0 0 24px rgba(56,189,248,.12)}
+  .cc-track-card:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+  .cc-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+  .cc-card-title{font-size:16.5px;font-weight:700;color:#fff;margin:6px 0 2px;line-height:1.25}
+  .cc-crest-badge{width:56px;height:56px;flex-shrink:0;object-fit:contain;display:block;filter:drop-shadow(0 0 12px rgba(56,189,248,.22))}
+  .cc-checklist{display:flex;flex-direction:column;gap:9px;margin:4px 0}
+  .cc-check-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#CBD5E1;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.045)}
+  .cc-check-row:last-child{border-bottom:0}
+  .cc-status-icon{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0}
+  .cc-status-icon.ok{border:1.5px solid #22C55E;color:#22C55E;background:rgba(34,197,94,.12)}
+  .cc-status-icon.todo{border:1.5px solid #F97316;color:#FB923C;background:rgba(249,115,22,.1)}
+  .btn-generate-ready{background:linear-gradient(135deg,#84CC16,#22C55E);color:#052E16!important;font-weight:800;border:0;box-shadow:0 6px 20px rgba(34,197,94,.28)}
+  .btn-generate-ready:hover{filter:brightness(1.06);transform:translateY(-1px)}
+  .btn-generate-locked{background:rgba(255,255,255,.045);color:#64748B!important;border:1px solid rgba(255,255,255,.08);cursor:not-allowed}
   .cert-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
   .cert-actions{display:flex;flex-wrap:wrap;gap:8px}
   .cert-stage{background:#050609;border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;justify-content:center;align-items:center}
   #cert-canvas{width:100%;max-width:1060px;height:auto;border-radius:10px;box-shadow:0 28px 70px rgba(0,0,0,.65);display:block}
   .cert-meta-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--border);font-size:13px}
+  @media (max-width:860px){.cc-grid-2{grid-template-columns:1fr}}
   @media print{
     @page{size:A4 landscape;margin:0}
-    .sidebar,.topbar,.cert-toolbar,.cert-meta-bar,.cert-vault-grid,.cert-exam-note,.flash{display:none!important}
+    .sidebar,.topbar,.cert-toolbar,.cert-meta-bar,.cc-hero-wrap,.cc-section-head,.cc-grid-2,.cert-exam-note,.flash{display:none!important}
     .main-area{margin-left:0!important;padding:0!important}
     .cert-stage{border:0;padding:0;background:transparent}
     #cert-canvas{max-width:100%!important;width:100vw!important;box-shadow:none;border-radius:0}
@@ -24,59 +42,125 @@
 
 <div class="section-head" style="margin-bottom:10px">
   <div>
-    <h1>Completion Certificate Vault</h1>
-    <div class="muted">Earn official <strong>Completion Certificates</strong> for each of the 4 Career Paths plus the flagship 20/20 Web VAPT Completion credential &mdash; every credential carries a unique ID, Code-128 optical barcode, scannable QR, and HMAC-SHA256 signature.</div>
+    <h1>Certification Center</h1>
+    <div class="muted">Certificates auto-generate when every module in a Career Path or the full 20-Lab VAPT Range is solved &mdash; every credential includes your name, course title, BE A MASTERMIND institute seal, Code-128 optical barcode, QR, and HMAC signature.</div>
   </div>
-  <a class="btn btn-ghost btn-sm" href="{{ url_for('verify_lookup') }}" target="_blank" rel="noopener">Verify Any Credential ID &rarr;</a>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('verify_lookup') }}" target="_blank" rel="noopener">Verify Any Credential ID &rarr;</a>
+  </div>
 </div>
 
-<div class="panel cert-exam-note" style="padding:12px 16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-color:rgba(139,92,246,.32)">
-  <div style="font-size:13px">
-    <strong>Roadmap Note:</strong> These are lab <strong>Completion Certificates</strong> verifying hands-on module completion. Graded <strong>Proctored Certification Exams</strong> are coming soon!
-  </div>
-  <span class="badge badge-blue">5 Completion Credentials</span>
-</div>
-
-<!-- 5-Certificate Vault Cards -->
-<section class="cert-vault-grid" aria-label="All 5 Completion Credentials">
-  {% for tr in tracks_summary %}
-  <div class="cert-vault-card {{ 'is-active' if active_track.slug == tr.slug }}">
-    <div class="cert-vault-top">
-      <div class="cert-crest-mini" aria-hidden="true">
-        <img src="{{ url_for('static', filename='badges/' ~ tr.crest ~ '.png') }}" alt="{{ tr.track_badge }}" width="48" height="48" style="object-fit:contain;display:block">
-      </div>
-      <div style="min-width:0;flex:1">
-        <span class="badge" style="margin-bottom:4px">{{ tr.track_badge }}</span>
-        <div style="font-weight:700;font-size:13.5px;color:#fff;line-height:1.25">{{ tr.title }}</div>
+<!-- Master Program Course Completion Certificate (Hero Card) -->
+<section class="cc-hero-wrap" aria-label="Course Completion Certificate">
+  <h2 class="cc-hero-title">Course Completion Certificate</h2>
+  <p class="cc-hero-sub">*Auto-generates automatically when all 20 practical labs &amp; 4 career tracks are 100% verified.</p>
+  <div class="cc-featured-card {{ 'is-active' if active_track.slug == master_track.slug }}">
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap">
+      <img src="{{ url_for('static', filename='badges/' ~ master_track.crest ~ '.png') }}" alt="{{ master_track.track_badge }}" width="64" height="64" style="object-fit:contain">
+      <div style="text-align:left">
+        <span class="badge">{{ master_track.track_badge }} &middot; Flagship Program</span>
+        <div style="font-size:18px;font-weight:800;color:#fff;margin-top:4px">{{ master_track.title }}</div>
       </div>
     </div>
+
+    <div class="cc-checklist" style="text-align:left;margin-top:4px">
+      <div class="cc-check-row">
+        <span>All 20 Hands-On Labs ({{ master_track.done }} / {{ master_track.total }})</span>
+        <span class="cc-status-icon {{ 'ok' if master_track.eligible else 'todo' }}">{{ '✓' if master_track.eligible else '!' }}</span>
+      </div>
+      <div class="cc-check-row">
+        <span>Verified Score ({{ master_track.score }} / {{ master_track.max_score }} pts)</span>
+        <span class="cc-status-icon {{ 'ok' if master_track.eligible else 'todo' }}">{{ '✓' if master_track.eligible else '!' }}</span>
+      </div>
+      <div class="cc-check-row">
+        <span>Auto-Generated Credential ({{ master_track.cert_code if master_track.eligible else 'Unlocks at 100%' }})</span>
+        <span class="cc-status-icon {{ 'ok' if master_track.eligible else 'todo' }}">{{ '✓' if master_track.eligible else '!' }}</span>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4px">
+      {% if master_track.eligible %}
+        <form method="post" action="{{ url_for('generate_certificate', track_slug=master_track.slug) }}" style="margin:0;flex:1;min-width:190px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-generate-ready" style="width:100%" type="submit">Generate / Open Certificate</button>
+        </form>
+      {% else %}
+        <button class="btn btn-generate-locked" style="flex:1;min-width:170px" type="button" disabled>Generate (Complete {{ master_track.total - master_track.done }} More Labs)</button>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('certificate', track_slug=master_track.slug, preview='1') }}#cert-stage">Preview Layout</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- Essential Track Credentials (2x2 Wingz-Inspired Checklist Grid) -->
+<div class="cc-section-head">
+  <h2>Essential Career Track Certificates</h2>
+  <div class="muted" style="font-size:12.5px">Complete each Career Path to unlock &amp; auto-generate its specialized 3D-crested credential.</div>
+</div>
+
+<section class="cc-grid-2" aria-label="Essential Career Track Credentials">
+  {% for tr in path_tracks %}
+  <div class="cc-track-card {{ 'is-active' if active_track.slug == tr.slug }}">
     <div>
-      <div style="display:flex;justify-content:space-between;font-size:12px" class="muted">
-        <span>{{ tr.done }} / {{ tr.total }} modules</span>
-        <strong>{{ tr.percent }}%</strong>
+      <div class="cc-card-top">
+        <div>
+          <span class="badge">{{ tr.track_badge }}</span>
+          <h3 class="cc-card-title">{{ tr.title }}</h3>
+          <div class="muted" style="font-size:12px">{{ tr.scope }}</div>
+        </div>
+        <img class="cc-crest-badge" src="{{ url_for('static', filename='badges/' ~ tr.crest ~ '.png') }}" alt="{{ tr.track_badge }}">
       </div>
-      <div class="bar" style="margin:6px 0 0"><div class="bar-fill {{ 'bar-fill-orange' if tr.slug == 'master' }}" style="width:{{ tr.percent }}%"></div></div>
+
+      <div class="cc-checklist" style="margin-top:14px">
+        <div class="cc-check-row">
+          <span>Digital Hands-On Labs ({{ tr.done }} / {{ tr.total }})</span>
+          <span class="cc-status-icon {{ 'ok' if tr.eligible else 'todo' }}">{{ '✓' if tr.eligible else '!' }}</span>
+        </div>
+        <div class="cc-check-row">
+          <span>Practical Challenge Progress</span>
+          <span class="cc-status-icon {{ 'ok' if tr.done > 0 else 'todo' }}">{{ '✓' if tr.done > 0 else '!' }}</span>
+        </div>
+        <div class="cc-check-row">
+          <span>Track Assessment Score ({{ tr.score }} / {{ tr.max_score }} pts)</span>
+          <span class="cc-status-icon {{ 'ok' if tr.eligible else 'todo' }}">{{ '✓' if tr.eligible else '!' }}</span>
+        </div>
+        <div class="cc-check-row">
+          <span>Auto-Credential ID ({{ tr.cert_code if tr.eligible else 'Pending Completion' }})</span>
+          <span class="cc-status-icon {{ 'ok' if tr.eligible else 'todo' }}">{{ '✓' if tr.eligible else '!' }}</span>
+        </div>
+      </div>
     </div>
-    {% if tr.eligible %}
-      <div style="font:600 11px/1.2 var(--mono);color:#94A3B8">ID: <code>{{ tr.cert_code }}</code></div>
-      <a class="btn {{ 'btn-orange' if active_track.slug == tr.slug else 'btn-ghost' }} btn-sm" style="width:100%" href="{{ url_for('certificate', track_slug=tr.slug) }}">
-        {{ 'Viewing Certificate' if active_track.slug == tr.slug else 'View Certificate' }}
-      </a>
-    {% elif tr.slug == 'master' %}
-      <a class="btn btn-ghost btn-sm" style="width:100%" href="{{ url_for('labs') }}">Continue 20 Labs</a>
-    {% else %}
-      <a class="btn btn-ghost btn-sm" style="width:100%" href="{{ url_for('career_path_detail', slug=tr.slug) }}">Open Path</a>
-    {% endif %}
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      {% if tr.eligible %}
+        <form method="post" action="{{ url_for('generate_certificate', track_slug=tr.slug) }}" style="margin:0;flex:1">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-generate-ready" style="width:100%" type="submit">Generate Certificate</button>
+        </form>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('certificate', track_slug=tr.slug) }}#cert-stage">View</a>
+      {% else %}
+        <button class="btn btn-generate-locked" style="flex:1" type="button" disabled>Generate ({{ tr.total - tr.done }} Left)</button>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('career_path_detail', slug=tr.slug) }}">Open Path</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('certificate', track_slug=tr.slug, preview='1') }}#cert-stage">Preview</a>
+      {% endif %}
+    </div>
   </div>
   {% endfor %}
 </section>
 
-{% if eligible %}
+<div id="cert-stage"></div>
+{% if eligible or preview_mode %}
 <div class="cert-toolbar">
   <div>
-    <h2 style="margin:0;font-size:20px">Verified Completion Certificate &mdash; {{ active_track.title }}</h2>
-    <div class="muted">Rendered at 1600&times;960 high resolution &middot; Credential ID: <code>{{ cert_code }}</code> &middot; Signature: <code>HMAC-{{ sig_hmac[:8] }}</code></div>
+    {% if eligible %}
+      <h2 style="margin:0;font-size:20px">Verified Completion Certificate &mdash; {{ active_track.title }}</h2>
+      <div class="muted">Rendered at 1600&times;960 high resolution &middot; Credential ID: <code>{{ cert_code }}</code> &middot; Signature: <code>HMAC-{{ sig_hmac[:8] }}</code></div>
+    {% else %}
+      <h2 style="margin:0;font-size:20px">{{ active_track.title }} &mdash; Sample Preview (Completion Certificate Locked)</h2>
+      <div class="muted">Showing your live certificate layout preview ({{ active_track.done }} / {{ active_track.total }} labs complete). Official barcode, QR &amp; download unlock at 100%.</div>
+    {% endif %}
   </div>
+  {% if eligible %}
   <div class="cert-actions">
     <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0">
       Test Canva BG
@@ -88,13 +172,24 @@
     <a class="btn btn-ghost btn-sm" href="{{ url_for('verify_certificate', cert_code=cert_code) }}" target="_blank" rel="noopener">Verify Link</a>
     <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name={{ ('BE A MASTERMIND -- ' ~ active_track.title ~ ' (Completion)')|urlencode }}&organizationName={{ 'BE A MASTERMIND'|urlencode }}&certId={{ cert_code|urlencode }}&certUrl={{ verify_url|urlencode }}" target="_blank" rel="noopener">Add to LinkedIn</a>
   </div>
+  {% else %}
+  <div class="cert-actions">
+    <button class="btn btn-ghost btn-sm" id="btn-theme-toggle" type="button">Switch Theme: Ivory Print</button>
+    {% if active_track.slug == 'master' %}
+      <a class="btn btn-orange btn-sm" href="{{ url_for('labs') }}">Complete Labs to Unlock</a>
+    {% else %}
+      <a class="btn btn-orange btn-sm" href="{{ url_for('career_path_detail', slug=active_track.slug) }}">Continue Track</a>
+    {% endif %}
+  </div>
+  {% endif %}
 </div>
 
 {% set cert_payload = {
   "fullName": u.full_name,
   "handle": "@" ~ u.username,
   "cohort": u.cohort_name or "Independent",
-  "certCode": cert_code,
+  "certCode": cert_code or "SAMPLE-PREVIEW-LOCKED",
+  "isPreview": (not eligible),
   "trackSlug": active_track.slug,
   "trackBadge": active_track.track_badge,
   "trackTitle": active_track.title,
@@ -107,13 +202,13 @@
   "accent": active_track.accent,
   "accent2": active_track.accent2,
   "issued": issued_date[:10],
-  "solved": active_track.done,
+  "solved": active_track.done if eligible else active_track.total,
   "totalActive": active_track.total,
-  "score": active_track.score,
+  "score": active_track.score if eligible else active_track.max_score,
   "maxScore": active_track.max_score,
   "categories": categories,
-  "sigHmac": sig_hmac,
-  "verifyPath": "/verify/" ~ cert_code,
+  "sigHmac": sig_hmac if eligible else "PREVIEWONLY",
+  "verifyPath": ("/verify/" ~ cert_code) if eligible else "/verify",
   "qrMatrix": qr_matrix,
   "barcodeBits": barcode_bits,
   "customBgUrl": custom_cert_bg
@@ -122,6 +217,7 @@
   <canvas id="cert-canvas" width="1600" height="960" data-cert='{{ cert_payload|tojson }}' aria-label="Completion Certificate for {{ u.full_name }}"></canvas>
 </div>
 
+{% if eligible %}
 <div class="cert-meta-bar">
   <div>
     <strong>Public Verification URL:</strong> <code id="verify-url-text">{{ verify_url }}</code>
@@ -129,19 +225,23 @@
   </div>
   <button class="btn btn-ghost btn-sm" id="btn-copy-verify" type="button">Copy Verification Link</button>
 </div>
+{% endif %}
 
 <script src="{{ url_for('static', filename='js/certificate.js') }}"></script>
 {% else %}
-<div class="panel" style="max-width:720px;margin:0 auto">
+<div class="panel" style="max-width:740px;margin:0 auto">
   <h2>{{ active_track.title }} &mdash; Completion Certificate Locked</h2>
-  <p>Complete all {{ active_track.total }} objectives in <strong>{{ active_track.title }}</strong> to unlock your official full-bleed Completion Certificate, Code-128 barcode, live QR code, and public verification link.</p>
+  <p>Complete all {{ active_track.total }} objectives in <strong>{{ active_track.title }}</strong> to automatically generate and unlock your official Completion Certificate, Code-128 barcode, live QR code, and public verification link.</p>
   <p><strong>Current Progress:</strong> {{ active_track.done }} / {{ active_track.total }} objectives ({{ active_track.percent }}%)</p>
   <div class="bar" style="margin-bottom:16px"><div class="bar-fill" style="width:{{ active_track.percent }}%"></div></div>
-  {% if active_track.slug == 'master' %}
-    <a class="btn btn-orange" href="{{ url_for('labs') }}">Continue All 20 Labs</a>
-  {% else %}
-    <a class="btn btn-orange" href="{{ url_for('career_path_detail', slug=active_track.slug) }}">Continue {{ active_track.title }}</a>
-  {% endif %}
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    {% if active_track.slug == 'master' %}
+      <a class="btn btn-orange" href="{{ url_for('labs') }}">Continue All 20 Labs</a>
+    {% else %}
+      <a class="btn btn-orange" href="{{ url_for('career_path_detail', slug=active_track.slug) }}">Continue {{ active_track.title }}</a>
+    {% endif %}
+    <a class="btn btn-ghost" href="{{ url_for('certificate', track_slug=active_track.slug, preview='1') }}#cert-stage">Preview Certificate Design</a>
+  </div>
 </div>
 {% endif %}
 {% endblock %}
