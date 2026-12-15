@@ -91,15 +91,38 @@
     var c1 = certData.accent || "#F43F5E";
     var c2 = certData.accent2 || "#38BDF8";
 
-    // Ambient volumetric aura behind emblem
-    var glow = ctx.createRadialGradient(cx, cy, 40, cx, cy, 240);
-    glow.addColorStop(0, isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.05)");
-    glow.addColorStop(0.45, c1 + "26");
+    // Track-colored dramatic volumetric aura + radial cyber ticks (Cyberspace C-SOC inspired energy glow)
+    var glow = ctx.createRadialGradient(cx, cy, 35, cx, cy, 290);
+    glow.addColorStop(0, c1 + (isDark ? "44" : "24"));
+    glow.addColorStop(0.45, c2 + (isDark ? "22" : "12"));
     glow.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 290, 0, Math.PI * 2);
     ctx.fill();
+
+    // Subtle radial turbine ticks & twin energy arcs around crest
+    ctx.save();
+    for (var ti = 0; ti < 24; ti++) {
+      var ta = (Math.PI * 2 * ti) / 24;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(ta) * 196, cy + Math.sin(ta) * 196);
+      ctx.lineTo(cx + Math.cos(ta) * (ti % 3 === 0 ? 222 : 208), cy + Math.sin(ta) * (ti % 3 === 0 ? 222 : 208));
+      ctx.lineWidth = ti % 3 === 0 ? 2.2 : 1;
+      ctx.strokeStyle = ti % 3 === 0 ? c1 + "88" : "rgba(255,255,255,0.12)";
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, 232, -Math.PI * 0.36, Math.PI * 0.14);
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = c1;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 232, Math.PI * 0.64, Math.PI * 1.14);
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = c2;
+    ctx.stroke();
+    ctx.restore();
 
     var rimGrad = ctx.createLinearGradient(cx - 170, cy - 170, cx + 170, cy + 170);
     rimGrad.addColorStop(0, c1);
@@ -271,13 +294,18 @@
     var accent = certData.accent || "#F43F5E";
     var hairline = isDark ? "rgba(255,255,255,0.10)" : "rgba(15,23,42,0.12)";
 
-    // Pure edge-to-edge matte obsidian backdrop (zero colorful rectangular border!)
+    // Pure edge-to-edge matte backdrop with track-tinted subtle corner atmosphere (Cyberspace C-SOC inspired)
     ctx.fillStyle = bgMain;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle right volumetric spotlight behind crest
-    var spot = ctx.createRadialGradient(W * 0.75, H * 0.46, 20, W * 0.75, H * 0.46, 520);
-    spot.addColorStop(0, isDark ? "rgba(139,92,246,0.08)" : "rgba(15,23,42,0.04)");
+    var ambientLeft = ctx.createRadialGradient(W * 0.18, H * 0.25, 20, W * 0.18, H * 0.25, 580);
+    ambientLeft.addColorStop(0, accent + (isDark ? "1A" : "0C"));
+    ambientLeft.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = ambientLeft;
+    ctx.fillRect(0, 0, W, H);
+
+    var spot = ctx.createRadialGradient(W * 0.77, H * 0.46, 30, W * 0.77, H * 0.46, 560);
+    spot.addColorStop(0, (certData.accent2 || accent) + (isDark ? "22" : "10"));
     spot.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = spot;
     ctx.fillRect(0, 0, W, H);
@@ -301,16 +329,23 @@
     // Top-right wordmark
     drawBrandMarkTopRight(W - 96, 89, isDark);
 
-    // Left Column Content
+    // Left Column Content (Bold Gradient Track Title Lockup like C-SOC)
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = accent;
-    ctx.font = "700 17px ui-monospace, Consolas, monospace";
-    ctx.fillText(certData.trackBadge + "  //  COMPLETION CREDENTIAL", 96, 290);
+    var badgeGrad = ctx.createLinearGradient(96, 200, 420, 260);
+    badgeGrad.addColorStop(0, certData.accent || "#F43F5E");
+    badgeGrad.addColorStop(1, certData.accent2 || "#38BDF8");
+    ctx.fillStyle = badgeGrad;
+    ctx.font = "900 54px ui-monospace, Consolas, sans-serif";
+    ctx.fillText(certData.trackBadge || "BAM-VAPT", 96, 248);
+
+    ctx.fillStyle = textMuted;
+    ctx.font = "600 16px ui-monospace, Consolas, monospace";
+    ctx.fillText("COMPLETION CREDENTIAL  //  " + certData.trackTitle.toUpperCase(), 96, 278);
 
     ctx.fillStyle = textMain;
-    ctx.font = "800 66px system-ui, -apple-system, sans-serif";
-    ctx.fillText(certData.fullName, 96, 370);
+    ctx.font = "800 62px system-ui, -apple-system, sans-serif";
+    ctx.fillText(certData.fullName, 96, 368);
 
     ctx.fillStyle = textMuted;
     ctx.font = "500 22px system-ui, -apple-system, sans-serif";

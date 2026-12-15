@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}ROCK BANK LAB{% endblock %}</title>
+<title>{% block title %}BE A MASTERMIND -- ROCK BANK LAB{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='bam-logo.svg') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css') }}">
 </head>
 <body>
@@ -11,8 +12,15 @@
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
-      <div class="brand-mark">RB</div>
-      <div class="brand-text">ROCK BANK LAB<span>// BE A MASTERMIND</span></div>
+      <span class="bam-live-mark" aria-hidden="true">
+        <svg viewBox="0 0 44 44" fill="none">
+          <defs><linearGradient id="sbBam" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F43F5E"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>
+          <polygon points="22,3 38,12.5 38,31.5 22,41 6,31.5 6,12.5" fill="#0B0E17" stroke="url(#sbBam)" stroke-width="2"/>
+          <path d="M15 16l2.5-3 4.5 3.5 4.5-3.5 2.5 3" stroke="#E2E8F0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="22" y="28" text-anchor="middle" fill="#F8FAFC" font-size="10.5" font-weight="800" font-family="ui-monospace,Consolas,monospace">BAM</text>
+        </svg>
+      </span>
+      <div class="brand-text">BE A MASTERMIND<span>// ROCK BANK LAB</span></div>
     </a>
 
       <div class="nav-section">// TRAINING</div>
@@ -115,8 +123,15 @@
 <div class="auth-page">
   <header class="auth-nav">
     <a class="sidebar-brand" style="border:none;margin:0;padding:0" href="{{ url_for('home') }}">
-      <div class="brand-mark">RB</div>
-      <div class="brand-text">ROCK BANK LAB<span>CYBER RANGE 2.0</span></div>
+      <span class="bam-live-mark" aria-hidden="true">
+        <svg viewBox="0 0 44 44" fill="none">
+          <defs><linearGradient id="pubBam" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F43F5E"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs>
+          <polygon points="22,3 38,12.5 38,31.5 22,41 6,31.5 6,12.5" fill="#0B0E17" stroke="url(#pubBam)" stroke-width="2"/>
+          <path d="M15 16l2.5-3 4.5 3.5 4.5-3.5 2.5 3" stroke="#E2E8F0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="22" y="28" text-anchor="middle" fill="#F8FAFC" font-size="10.5" font-weight="800" font-family="ui-monospace,Consolas,monospace">BAM</text>
+        </svg>
+      </span>
+      <div class="brand-text">BE A MASTERMIND<span>// ROCK BANK LAB</span></div>
     </a>
     <div style="display:flex;gap:10px;align-items:center">
       <a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Sign In</a>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bamRim" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F43F5E"/>
+      <stop offset="0.5" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="bamBody" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#171B26"/>
+      <stop offset="1" stop-color="#07080D"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#06070B"/>
+  <polygon points="32,5 55,18.5 55,45.5 32,59 9,45.5 9,18.5" fill="url(#bamBody)" stroke="url(#bamRim)" stroke-width="2.6"/>
+  <path d="M22 22l4-4 6 5 6-5 4 4" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="32" y="39" text-anchor="middle" fill="#F8FAFC" font-size="15.5" font-weight="800" font-family="ui-monospace,Consolas,sans-serif" letter-spacing="0.5">BAM</text>
+</svg>
