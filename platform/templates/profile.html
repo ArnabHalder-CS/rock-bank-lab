@@ -280,47 +280,51 @@
   </section>
 </div>
 
-<!-- Complete 20 Vulnerabilities & Answers Matrix -->
+<!-- TryHackMe-style Solved Vulnerabilities (only solved items shown) -->
+{% set solved_items = [] %}
+{% for o in objectives %}
+  {% if stats.completed_by_slug.get(o.slug) %}
+    {% set _ = solved_items.append((o, stats.completed_by_slug.get(o.slug))) %}
+  {% endif %}
+{% endfor %}
 <section class="panel">
   <div class="thm-card-head">
     <div>
-      <h2 style="margin-bottom:2px">Vulnerability Progress &amp; Answers ({{ stats.completed_count }} / 20 Solved)</h2>
-      <div class="muted">Complete checklist of all 20 ROCK BANK vulnerabilities with captured answers and solution links.</div>
+      <h2 style="margin-bottom:2px">Solved Vulnerabilities ({{ stats.completed_count }} / 20)</h2>
+      <div class="muted">Completed ROCK BANK LAB objectives appear here as you capture flags.</div>
     </div>
-    <a class="btn btn-orange btn-sm" href="{{ url_for('solutions') }}">Open Full Solutions &amp; Commands</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('labs') }}">Browse All 20 Labs</a>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('solutions') }}">Solutions &amp; Commands</a>
+    </div>
   </div>
   <div class="bar" style="margin-bottom:14px"><div class="bar-fill" style="width:{{ stats.percent }}%"></div></div>
+  {% if solved_items %}
   <table>
     <thead>
-      <tr><th>#</th><th>Vulnerability</th><th>Difficulty</th><th>Pts</th><th>Status</th><th>Answer Flag</th><th>Guide</th></tr>
+      <tr><th>#</th><th>Vulnerability</th><th>Difficulty</th><th>Pts</th><th>Captured Flag</th><th>Solved At</th><th>Guide</th></tr>
     </thead>
     <tbody>
-    {% for o in objectives %}
-      {% set done = stats.completed_by_slug.get(o.slug) %}
+    {% for o, done in solved_items %}
       <tr>
         <td>{{ "%02d"|format(o.id) }}</td>
         <td><a href="{{ url_for('lab_detail', slug=o.slug) }}"><strong>{{ o.title }}</strong></a></td>
         <td><span class="badge {{ 'badge-ok' if o.difficulty=='Beginner' else ('badge-warn' if o.difficulty=='Intermediate' else 'badge-err') }}">{{ o.difficulty }}</span></td>
-        <td>{{ o.points }}</td>
-        <td>
-          {% if done %}
-            <span class="badge badge-ok">Solved</span>
-          {% else %}
-            <span class="badge">Pending</span>
-          {% endif %}
-        </td>
-        <td>
-          {% if done %}
-            <code>{{ solutions[o.slug].flag }}</code>
-          {% else %}
-            <span class="muted">Not submitted yet</span>
-          {% endif %}
-        </td>
-        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('solutions') }}#{{ o.slug }}">Command</a></td>
+        <td>+{{ done.points_awarded }}</td>
+        <td><code>{{ solutions[o.slug].flag }}</code></td>
+        <td class="muted">{{ done.completed_at }}</td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('solutions') }}#{{ o.slug }}">Walkthrough</a></td>
       </tr>
     {% endfor %}
     </tbody>
   </table>
+  {% else %}
+  <div style="padding:18px;border:1px dashed var(--border);border-radius:12px;text-align:center">
+    <div style="font-weight:700;color:#fff;margin-bottom:4px">No solved vulnerabilities yet</div>
+    <p class="muted" style="margin:0 0 12px">Start exploiting objectives in ROCK BANK LAB to unlock badges, streak dots, and captured flags here.</p>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('labs') }}">Start Solving Labs &rarr;</a>
+  </div>
+  {% endif %}
 </section>
 
 <div class="panel">

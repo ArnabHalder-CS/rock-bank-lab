@@ -375,6 +375,11 @@ def test_thm_profile_socials_streak_milestones_and_self_reset(pclient):
     prof2 = c.get("/profile").data.decode("utf-8")
     assert "Apprentice" in prof2
     assert app_mod.FLAGS["idor"] in prof2
+    # TryHackMe-style: ONLY solved vulnerabilities render in Solved Vulnerabilities (not unsolved pending rows)
+    assert "Solved Vulnerabilities (3 / 20)" in prof2
+    assert "Insecure Direct Object Reference (IDOR)" in prof2
+    assert "Not submitted yet" not in prof2
+    assert "Privilege Escalation via Onboarding Form" not in prof2
 
     # Regression: /u/<username> MUST render 200 with solved labs too (previously crashed with TypeError on o.number)
     pub_resp = c.get("/u/student.demo")
