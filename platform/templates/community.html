@@ -1,98 +1,288 @@
 {% extends "base.html" %}
-{% block title %}Community -- ROCK BANK LAB{% endblock %}
+{% block title %}Community Feed &amp; Stories -- ROCK BANK LAB{% endblock %}
 {% block content %}
 <div class="section-head">
   <div>
-    <h1>Student Community</h1>
-    <p class="muted">Discover security learners, follow classmates, build mutual friends, and track live lab activity.</p>
+    <h1>Community Feed</h1>
+    <p class="muted">Share write-ups, post 24h stories, like &amp; comment, discover classmates, and launch Reels.</p>
   </div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <a class="btn btn-orange btn-sm" href="{{ url_for('reels') }}">Watch Security Reels</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('messages_inbox') }}">DM Inbox</a>
     <span class="badge badge-blue">{{ my_social.followers }} Followers</span>
-    <span class="badge badge-orange">{{ my_social.following }} Following</span>
     <span class="badge badge-green">{{ my_social.friends }} Friends</span>
   </div>
 </div>
 
-<div class="panel" style="margin-bottom:18px;padding:14px 16px">
-  <form method="get" action="{{ url_for('community') }}" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+<!-- Filter & Search Bar -->
+<div class="panel" style="margin-bottom:18px;padding:12px 16px">
+  <form method="get" action="{{ url_for('community') }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn {{ 'btn-orange' if tab == 'discover' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='discover', q=q) }}">Discover All</a>
+      <a class="btn {{ 'btn-orange' if tab == 'feed' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='feed', q=q) }}">Home Feed</a>
+      <a class="btn {{ 'btn-orange' if tab == 'discover' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='discover', q=q) }}">Explore People</a>
       <a class="btn {{ 'btn-orange' if tab == 'following' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='following', q=q) }}">Following</a>
       <a class="btn {{ 'btn-orange' if tab == 'friends' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='friends', q=q) }}">Mutual Friends</a>
+      <a class="btn {{ 'btn-orange' if tab == 'saved' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='saved', q=q) }}">Saved Posts</a>
     </div>
-    <div style="display:flex;gap:8px;flex:1;max-width:340px">
+    <div style="display:flex;gap:8px;flex:1;max-width:300px">
       <input type="hidden" name="tab" value="{{ tab }}">
-      <input name="q" value="{{ q }}" placeholder="Search @username or name..." style="flex:1">
+      <input name="q" value="{{ q }}" placeholder="Search @username, post, or tag..." style="flex:1">
       <button class="btn btn-ghost btn-sm" type="submit">Search</button>
     </div>
   </form>
 </div>
 
-<div class="social-layout">
+{% if tab in ('discover', 'following', 'friends') or q %}
+<div class="member-grid" style="margin-bottom:24px">
+  {% for m in members %}
+  <div class="member-card">
+    <div class="member-head">
+      <div class="ig-ring ig-ring-sm">
+        <div class="ig-ring-inner">
+          {% if m.avatar_url %}<img src="{{ m.avatar_url }}" alt="">{% else %}{{ m.full_name[:2].upper() }}{% endif %}
+        </div>
+      </div>
+      <div style="min-width:0;flex:1">
+        <a href="{{ url_for('public_profile', username=m.username) }}" style="color:#fff;font-weight:700;text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.full_name }}</a>
+        <div class="muted" style="font-size:12px">@{{ m.username }} · #{{ m.rank }}</div>
+      </div>
+      {% if m.is_friend %}<span class="badge badge-green">Friend</span>{% elif m.follows_me %}<span class="badge badge-blue">Follows you</span>{% endif %}
+    </div>
+    <div class="member-stats">
+      <div><strong>{{ m.total_score }}</strong><span>Points</span></div>
+      <div><strong>{{ m.completed_count }}/20</strong><span>Solved</span></div>
+      <div><strong>{{ m.social.followers }}</strong><span>Followers</span></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" href="{{ url_for('public_profile', username=m.username) }}">Profile</a>
+      {% if not m.is_self %}
+      <form method="post" action="{{ url_for('toggle_follow', target_id=m.id) }}" style="margin:0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <button class="btn {{ 'btn-ghost' if m.i_follow else 'btn-orange' }} btn-sm" type="submit">{{ 'Following' if m.i_follow else 'Follow' }}</button>
+      </form>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('messages_chat', username=m.username) }}">Message</a>
+      {% else %}
+      <span class="badge badge-orange">You</span>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="panel" style="grid-column:1/-1"><p class="muted" style="margin:0">No students match this filter yet.</p></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="ig-shell">
   <div>
-    <div class="member-grid">
-      {% for m in members %}
-      <div class="member-card">
-        <div class="member-head">
-          <div class="member-avatar">
+    <!-- Instagram Stories Tray -->
+    <div class="ig-stories-bar" aria-label="Student Stories">
+      {% for st in stories %}
+      <button
+        class="ig-story-btn"
+        type="button"
+        data-story-open="1"
+        data-story-user="{{ st.username }}"
+        data-story-title="{{ st.title }}"
+        data-story-caption="{{ st.caption }}"
+        data-story-time="{{ st.created_at }}"
+        data-story-theme="{{ st.card_theme }}"
+      >
+        <span class="ig-ring"><span class="ig-ring-inner">{% if st.avatar_url %}<img src="{{ st.avatar_url }}" alt="">{% else %}{{ st.full_name[:2].upper() }}{% endif %}</span></span>
+        <span class="ig-story-name">@{{ st.username }}</span>
+      </button>
+      {% endfor %}
+      {% for m in members[:6] %}
+      <a class="ig-story-btn" href="{{ url_for('public_profile', username=m.username) }}" style="text-decoration:none">
+        <span class="ig-ring"><span class="ig-ring-inner">{% if m.avatar_url %}<img src="{{ m.avatar_url }}" alt="">{% else %}{{ m.full_name[:2].upper() }}{% endif %}</span></span>
+        <span class="ig-story-name">@{{ m.username }}</span>
+      </a>
+      {% endfor %}
+    </div>
+
+    <!-- Instagram Post / Story Composer -->
+    <div class="ig-composer">
+      <form method="post" action="{{ url_for('social_create_post') }}" style="display:flex;flex-direction:column;gap:10px">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select name="kind" style="max-width:130px">
+            <option value="post">Feed Post</option>
+            <option value="story">24h Story</option>
+            <option value="reel">60s Reel</option>
+          </select>
+          <select name="card_theme" style="max-width:140px">
+            <option value="crimson">Crimson Card</option>
+            <option value="obsidian">Obsidian Dark</option>
+            <option value="blue">Cyber Blue</option>
+            <option value="gold">Mastermind Gold</option>
+            <option value="green">Matrix Green</option>
+            <option value="purple">Violet Neon</option>
+          </select>
+          <select name="lab_slug" style="flex:1;min-width:160px">
+            <option value="">Tag Objective (Optional)</option>
+            {% for o in objectives %}
+            <option value="{{ o.slug }}">#{{ '%02d'|format(o.id) }} {{ o.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <input name="title" maxlength="110" placeholder="Headline (e.g. Solved #08 SSRF via /bank/loans!)">
+        <textarea name="caption" rows="2" maxlength="1200" required placeholder="Share a security insight, study note, or streak update with the community..."></textarea>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <input name="category" maxlength="32" value="AppSec" placeholder="Tag" style="max-width:130px">
+          <button class="btn btn-orange btn-sm" type="submit">Share Post</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Instagram Feed Posts -->
+    {% for p in posts %}
+    <article class="ig-post-card" id="post-{{ p.id }}">
+      <header class="ig-post-head">
+        <a class="ig-post-author" href="{{ url_for('public_profile', username=p.username) }}">
+          <div class="ig-ring ig-ring-sm">
+            <div class="ig-ring-inner">{% if p.avatar_url %}<img src="{{ p.avatar_url }}" alt="">{% else %}{{ p.full_name[:2].upper() }}{% endif %}</div>
+          </div>
+          <div>
+            <strong style="font-size:13.5px">@{{ p.username }}</strong>
+            <div class="muted" style="font-size:11px">{{ p.category }} · {{ p.created_at[:10] }}</div>
+          </div>
+        </a>
+        {% if p.user_id != u.id %}
+        <form method="post" action="{{ url_for('toggle_follow', target_id=p.user_id) }}" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="btn {{ 'btn-ghost' if p.i_follow_author else 'btn-orange' }} btn-sm" type="submit">{{ 'Following' if p.i_follow_author else 'Follow' }}</button>
+        </form>
+        {% endif %}
+      </header>
+
+      <div class="ig-post-visual ig-theme-{{ p.card_theme }}" data-ig-dbl="{{ p.id }}" title="Double-click to like">
+        <span class="badge badge-orange" style="align-self:flex-start">{{ p.category|upper }}</span>
+        <div style="margin:24px 0">
+          <h2 style="margin:0 0 8px;color:#fff;font-size:21px">{{ p.title }}</h2>
+          {% if p.lab_obj %}
+            <span class="badge badge-blue">#{{ '%02d'|format(p.lab_obj.id) }} {{ p.lab_obj.title }}</span>
+          {% endif %}
+        </div>
+        <div class="muted" style="font-size:11.5px">BE A MASTERMIND · Double-click card to like</div>
+        <div class="ig-heart-burst" aria-hidden="true">&#10084;</div>
+      </div>
+
+      <div class="ig-actions-row">
+        <div class="ig-action-group">
+          <button class="ig-icon-btn {{ 'is-liked' if p.i_liked }}" type="button" data-ig-like="{{ p.id }}" aria-label="Like post">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span id="like-count-{{ p.id }}">{{ p.likes_count }}</span>
+          </button>
+          <a class="ig-icon-btn" href="#comment-input-{{ p.id }}" aria-label="Comment">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>{{ p.comments_count }}</span>
+          </a>
+          {% if p.user_id != u.id %}
+          <a class="ig-icon-btn" href="{{ url_for('messages_chat', username=p.username) }}" title="Send Direct Message">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </a>
+          {% endif %}
+        </div>
+        <button class="ig-icon-btn {{ 'is-saved' if p.i_saved }}" type="button" data-ig-save="{{ p.id }}" aria-label="Save post">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </div>
+
+      <div class="ig-post-body">
+        <a href="{{ url_for('public_profile', username=p.username) }}" style="color:#fff;font-weight:700;text-decoration:none">@{{ p.username }}</a>
+        <span style="color:#E2E8F0;white-space:pre-line">{{ p.caption }}</span>
+
+        {% if p.comments %}
+        <div class="ig-comments-list">
+          {% for cm in p.comments %}
+          <div>
+            <a href="{{ url_for('public_profile', username=cm.username) }}" style="color:#fff;font-weight:700;text-decoration:none">@{{ cm.username }}</a>
+            <span class="muted">{{ cm.body }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <form class="ig-comment-form" method="post" action="{{ url_for('social_add_comment', post_id=p.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <input id="comment-input-{{ p.id }}" name="body" maxlength="400" required placeholder="Add a comment...">
+        <button class="btn btn-ghost btn-sm" type="submit">Post</button>
+      </form>
+    </article>
+    {% else %}
+    <div class="panel"><p class="muted" style="margin:0">No posts match this filter yet. Be the first to post above!</p></div>
+    {% endfor %}
+  </div>
+
+  <!-- Right Sidebar: Suggested For You + Live Solves -->
+  <aside class="ig-right-rail">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong style="font-size:13px;color:var(--muted)">Suggested for you</strong>
+        <a href="{{ url_for('community', tab='discover') }}" style="font-size:12px">See All</a>
+      </div>
+      {% for m in members[:5] %}
+      {% if not m.is_self %}
+      <div class="ig-suggest-row">
+        <a href="{{ url_for('public_profile', username=m.username) }}" style="display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0">
+          <div class="member-avatar" style="width:36px;height:36px;font-size:12px">
             {% if m.avatar_url %}<img src="{{ m.avatar_url }}" alt="">{% else %}{{ m.full_name[:2].upper() }}{% endif %}
           </div>
-          <div style="min-width:0;flex:1">
-            <a href="{{ url_for('public_profile', username=m.username) }}" style="color:#fff;font-weight:700;text-decoration:none;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ m.full_name }}</a>
-            <div class="muted" style="font-size:12px">@{{ m.username }} · #{{ m.rank }}</div>
+          <div style="min-width:0">
+            <div style="color:#fff;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@{{ m.username }}</div>
+            <div class="muted" style="font-size:11px">{{ m.total_score }} pts · {{ m.completed_count }}/20</div>
           </div>
-          {% if m.is_friend %}
-            <span class="badge badge-green">Friend</span>
-          {% elif m.follows_me %}
-            <span class="badge badge-blue">Follows you</span>
-          {% endif %}
-        </div>
-
-        <div class="member-stats">
-          <div><strong>{{ m.total_score }}</strong><span>Points</span></div>
-          <div><strong>{{ m.completed_count }}/20</strong><span>Solved</span></div>
-          <div><strong>{{ m.social.followers }}</strong><span>Followers</span></div>
-        </div>
-
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <a class="btn btn-ghost btn-sm" style="flex:1;justify-content:center" href="{{ url_for('public_profile', username=m.username) }}">Profile</a>
-          {% if not m.is_self %}
-          <form method="post" action="{{ url_for('toggle_follow', target_id=m.id) }}" style="margin:0">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="next" value="{{ request.full_path }}">
-            <button class="btn {{ 'btn-ghost' if m.i_follow else 'btn-orange' }} btn-sm" type="submit">
-              {{ 'Following' if m.i_follow else 'Follow' }}
-            </button>
-          </form>
-          <a class="btn btn-ghost btn-sm" href="{{ url_for('messages_chat', username=m.username) }}">Message</a>
-          {% else %}
-          <span class="badge badge-orange">You</span>
-          {% endif %}
-        </div>
+        </a>
+        <form method="post" action="{{ url_for('toggle_follow', target_id=m.id) }}" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="btn {{ 'btn-ghost' if m.i_follow else 'btn-orange' }} btn-sm" type="submit">{{ 'Following' if m.i_follow else 'Follow' }}</button>
+        </form>
       </div>
-      {% else %}
-      <div class="panel" style="grid-column:1/-1"><p class="muted" style="margin:0">No students match this filter yet.</p></div>
+      {% endif %}
       {% endfor %}
     </div>
-  </div>
 
-  <div class="panel">
-    <h3 style="margin-top:0">Live Activity Feed</h3>
-    <p class="muted" style="font-size:12.5px;margin-top:0">Recent verified objective solves and unlocked milestones across students.</p>
-    <div class="feed-list">
-      {% for ev in feed %}
-      <div class="feed-item">
-        <span class="badge {{ 'badge-green' if ev.kind == 'solve' else 'badge-orange' }}">{{ 'SOLVE' if ev.kind == 'solve' else 'BADGE' }}</span>
-        <div class="feed-item-meta">
-          <a href="{{ url_for('public_profile', username=ev.username) }}" style="color:#fff;font-weight:700;text-decoration:none">@{{ ev.username }}</a>
-          {{ 'completed' if ev.kind == 'solve' else 'unlocked' }} <strong>{{ ev.title }}</strong>
-          <div class="muted" style="font-size:11.5px">{{ ev.detail }} · {{ ev.ts }}</div>
+    <div class="panel">
+      <strong style="font-size:13px;color:var(--muted);display:block;margin-bottom:10px">Recent Challenge Solves</strong>
+      <div class="feed-list">
+        {% for ev in feed[:8] %}
+        <div class="feed-item">
+          <span class="badge {{ 'badge-green' if ev.kind == 'solve' else 'badge-orange' }}">{{ 'SOLVE' if ev.kind == 'solve' else 'BADGE' }}</span>
+          <div class="feed-item-meta">
+            <a href="{{ url_for('public_profile', username=ev.username) }}" style="color:#fff;font-weight:700;text-decoration:none">@{{ ev.username }}</a>
+            <strong>{{ ev.title }}</strong>
+            <div class="muted" style="font-size:11px">{{ ev.detail }}</div>
+          </div>
         </div>
+        {% else %}
+        <p class="muted" style="margin:0;font-size:12.5px">Solve any lab to appear in the live activity feed!</p>
+        {% endfor %}
       </div>
-      {% else %}
-      <p class="muted" style="margin:0">No verified activity recorded yet.</p>
-      {% endfor %}
     </div>
+  </aside>
+</div>
+
+<!-- Story Viewer Modal -->
+<div class="ig-modal-backdrop" id="ig-story-modal" hidden>
+  <div class="ig-modal-card ig-post-visual ig-theme-crimson" id="story-modal-card" style="min-height:440px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <strong id="story-modal-user" style="color:#fff">@user</strong>
+        <div id="story-modal-time" class="muted" style="font-size:11px"></div>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="story-modal-close" type="button">Close &times;</button>
+    </div>
+    <div style="margin:auto 0">
+      <h2 id="story-modal-title" style="color:#fff;margin-bottom:10px"></h2>
+      <p id="story-modal-body" style="color:#E2E8F0;font-size:15px;line-height:1.6"></p>
+    </div>
+    <div class="muted" style="font-size:12px">BE A MASTERMIND · 24h Security Story</div>
   </div>
 </div>
+
+<script src="{{ url_for('static', filename='js/social_ig.js') }}"></script>
 {% endblock %}

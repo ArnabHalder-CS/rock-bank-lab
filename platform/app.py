@@ -273,6 +273,42 @@ CREATE TABLE IF NOT EXISTS platform_sessions (
     expires_ts INTEGER NOT NULL,
     revoked INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS social_posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    kind TEXT NOT NULL DEFAULT 'post',
+    category TEXT NOT NULL DEFAULT 'AppSec',
+    title TEXT NOT NULL DEFAULT '',
+    caption TEXT NOT NULL,
+    card_theme TEXT NOT NULL DEFAULT 'crimson',
+    lab_slug TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS social_likes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL REFERENCES social_posts(id),
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    created_at TEXT NOT NULL,
+    UNIQUE(post_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS social_comments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL REFERENCES social_posts(id),
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    body TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS social_saves (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL REFERENCES social_posts(id),
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    created_at TEXT NOT NULL,
+    UNIQUE(post_id, user_id)
+);
 """
 
 
@@ -373,6 +409,27 @@ def ensure_schema_and_seed():
                 "INSERT INTO notifications (user_id, title, body, level, is_read, created_at) VALUES (?, ?, ?, 'info', 0, ?)",
                 (cur.lastrowid, "Welcome to ROCK BANK LAB", "Start with Beginner objectives or explore a Career Path.", now),
             )
+
+        if c.execute("SELECT COUNT(*) n FROM social_posts").fetchone()["n"] == 0:
+            demo_row = c.execute("SELECT id FROM platform_users WHERE role='student' ORDER BY id ASC LIMIT 1").fetchone()
+            if demo_row:
+                did = demo_row["id"]
+                starter_items = [
+                    ("story", "Welcome", "Live on BE A MASTERMIND", "Starting my 20-challenge banking cyber range streak today!", "crimson", ""),
+                    ("post", "AppSec", "Inside the ROCK BANK Cyber Range", "Practising SQLi, IDOR, JWT tampering, and SSRF inside the sandboxed banking lab. Drop your favorite objective below!", "obsidian", "sql_injection"),
+                    ("post", "Tip", "Browser DevTools > F12 Pro Tip", "You don't always need heavy scripts for web pentesting — inspect Cookies, hidden inputs, and Network headers directly in Chrome DevTools.", "blue", "mass_assignment"),
+                    ("reel", "60s Exploit", "SQL Injection Auth Bypass in 20 Seconds", "1. Open /bank/login\n2. Enter admin' -- as username\n3. Query skips password check & sets x_audit_note cookie.\nFix: Always use parameterized SQL (? or %s)!", "crimson", "sql_injection"),
+                    ("reel", "60s Exploit", "IDOR: Reading Any Account Statement", "1. Log in as arjun.mehta (/accounts/2)\n2. Change URL ID to /accounts/3 or /accounts/1\n3. Missing ownership check exposes full transactions.\nFix: Enforce WHERE id = ? AND user_id = current_user.id!", "blue", "idor"),
+                    ("reel", "60s Exploit", "JWT alg:none & Weak Secret Crack", "Mobile APIs signed with 'rb_m0bile_2024' or accepting alg='none' let attackers forge role='admin' claims.\nFix: Pin HS256/RS256 algorithms & use 256-bit secrets!", "gold", "jwt_weakness"),
+                    ("reel", "60s Exploit", "Race Condition Double Cashback", "Fire two concurrent POST /redeem-cashback requests inside the 0.4s window before DB marks redeemed.\nFix: Atomic SQL UPDATE ... WHERE redeemed = 0 + row locks!", "green", "race_condition"),
+                    ("reel", "60s Exploit", "SSRF to Internal Credit Bureau Feed", "POST /loans fetches any bureau_url blindly with requests.get(). Reaching /internal/credit-feed exposes internal data.\nFix: Strict domain/IP allowlists blocking loopback & 169.254.169.254!", "purple", "ssrf"),
+                ]
+                for kind, cat, title, caption, theme, slug in starter_items:
+                    c.execute(
+                        "INSERT INTO social_posts (user_id, kind, category, title, caption, card_theme, lab_slug, created_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                        (did, kind, cat, title, caption, theme, slug, now),
+                    )
         c.commit()
 
 
@@ -2270,15 +2327,92 @@ def api_lookup_support_ticket(ticket_number):
     return _apply_support_cors(Response(json.dumps({"ok": True, **dict(row)}), status=200, mimetype="application/json"))
 
 
+def _enrich_social_posts(kind: str, viewer_id: int, filter_user_id: int = None, saved_only: bool = False, limit: int = 30):
+    c = get_db()
+    if saved_only:
+        rows = c.execute(
+            """
+            SELECT p.*, u.username, u.full_name, u.avatar_url
+            FROM social_posts p
+            JOIN platform_users u ON u.id = p.user_id
+            JOIN social_saves s ON s.post_id = p.id AND s.user_id = ?
+            WHERE p.kind = ? AND u.is_active = 1
+            ORDER BY p.id DESC LIMIT ?
+            """,
+            (viewer_id, kind, limit),
+        ).fetchall()
+    elif filter_user_id is not None:
+        rows = c.execute(
+            """
+            SELECT p.*, u.username, u.full_name, u.avatar_url
+            FROM social_posts p
+            JOIN platform_users u ON u.id = p.user_id
+            WHERE p.kind = ? AND p.user_id = ? AND u.is_active = 1
+            ORDER BY p.id DESC LIMIT ?
+            """,
+            (kind, filter_user_id, limit),
+        ).fetchall()
+    else:
+        rows = c.execute(
+            """
+            SELECT p.*, u.username, u.full_name, u.avatar_url
+            FROM social_posts p
+            JOIN platform_users u ON u.id = p.user_id
+            WHERE p.kind = ? AND u.is_active = 1
+            ORDER BY p.id DESC LIMIT ?
+            """,
+            (kind, limit),
+        ).fetchall()
+
+    liked_ids = {
+        r["post_id"]
+        for r in c.execute("SELECT post_id FROM social_likes WHERE user_id = ?", (viewer_id,)).fetchall()
+    }
+    saved_ids = {
+        r["post_id"]
+        for r in c.execute("SELECT post_id FROM social_saves WHERE user_id = ?", (viewer_id,)).fetchall()
+    }
+    following_ids = {
+        r["followed_id"]
+        for r in c.execute("SELECT followed_id FROM user_follows WHERE follower_id = ?", (viewer_id,)).fetchall()
+    }
+
+    enriched = []
+    for r in rows:
+        pid = r["id"]
+        likes_count = c.execute("SELECT COUNT(*) n FROM social_likes WHERE post_id = ?", (pid,)).fetchone()["n"]
+        comments = c.execute(
+            """
+            SELECT cm.id, cm.body, cm.created_at, u.username, u.full_name
+            FROM social_comments cm
+            JOIN platform_users u ON u.id = cm.user_id
+            WHERE cm.post_id = ?
+            ORDER BY cm.id ASC LIMIT 25
+            """,
+            (pid,),
+        ).fetchall()
+        enriched.append({
+            **dict(r),
+            "likes_count": likes_count,
+            "comments_count": len(comments),
+            "comments": [dict(cm) for cm in comments],
+            "i_liked": pid in liked_ids,
+            "i_saved": pid in saved_ids,
+            "i_follow_author": r["user_id"] in following_ids,
+            "lab_obj": OBJECTIVES_BY_SLUG.get(r["lab_slug"]),
+        })
+    return enriched
+
+
 @app.route("/community")
 @student_required
 def community():
     u = current_user()
     record_study_activity(u["id"], "community_view")
     q = request.args.get("q", "").strip()
-    tab = request.args.get("tab", "discover").strip().lower()
-    if tab not in ("discover", "following", "friends"):
-        tab = "discover"
+    tab = request.args.get("tab", "feed").strip().lower()
+    if tab not in ("feed", "discover", "following", "friends", "saved"):
+        tab = "feed"
 
     c = get_db()
     ranked = get_leaderboard_rows()
@@ -2317,17 +2451,168 @@ def community():
             "tier": tier,
         })
 
-    feed = get_community_feed(18)
+    stories = _enrich_social_posts("story", u["id"], limit=16)
+    posts = _enrich_social_posts("post", u["id"], saved_only=(tab == "saved"), limit=30)
+    if tab == "following":
+        posts = [p for p in posts if p["user_id"] in following_ids or p["user_id"] == u["id"]]
+    if ql:
+        posts = [
+            p for p in posts
+            if ql in p["title"].lower() or ql in p["caption"].lower() or ql in p["username"].lower() or ql in p["category"].lower()
+        ]
+
+    feed = get_community_feed(12)
     my_social = get_social_counts(u["id"])
     return render_template(
         "community.html",
         members=members,
+        stories=stories,
+        posts=posts,
         feed=feed,
         my_social=my_social,
+        objectives=OBJECTIVES,
         q=q,
         tab=tab,
         active_nav="community",
     )
+
+
+@app.route("/reels")
+@student_required
+def reels():
+    u = current_user()
+    record_study_activity(u["id"], "reels_view")
+    reel_items = _enrich_social_posts("reel", u["id"], limit=30)
+    return render_template(
+        "reels.html",
+        reels=reel_items,
+        objectives=OBJECTIVES,
+        active_nav="reels",
+    )
+
+
+@app.route("/social/post", methods=["POST"])
+@student_required
+def social_create_post():
+    u = current_user()
+    kind = request.form.get("kind", "post").strip().lower()
+    if kind not in ("post", "reel", "story"):
+        kind = "post"
+    category = request.form.get("category", "AppSec").strip()[:32] or "AppSec"
+    title = request.form.get("title", "").strip()[:110]
+    caption = request.form.get("caption", "").strip()[:1200]
+    card_theme = request.form.get("card_theme", "crimson").strip().lower()
+    if card_theme not in ("crimson", "obsidian", "blue", "gold", "green", "purple"):
+        card_theme = "crimson"
+    lab_slug = request.form.get("lab_slug", "").strip()
+    if lab_slug not in OBJECTIVES_BY_SLUG:
+        lab_slug = ""
+
+    if len(caption) < 2:
+        flash("Please write a short caption or note before posting.", "err")
+        return redirect(url_for("reels" if kind == "reel" else "community"))
+    if not title:
+        title = "Quick Lab Story" if kind == "story" else (OBJECTIVES_BY_SLUG[lab_slug]["title"] if lab_slug else "Community Update")
+
+    c = get_db()
+    c.execute(
+        "INSERT INTO social_posts (user_id, kind, category, title, caption, card_theme, lab_slug, created_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (u["id"], kind, category, title, caption, card_theme, lab_slug, utcnow()),
+    )
+    c.commit()
+    record_study_activity(u["id"], f"social_{kind}_create", lab_slug)
+    flash(f"{kind.capitalize()} shared to the community!", "ok")
+    return redirect(url_for("reels" if kind == "reel" else "community"))
+
+
+@app.route("/social/like/<int:post_id>", methods=["POST"])
+@student_required
+def social_toggle_like(post_id):
+    u = current_user()
+    c = get_db()
+    post = c.execute("SELECT id, user_id, title FROM social_posts WHERE id = ?", (post_id,)).fetchone()
+    if not post:
+        if request.headers.get("X-Requested-With") == "fetch":
+            return {"ok": False}, 404
+        return redirect(url_for("community"))
+
+    existing = c.execute(
+        "SELECT id FROM social_likes WHERE post_id = ? AND user_id = ?",
+        (post_id, u["id"]),
+    ).fetchone()
+    if existing:
+        c.execute("DELETE FROM social_likes WHERE id = ?", (existing["id"],))
+        liked = False
+    else:
+        c.execute(
+            "INSERT OR IGNORE INTO social_likes (post_id, user_id, created_at) VALUES (?, ?, ?)",
+            (post_id, u["id"], utcnow()),
+        )
+        liked = True
+        if post["user_id"] != u["id"]:
+            create_notification(post["user_id"], f"@{u['username']} liked your post", post["title"][:80], "info")
+    c.commit()
+    count = c.execute("SELECT COUNT(*) n FROM social_likes WHERE post_id = ?", (post_id,)).fetchone()["n"]
+
+    if request.headers.get("X-Requested-With") == "fetch":
+        return {"ok": True, "liked": liked, "count": count}
+    return redirect(_safe_next_url(request.form.get("next", ""), url_for("community")))
+
+
+@app.route("/social/save/<int:post_id>", methods=["POST"])
+@student_required
+def social_toggle_save(post_id):
+    u = current_user()
+    c = get_db()
+    post = c.execute("SELECT id FROM social_posts WHERE id = ?", (post_id,)).fetchone()
+    if not post:
+        if request.headers.get("X-Requested-With") == "fetch":
+            return {"ok": False}, 404
+        return redirect(url_for("community"))
+
+    existing = c.execute(
+        "SELECT id FROM social_saves WHERE post_id = ? AND user_id = ?",
+        (post_id, u["id"]),
+    ).fetchone()
+    if existing:
+        c.execute("DELETE FROM social_saves WHERE id = ?", (existing["id"],))
+        saved = False
+    else:
+        c.execute(
+            "INSERT OR IGNORE INTO social_saves (post_id, user_id, created_at) VALUES (?, ?, ?)",
+            (post_id, u["id"], utcnow()),
+        )
+        saved = True
+    c.commit()
+
+    if request.headers.get("X-Requested-With") == "fetch":
+        return {"ok": True, "saved": saved}
+    return redirect(_safe_next_url(request.form.get("next", ""), url_for("community")))
+
+
+@app.route("/social/comment/<int:post_id>", methods=["POST"])
+@student_required
+def social_add_comment(post_id):
+    u = current_user()
+    c = get_db()
+    post = c.execute("SELECT id, user_id, kind, title FROM social_posts WHERE id = ?", (post_id,)).fetchone()
+    if not post:
+        flash("Post not found.", "err")
+        return redirect(url_for("community"))
+    body = request.form.get("body", "").strip()[:400]
+    if not body:
+        flash("Comment cannot be empty.", "err")
+    else:
+        c.execute(
+            "INSERT INTO social_comments (post_id, user_id, body, created_at) VALUES (?, ?, ?, ?)",
+            (post_id, u["id"], body, utcnow()),
+        )
+        if post["user_id"] != u["id"]:
+            create_notification(post["user_id"], f"@{u['username']} commented", body[:90], "info")
+        c.commit()
+    fallback = url_for("reels") if post["kind"] == "reel" else url_for("community")
+    return redirect(_safe_next_url(request.form.get("next", ""), fallback))
 
 
 @app.route("/u/<username>")
@@ -2360,6 +2645,8 @@ def public_profile(username):
     solved_objs = [
         o for o in OBJECTIVES if o["slug"] in stats["completed_by_slug"]
     ]
+    user_posts = _enrich_social_posts("post", u["id"], filter_user_id=target["id"], limit=24)
+    user_reels = _enrich_social_posts("reel", u["id"], filter_user_id=target["id"], limit=24)
     cohort = c.execute("SELECT name, code FROM cohorts WHERE id = ?", (target["cohort_id"],)).fetchone()
     return render_template(
         "public_profile.html",
@@ -2369,6 +2656,8 @@ def public_profile(username):
         follow_state=follow_state,
         earned_badges=earned_badges,
         solved_objs=solved_objs,
+        user_posts=user_posts,
+        user_reels=user_reels,
         is_self=(target["id"] == u["id"]),
         active_nav="community",
     )

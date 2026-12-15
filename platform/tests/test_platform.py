@@ -864,6 +864,76 @@ def test_strict_security_headers_hsts_and_no_inline_scripts(pclient):
     assert "script-src 'self'" in csp and "frame-ancestors 'self'" in csp and "object-src 'none'" in csp
 
 
+def test_instagram_posts_stories_reels_likes_and_comments(pclient):
+    c, app_mod = pclient
+    login_student(c, app_mod=app_mod)
+
+    # 1. Starter feed, stories, and curated Reels load cleanly
+    comm_html = c.get("/community").data.decode("utf-8")
+    assert "ig-stories-bar" in comm_html
+    assert "Inside the ROCK BANK Cyber Range" in comm_html
+
+    reels_html = c.get("/reels").data.decode("utf-8")
+    assert "reels-viewport" in reels_html
+    assert "SQL Injection Auth Bypass in 20 Seconds" in reels_html
+
+    # 2. Create a new Post, a 24h Story, and a new Reel
+    tok = extract_csrf(c.get("/community").data)
+    r_post = c.post("/social/post", data={
+        "kind": "post",
+        "category": "JWT",
+        "title": "Cracked Weak JWT Signing Key",
+        "caption": "Always use 256-bit secrets and forbid alg=none!",
+        "card_theme": "gold",
+        "lab_slug": "jwt_weakness",
+        "csrf_token": tok,
+    }, follow_redirects=True)
+    assert r_post.status_code == 200 and "Cracked Weak JWT Signing Key" in r_post.data.decode("utf-8")
+
+    r_story = c.post("/social/post", data={
+        "kind": "story",
+        "category": "Streak",
+        "title": "Day 1 Milestone",
+        "caption": "20/20 incoming!",
+        "card_theme": "crimson",
+        "csrf_token": extract_csrf(c.get("/community").data),
+    }, follow_redirects=True)
+    assert r_story.status_code == 200 and "Day 1 Milestone" in r_story.data.decode("utf-8")
+
+    r_reel = c.post("/social/post", data={
+        "kind": "reel",
+        "category": "60s Tip",
+        "title": "XXE File Disclosure Trick",
+        "caption": "1. Open /statements\n2. Disable resolve_entities in lxml!",
+        "card_theme": "blue",
+        "lab_slug": "xxe",
+        "csrf_token": extract_csrf(c.get("/reels").data),
+    }, follow_redirects=True)
+    assert r_reel.status_code == 200 and "XXE File Disclosure Trick" in r_reel.data.decode("utf-8")
+
+    # 3. AJAX Like, Save, Comment + Profile 3-Column Grid check
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        post_id = conn.execute("SELECT id FROM social_posts WHERE title='Cracked Weak JWT Signing Key'").fetchone()[0]
+
+    csrf_tok = extract_csrf(c.get("/community").data)
+    r_like = c.post(f"/social/like/{post_id}", headers={"X-CSRF-Token": csrf_tok, "X-Requested-With": "fetch"})
+    assert r_like.status_code == 200 and r_like.get_json() == {"ok": True, "liked": True, "count": 1}
+
+    r_save = c.post(f"/social/save/{post_id}", headers={"X-CSRF-Token": csrf_tok, "X-Requested-With": "fetch"})
+    assert r_save.status_code == 200 and r_save.get_json() == {"ok": True, "saved": True}
+
+    r_cmt = c.post(f"/social/comment/{post_id}", data={
+        "body": "Great writeup <script>alert(1)</script>!",
+        "csrf_token": csrf_tok,
+    }, follow_redirects=True)
+    cmt_html = r_cmt.data.decode("utf-8")
+    assert "Great writeup &lt;script&gt;alert(1)&lt;/script&gt;!" in cmt_html
+
+    prof_html = c.get("/u/student.demo").data.decode("utf-8")
+    assert "ig-grid-3" in prof_html and "Cracked Weak JWT Signing Key" in prof_html
+
+
+
 
 
 

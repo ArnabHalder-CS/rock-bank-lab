@@ -31,6 +31,10 @@ PG_ID_TABLES = {
     "support_tickets",
     "certificates",
     "platform_sessions",
+    "social_posts",
+    "social_likes",
+    "social_comments",
+    "social_saves",
 }
 
 

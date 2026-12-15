@@ -3,18 +3,16 @@
 {% block content %}
 <div class="thm-hero">
   <div class="thm-identity">
-    <div class="thm-avatar">
-      {% if target.avatar_url %}<img src="{{ target.avatar_url }}" alt="">{% else %}{{ target.full_name[:2].upper() }}{% endif %}
+    <div class="ig-ring ig-ring-lg">
+      <div class="ig-ring-inner">
+        {% if target.avatar_url %}<img src="{{ target.avatar_url }}" alt="">{% else %}{{ target.full_name[:2].upper() }}{% endif %}
+      </div>
     </div>
     <div>
       <div class="thm-title-row">
-        <h1>{{ target.full_name }}</h1>
+        <h1>@{{ target.username }}</h1>
         <span class="badge badge-orange">{{ stats.milestone.current_tier.name }}</span>
         {% if follow_state.is_friend %}<span class="badge badge-green">Mutual Friend</span>{% endif %}
-      </div>
-      <div class="thm-handle">@{{ target.username }} · {{ cohort.name if cohort else 'Independent' }}</div>
-      <p class="thm-bio">{{ target.bio or 'Security learner practising offensive & defensive banking workflows.' }}</p>
-      <div class="social-row">
         {% if not is_self %}
         <form method="post" action="{{ url_for('toggle_follow', target_id=target.id) }}" style="margin:0">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -23,47 +21,103 @@
             {{ 'Unfollow' if follow_state.i_follow else ('Follow Back' if follow_state.follows_me else 'Follow') }}
           </button>
         </form>
-        <a class="btn btn-ghost btn-sm" href="{{ url_for('messages_chat', username=target.username) }}">Send Message</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('messages_chat', username=target.username) }}">Message</a>
         {% else %}
-        <a class="btn btn-orange btn-sm" href="{{ url_for('profile') }}">Edit My Profile</a>
+        <a class="btn btn-orange btn-sm" href="{{ url_for('profile') }}">Edit Profile</a>
         {% endif %}
+      </div>
+
+      <div class="ig-prof-stats">
+        <span><strong>{{ user_posts|length + user_reels|length }}</strong> posts</span>
+        <span><strong>{{ stats.social.followers }}</strong> followers</span>
+        <span><strong>{{ stats.social.following }}</strong> following</span>
+        <span><strong>{{ stats.completed_count }}/20</strong> labs</span>
+        <span style="color:var(--blue-bright)"><strong>{{ stats.total_score }}</strong> pts</span>
+      </div>
+
+      <strong style="color:#fff">{{ target.full_name }}</strong> · <span class="muted">{{ cohort.name if cohort else 'Independent' }}</span>
+      <p class="thm-bio">{{ target.bio or 'Security learner practising offensive & defensive banking workflows.' }}</p>
+      <div class="social-row">
         {% if target.github_url %}<a class="social-pill" href="{{ target.github_url }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
         {% if target.linkedin_url %}<a class="social-pill" href="{{ target.linkedin_url }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}
         {% if target.instagram_url %}<a class="social-pill" href="{{ target.instagram_url }}" target="_blank" rel="noopener">Instagram</a>{% endif %}
       </div>
     </div>
   </div>
-
-  <div class="thm-kpis">
-    <div class="thm-kpi"><div class="thm-kpi-val" style="color:var(--blue-bright)">{{ stats.total_score }}</div><div class="thm-kpi-lbl">Points</div></div>
-    <div class="thm-kpi"><div class="thm-kpi-val">{{ stats.completed_count }}/20</div><div class="thm-kpi-lbl">Labs Solved</div></div>
-    <div class="thm-kpi"><div class="thm-kpi-val">{{ stats.social.followers }}</div><div class="thm-kpi-lbl">Followers</div></div>
-    <div class="thm-kpi"><div class="thm-kpi-val">{{ stats.social.following }}</div><div class="thm-kpi-lbl">Following</div></div>
-  </div>
 </div>
 
-<div class="panel" style="margin-bottom:18px">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
-    <h3 style="margin:0">Daily Lab Streak</h3>
-    <div style="display:flex;gap:10px">
-      <span class="streak-pill"><strong>{{ stats.streak.current_streak }}d</strong> Current Streak</span>
-      <span class="streak-pill"><strong>{{ stats.streak.longest_streak }}d</strong> Best Streak</span>
-    </div>
+<!-- Story Highlights (Achievements) -->
+{% if earned_badges %}
+<div class="ig-stories-bar" style="margin-bottom:18px" aria-label="Achievement Highlights">
+  {% for b in earned_badges %}
+  <div class="ig-story-btn" style="cursor:default">
+    <span class="ig-ring"><span class="ig-ring-inner" style="font-size:12px">{{ b.title[:3].upper() }}</span></span>
+    <span class="ig-story-name" title="{{ b.description }}">{{ b.title }}</span>
   </div>
-  <div class="heatmap-scroll">
-    <div class="heatmap-grid">
-      {% for col in stats.streak.weeks_grid %}
-      <div class="hm-col">
-        {% for cell in col %}
-        <div class="hm-dot lvl-{{ cell.level }} {{ 'is-today' if cell.is_today }}" title="{{ cell.date }}: {{ cell.count }} activities"></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- Instagram Profile Tabs -->
+<div class="ig-tabs">
+  <button class="btn btn-orange btn-sm" type="button" data-ig-tab="posts">Posts Grid ({{ user_posts|length }})</button>
+  <button class="btn btn-ghost btn-sm" type="button" data-ig-tab="reels">Reels ({{ user_reels|length }})</button>
+  <button class="btn btn-ghost btn-sm" type="button" data-ig-tab="labs">Solved Labs ({{ solved_objs|length }}/20)</button>
+</div>
+
+<div data-ig-pane="posts">
+  {% if user_posts %}
+  <div class="ig-grid-3">
+    {% for p in user_posts %}
+    <a class="ig-grid-tile ig-theme-{{ p.card_theme }}" href="{{ url_for('community') }}#post-{{ p.id }}">
+      <span class="badge badge-orange" style="align-self:flex-start">{{ p.category }}</span>
+      <strong style="font-size:16px">{{ p.title }}</strong>
+      <div class="muted" style="font-size:12px">&#10084; {{ p.likes_count }} &middot; &#128172; {{ p.comments_count }}</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel"><p class="muted" style="margin:0">No posts shared yet.</p></div>
+  {% endif %}
+</div>
+
+<div data-ig-pane="reels" hidden>
+  {% if user_reels %}
+  <div class="ig-grid-3">
+    {% for r in user_reels %}
+    <a class="ig-grid-tile ig-theme-{{ r.card_theme }}" href="{{ url_for('reels') }}#reel-{{ r.id }}">
+      <span class="badge badge-blue" style="align-self:flex-start">REEL</span>
+      <strong style="font-size:16px">{{ r.title }}</strong>
+      <div class="muted" style="font-size:12px">&#10084; {{ r.likes_count }} &middot; &#128172; {{ r.comments_count }}</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel"><p class="muted" style="margin:0">No Reels published yet.</p></div>
+  {% endif %}
+</div>
+
+<div data-ig-pane="labs" hidden>
+  <div class="panel" style="margin-bottom:18px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+      <h3 style="margin:0">Daily Lab Streak</h3>
+      <div style="display:flex;gap:10px">
+        <span class="streak-pill"><strong>{{ stats.streak.current_streak }}d</strong> Current Streak</span>
+        <span class="streak-pill"><strong>{{ stats.streak.longest_streak }}d</strong> Best Streak</span>
+      </div>
+    </div>
+    <div class="heatmap-scroll">
+      <div class="heatmap-grid">
+        {% for col in stats.streak.weeks_grid %}
+        <div class="hm-col">
+          {% for cell in col %}
+          <div class="hm-dot lvl-{{ cell.level }} {{ 'is-today' if cell.is_today }}" title="{{ cell.date }}: {{ cell.count }} activities"></div>
+          {% endfor %}
+        </div>
         {% endfor %}
       </div>
-      {% endfor %}
     </div>
   </div>
-</div>
-
-<div class="social-layout">
   <div class="panel">
     <h3 style="margin-top:0">Completed Objectives ({{ solved_objs|length }}/20)</h3>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
@@ -74,19 +128,7 @@
       {% endfor %}
     </div>
   </div>
-
-  <div class="panel">
-    <h3 style="margin-top:0">Achievements ({{ earned_badges|length }})</h3>
-    <div style="display:flex;flex-direction:column;gap:8px">
-      {% for b in earned_badges %}
-      <div style="padding:10px;border-radius:10px;background:#0E1420;border:1px solid var(--border)">
-        <strong style="color:#fff">{{ b.title }}</strong>
-        <div class="muted" style="font-size:12px">{{ b.description }}</div>
-      </div>
-      {% else %}
-      <p class="muted" style="margin:0">No badges earned yet.</p>
-      {% endfor %}
-    </div>
-  </div>
 </div>
+
+<script src="{{ url_for('static', filename='js/social_ig.js') }}"></script>
 {% endblock %}

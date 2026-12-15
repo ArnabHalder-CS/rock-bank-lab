@@ -4,10 +4,25 @@
 <div class="section-head">
   <div>
     <h1>Direct Messages</h1>
-    <p class="muted">Chat with friends and fellow students across the ROCK BANK LAB community.</p>
+    <p class="muted">Instagram-style DMs — chat with friends and fellow learners across ROCK BANK LAB.</p>
   </div>
-  <a class="btn btn-ghost btn-sm" href="{{ url_for('community') }}">Find Students</a>
+  <div style="display:flex;gap:8px">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('reels') }}">Reels</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('community', tab='discover') }}">Find Students</a>
+  </div>
 </div>
+
+{% if threads %}
+<div class="ig-notes-strip" aria-label="Active Friends">
+  {% for t in threads[:10] %}
+  <a class="ig-note-pill" href="{{ url_for('messages_chat', username=t.username) }}">
+    <span class="ig-online-dot"></span>
+    <strong>@{{ t.username }}</strong>
+    {% if t.is_friend %}<span class="badge badge-green">Friend</span>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
 
 <div class="dm-shell">
   <aside class="dm-threads">
