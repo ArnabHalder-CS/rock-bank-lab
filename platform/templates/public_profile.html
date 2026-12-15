@@ -110,7 +110,7 @@
     <h3 style="margin-top:0">Completed Objectives ({{ solved_objs|length }}/20)</h3>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
       {% for o in solved_objs %}
-      <span class="badge badge-green">#{{ '%02d'|format(o.number) }} {{ o.title }}</span>
+      <span class="badge badge-green">#{{ '%02d'|format(o.id) }} {{ o.title }}</span>
       {% else %}
       <p class="muted" style="margin:0">No verified objectives solved yet.</p>
       {% endfor %}

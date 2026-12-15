@@ -376,6 +376,13 @@ def test_thm_profile_socials_streak_milestones_and_self_reset(pclient):
     assert "Apprentice" in prof2
     assert app_mod.FLAGS["idor"] in prof2
 
+    # Regression: /u/<username> MUST render 200 with solved labs too (previously crashed with TypeError on o.number)
+    pub_resp = c.get("/u/student.demo")
+    assert pub_resp.status_code == 200
+    pub_html = pub_resp.data.decode("utf-8")
+    assert "#01 SQL Injection Authentication Bypass" in pub_html
+    assert "Python" in pub_html and "Bash" in pub_html
+
     # Self-reset clears active completions while preserving profile, socials, and daily streak
     t_reset = extract_csrf(c.get("/profile").data)
     c.post("/profile/reset-progress", data={"csrf_token": t_reset}, follow_redirects=True)
