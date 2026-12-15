@@ -1,7 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Profile &amp; Socials -- ROCK BANK LAB{% endblock %}
+{% block title %}Profile -- ROCK BANK LAB{% endblock %}
 {% block content %}
-<!-- TryHackMe-style Hero Header -->
+{% set pc = stats.profile_completion %}
+
+<!-- TryHackMe-style Hero Header with Top "Update Profile" Controls -->
 <section class="thm-hero">
   <div class="thm-identity">
     <div class="thm-avatar">
@@ -12,11 +14,21 @@
         <h1>{{ u.full_name }}</h1>
         <span class="{{ stats.milestone.current_tier.badge_cls }}">{{ stats.milestone.current_tier.name }}</span>
         {% if u.cohort_name %}<span class="badge badge-blue">{{ u.cohort_code }}</span>{% endif %}
+        <span class="badge badge-ok">+{{ pc.boost_pct }}% Profile Boost</span>
       </div>
       <div class="thm-handle">@{{ u.username }} &middot; {{ u.email }}</div>
       <p class="thm-bio">
         {{ u.bio if u.bio else "Cybersecurity learner practicing web penetration testing and defensive engineering on ROCK BANK LAB." }}
       </p>
+
+      {% if pc.languages_list %}
+      <div class="social-row" style="margin-bottom:8px">
+        {% for lang in pc.languages_list %}
+          <span class="badge badge-blue">{{ lang }}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
+
       <div class="social-row">
         {% if u.github_url %}
           <a class="social-pill" href="{{ u.github_url }}" target="_blank" rel="noopener noreferrer">
@@ -36,9 +48,12 @@
             Instagram
           </a>
         {% endif %}
-        {% if not u.github_url and not u.linkedin_url and not u.instagram_url %}
-          <span class="muted">Add your GitHub, LinkedIn, or Instagram profile links below.</span>
-        {% endif %}
+      </div>
+
+      <div class="thm-action-row">
+        <button class="btn btn-orange btn-sm" id="toggle-edit-profile" type="button">Update Profile</button>
+        <button class="btn btn-ghost btn-sm" id="toggle-account-security" type="button">Password &amp; Security</button>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('public_profile', username=u.username) }}">Public Profile</a>
       </div>
     </div>
   </div>
@@ -50,7 +65,7 @@
     </div>
     <div class="thm-kpi">
       <div class="thm-kpi-val" style="color:var(--orange)">{{ stats.total_score }}</div>
-      <div class="thm-kpi-lbl">of {{ stats.max_score }} pts</div>
+      <div class="thm-kpi-lbl">{{ stats.lab_score }} labs + {{ pc.bonus_points }} profile</div>
     </div>
     <div class="thm-kpi">
       <div class="thm-kpi-val" style="color:var(--blue-bright)">{{ stats.completed_count }}/20</div>
@@ -60,6 +75,143 @@
       <div class="thm-kpi-val">#{{ stats.student_rank }}</div>
       <div class="thm-kpi-lbl">Global Rank</div>
     </div>
+  </div>
+</section>
+
+<!-- Top Collapsible "Update Profile" Drawer (Opens right at top like TryHackMe) -->
+<section class="panel thm-drawer" id="profile-edit-panel" hidden>
+  <div class="thm-card-head">
+    <div>
+      <h2 style="margin-bottom:2px">Update Profile &amp; Earn +5% Boost (+100 Bonus Pts)</h2>
+      <div class="muted">Complete all 5 items below (Profile Picture, Bio, Languages, LinkedIn, GitHub/Instagram) for +1% &amp; +20 pts each.</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="close-edit-profile" type="button">Close</button>
+  </div>
+
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="update_info">
+
+    <div class="field" style="margin-bottom:16px">
+      <label>Choose Profile Picture Preset (or paste an HTTPS Image URL)</label>
+      <div class="avatar-preset-grid">
+        {% for av_name, av_path in [('Phantom', '/static/avatars/phantom.svg'), ('Sentinel', '/static/avatars/sentinel.svg'), ('Cipher', '/static/avatars/cipher.svg'), ('Nova', '/static/avatars/nova.svg')] %}
+        <button class="avatar-preset-btn {{ 'is-selected' if u.avatar_url == av_path }}" type="button" data-avatar-preset="{{ av_path }}">
+          <img src="{{ av_path }}" alt="{{ av_name }}">
+          <span>{{ av_name }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <input id="profile-avatar-input" name="avatar_url" value="{{ u.avatar_url or '' }}" placeholder="/static/avatars/phantom.svg or https://...">
+    </div>
+
+    <div class="grid-2" style="gap:14px">
+      <div>
+        <div class="field"><label>Display Name</label><input name="full_name" value="{{ u.full_name }}" required></div>
+        <div class="field"><label>Email</label><input name="email" type="email" value="{{ u.email }}" required></div>
+        <div class="field"><label>Short Bio (+1%)</label><textarea name="bio" rows="2" placeholder="AppSec enthusiast / Cybersecurity learner...">{{ u.bio or '' }}</textarea></div>
+      </div>
+      <div>
+        <div class="field">
+          <label>Languages &amp; Skills (+1%)</label>
+          <input id="profile-languages-input" name="languages" value="{{ u.languages or '' }}" placeholder="Python, Bash, JavaScript, SQL">
+          <div class="lang-chips">
+            {% for lg in ['Python', 'Bash', 'JavaScript', 'SQL', 'C++', 'Go'] %}
+            <button class="lang-chip" type="button" data-lang-chip="{{ lg }}">+ {{ lg }}</button>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="field"><label>LinkedIn URL or Handle (+1%)</label><input name="linkedin_url" value="{{ u.linkedin_url or '' }}" placeholder="https://linkedin.com/in/username"></div>
+        <div class="grid-2" style="gap:10px">
+          <div class="field"><label>GitHub URL / Handle (+1%)</label><input name="github_url" value="{{ u.github_url or '' }}" placeholder="https://github.com/username"></div>
+          <div class="field"><label>Instagram URL / Handle</label><input name="instagram_url" value="{{ u.instagram_url or '' }}" placeholder="https://instagram.com/username"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:8px">
+      <button class="btn btn-orange" type="submit">Save Profile &amp; Claim Points</button>
+    </div>
+  </form>
+</section>
+
+<!-- Top Collapsible Account & Security Panel -->
+<section class="panel thm-drawer" id="profile-security-panel" hidden>
+  <div class="thm-card-head">
+    <div>
+      <h2 style="margin-bottom:2px">Password, Google Link &amp; Lab Reset</h2>
+      <div class="muted">Manage your credentials, session protection, and replay controls.</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" id="close-security-panel" type="button">Close</button>
+  </div>
+  <div class="grid-2">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="change_password">
+      {% if has_local_password %}
+        <div class="field"><label>Current Password</label><input name="current_password" type="password" required></div>
+      {% else %}
+        <p class="muted">Your account currently signs in via Google only. Set a local password below to enable password login too.</p>
+      {% endif %}
+      <div class="field"><label>{{ 'New Password' if has_local_password else 'Set Local Password' }} (min 8 chars)</label><input name="new_password" type="password" required minlength="8"></div>
+      <button class="btn btn-ghost" type="submit">{{ 'Update Password' if has_local_password else 'Set Local Password' }}</button>
+    </form>
+    <div>
+      <div style="padding-bottom:14px;border-bottom:1px solid var(--border);margin-bottom:14px">
+        <h3 style="font-size:15px">Google Sign-In Link</h3>
+        {% if u.google_sub %}
+          <p class="muted">Google Sign-In is <span class="badge badge-ok">Linked</span> to this account.</p>
+          <form method="post" action="{{ url_for('google_unlink') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Unlink Google Account</button>
+          </form>
+        {% elif google_oauth_enabled %}
+          <p class="muted">Link your verified Google account for single-click sign-in.</p>
+          <a class="google-btn" href="{{ url_for('google_link_start') }}">Link Google Account</a>
+        {% else %}
+          <p class="muted">Google Sign-In is optional and not enabled on this setup. Username and password work anytime.</p>
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <form method="post" action="{{ url_for('profile_logout_all') }}" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Log Out All Devices</button>
+        </form>
+        <form method="post" action="{{ url_for('profile_reset_progress') }}" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-ghost btn-sm" type="submit">Reset Completed Labs</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TryHackMe-style 5-Step Profile Completeness (+1% & +20 pts per item) -->
+<section class="panel thm-completeness-card">
+  <div class="thm-card-head">
+    <div>
+      <h2 style="margin-bottom:2px">Complete Your Profile ({{ pc.done_count }} / {{ pc.total_tasks }} &middot; +{{ pc.boost_pct }}% Boost)</h2>
+      <div class="muted">Each completed profile item awards <strong>+1% Profile Score</strong> and <strong>+20 Bonus Points</strong> (up to +5% / +100 pts).</div>
+    </div>
+    <span class="badge {{ 'badge-ok' if pc.done_count == 5 else 'badge-orange' }}">
+      {{ pc.completion_pct }}% Complete &middot; +{{ pc.bonus_points }} pts
+    </span>
+  </div>
+  <div class="bar" style="margin-bottom:14px"><div class="bar-fill bar-fill-orange" style="width:{{ pc.completion_pct }}%"></div></div>
+  <div class="thm-tasks-grid">
+    {% for task in pc.tasks %}
+    <div class="thm-task-item {{ 'is-done' if task.done }}">
+      <div>
+        <div style="font-weight:700;font-size:13.5px;color:#fff">{{ '✓ ' if task.done else '' }}{{ task.label }}</div>
+        <div class="muted" style="font-size:12px">+{{ task.pct_gain }}% &middot; +{{ task.pts_gain }} pts</div>
+      </div>
+      {% if task.done %}
+        <span class="badge badge-ok">Earned</span>
+      {% else %}
+        <button class="btn btn-orange btn-sm" type="button" data-open-profile-field="{{ task.field }}">Add +{{ task.pct_gain }}%</button>
+      {% endif %}
+    </div>
+    {% endfor %}
   </div>
 </section>
 
@@ -170,73 +322,6 @@
     </tbody>
   </table>
 </section>
-
-<!-- Edit Profile, Social Links & Account Settings -->
-<div class="grid-2">
-  <div class="panel">
-    <h2>Edit Profile &amp; Social Links</h2>
-    <form method="post">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input type="hidden" name="action" value="update_info">
-      <div class="field"><label>Display Name</label><input name="full_name" value="{{ u.full_name }}" required></div>
-      <div class="field"><label>Email</label><input name="email" type="email" value="{{ u.email }}" required></div>
-      <div class="field"><label>Bio</label><textarea name="bio" rows="2" placeholder="AppSec enthusiast / Cybersecurity learner...">{{ u.bio or '' }}</textarea></div>
-      <div class="field"><label>GitHub URL or Username</label><input name="github_url" value="{{ u.github_url or '' }}" placeholder="https://github.com/username"></div>
-      <div class="field"><label>LinkedIn URL or Handle</label><input name="linkedin_url" value="{{ u.linkedin_url or '' }}" placeholder="https://linkedin.com/in/username"></div>
-      <div class="field"><label>Instagram URL or Handle</label><input name="instagram_url" value="{{ u.instagram_url or '' }}" placeholder="https://instagram.com/username"></div>
-      <button class="btn btn-orange" type="submit">Save Profile &amp; Socials</button>
-    </form>
-  </div>
-
-  <div class="panel">
-    <h2>Password, Google &amp; Lab Reset</h2>
-    <form method="post" style="margin-bottom:18px">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input type="hidden" name="action" value="change_password">
-      {% if has_local_password %}
-        <div class="field"><label>Current Password</label><input name="current_password" type="password" required></div>
-      {% else %}
-        <p class="muted">Your account currently signs in via Google only. Set a local password below to enable password login too.</p>
-      {% endif %}
-      <div class="field"><label>{{ 'New Password' if has_local_password else 'Set Local Password' }} (min 8 chars)</label><input name="new_password" type="password" required minlength="8"></div>
-      <button class="btn btn-ghost" type="submit">{{ 'Update Password' if has_local_password else 'Set Local Password' }}</button>
-    </form>
-
-    <div style="padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-bottom:14px">
-      <h3 style="font-size:15px">Google Sign-In Link</h3>
-      {% if u.google_sub %}
-        <p class="muted">Google Sign-In is <span class="badge badge-ok">Linked</span> to this account.</p>
-        <form method="post" action="{{ url_for('google_unlink') }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn btn-ghost btn-sm" type="submit">Unlink Google Account</button>
-        </form>
-      {% elif google_oauth_enabled %}
-        <p class="muted">Link your verified Google account for single-click sign-in.</p>
-        <a class="google-btn" href="{{ url_for('google_link_start') }}">Link Google Account</a>
-      {% else %}
-        <p class="muted">Google Sign-In is optional and not enabled on this local setup. Username and password work offline anytime.</p>
-      {% endif %}
-    </div>
-
-    <div style="margin-bottom:16px">
-      <h3 style="font-size:15px">Active Sessions &amp; Security</h3>
-      <p class="muted">Sessions bind to your browser, rotate IDs every 10 minutes, auto-expire after 15 minutes of inactivity, and revoke immediately on sign-out.</p>
-      <form method="post" action="{{ url_for('profile_logout_all') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-ghost btn-sm" type="submit">Log Out All Devices</button>
-      </form>
-    </div>
-
-    <div>
-      <h3 style="font-size:15px">Reset My Lab Progress</h3>
-      <p class="muted">Clear solved flags and hints to replay all 20 objectives while keeping your profile, socials, and streak intact.</p>
-      <form method="post" action="{{ url_for('profile_reset_progress') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="btn btn-ghost btn-sm" type="submit">Reset Completed Labs</button>
-      </form>
-    </div>
-  </div>
-</div>
 
 <div class="panel">
   <h2>Recent Submission Log</h2>

@@ -37,6 +37,11 @@
 
       <strong style="color:#fff">{{ target.full_name }}</strong> · <span class="muted">{{ cohort.name if cohort else 'Independent' }}</span>
       <p class="thm-bio">{{ target.bio or 'Security learner practising offensive & defensive banking workflows.' }}</p>
+      {% if stats.profile_completion.languages_list %}
+      <div class="social-row" style="margin-bottom:8px">
+        {% for lang in stats.profile_completion.languages_list %}<span class="badge badge-blue">{{ lang }}</span>{% endfor %}
+      </div>
+      {% endif %}
       <div class="social-row">
         {% if target.github_url %}<a class="social-pill" href="{{ target.github_url }}" target="_blank" rel="noopener">GitHub</a>{% endif %}
         {% if target.linkedin_url %}<a class="social-pill" href="{{ target.linkedin_url }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}

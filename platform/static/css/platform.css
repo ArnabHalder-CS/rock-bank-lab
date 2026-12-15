@@ -393,3 +393,22 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)}
   .ig-right-rail{position:static}
   .ig-grid-3{grid-template-columns:repeat(2,1fr)}
 }
+
+/* ---- Clickable Sidebar User Card & TryHackMe Top Update Profile ---- */
+a.user-chip{text-decoration:none!important;border:1px solid transparent;transition:border-color .15s,background .15s}
+a.user-chip:hover,a.user-chip.active{border-color:rgba(249,115,22,.55);background:rgba(249,115,22,.1)}
+.user-chip-arrow{color:var(--muted);font-size:18px;font-weight:700;line-height:1}
+.thm-action-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.thm-drawer{border-color:rgba(249,115,22,.4);background:linear-gradient(145deg,#111928,#0A0F1A)}
+.thm-tasks-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.thm-task-item{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:12px;border-radius:12px;background:#0E1420;border:1px solid var(--border)}
+.thm-task-item.is-done{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.06)}
+.avatar-preset-grid{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.avatar-preset-btn{background:#0E1420;border:1px solid var(--border);border-radius:12px;padding:6px 10px;display:inline-flex;align-items:center;gap:8px;color:#CBD5E1;font-size:12px;font-weight:600;cursor:pointer;transition:border-color .15s,background .15s}
+.avatar-preset-btn img{width:28px;height:28px;border-radius:50%}
+.avatar-preset-btn:hover,.avatar-preset-btn.is-selected{border-color:var(--orange);background:rgba(249,115,22,.14);color:#fff}
+.lang-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.lang-chip{background:#0E1420;border:1px solid var(--border);color:#94A3B8;border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer}
+.lang-chip:hover,.lang-chip.is-selected{border-color:var(--blue-bright);color:#fff;background:rgba(56,189,248,.12)}
+@media (max-width:1100px){.thm-tasks-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.thm-tasks-grid{grid-template-columns:1fr}}

@@ -336,13 +336,22 @@ def test_thm_profile_socials_streak_milestones_and_self_reset(pclient):
     assert "Daily Activity Streak" in dash
     assert "2,700-Point Milestone Ladder" in dash
     assert "hm-dot lvl-" in dash
+    # Bottom user card links straight to /profile instead of duplicate Workspace tab
+    assert 'class="user-chip " href="/profile"' in dash
+    assert "Profile &amp; Socials" not in dash
 
-    tok = extract_csrf(c.get("/profile").data)
+    p0 = c.get("/profile").data.decode("utf-8")
+    assert "0 / 5" in p0 and "+0% Profile Boost" in p0
+    assert 'id="toggle-edit-profile"' in p0
+
+    tok = extract_csrf(p0.encode("utf-8"))
     r_upd = c.post("/profile", data={
         "action": "update_info",
         "full_name": "Alex Cyber",
         "email": "alex@university.edu",
+        "avatar_url": "/static/avatars/phantom.svg",
         "bio": "Testing OWASP top 20 labs.",
+        "languages": "Python, Bash, SQL",
         "github_url": "github.com/alexcyber",
         "linkedin_url": "https://linkedin.com/in/alexcyber",
         "instagram_url": "javascript:alert(1)",
@@ -351,8 +360,11 @@ def test_thm_profile_socials_streak_milestones_and_self_reset(pclient):
     assert r_upd.status_code == 200
     prof_html = r_upd.data.decode("utf-8")
     assert "Alex Cyber" in prof_html
+    assert "/static/avatars/phantom.svg" in prof_html
+    assert "Python" in prof_html and "Bash" in prof_html
     assert "https://github.com/alexcyber" in prof_html
     assert "https://linkedin.com/in/alexcyber" in prof_html
+    assert "5 / 5" in prof_html and "+5% Profile Boost" in prof_html and "0 labs + 100 profile" in prof_html
     assert "javascript:alert" not in prof_html
 
     # Solve 3 Beginner objectives (300 pts) -> unlock Apprentice milestone & answer display

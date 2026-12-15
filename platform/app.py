@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS platform_users (
     google_sub TEXT,
     avatar_url TEXT DEFAULT '',
     bio TEXT DEFAULT '',
+    languages TEXT DEFAULT '',
     github_url TEXT DEFAULT '',
     linkedin_url TEXT DEFAULT '',
     instagram_url TEXT DEFAULT '',
@@ -369,6 +370,7 @@ def _migrate_existing_columns(c):
         ("google_sub", "TEXT"),
         ("avatar_url", "TEXT DEFAULT ''"),
         ("bio", "TEXT DEFAULT ''"),
+        ("languages", "TEXT DEFAULT ''"),
         ("github_url", "TEXT DEFAULT ''"),
         ("linkedin_url", "TEXT DEFAULT ''"),
         ("instagram_url", "TEXT DEFAULT ''"),
@@ -827,6 +829,48 @@ def compute_milestones(total_score: int, max_score: int):
     }
 
 
+def _safe_avatar_url(raw: str) -> str:
+    val = (raw or "").strip()
+    if not val:
+        return ""
+    if val.startswith("/static/avatars/") and val.endswith(".svg") and ".." not in val:
+        return val[:200]
+    parsed = urlparse(val)
+    if parsed.scheme in ("http", "https") and parsed.netloc:
+        return val[:240]
+    return ""
+
+
+def compute_profile_completion(user_row) -> dict:
+    """TryHackMe-style 5-step profile completeness tracker (+1% & +20 pts per completed item)."""
+    u = dict(user_row) if user_row else {}
+    has_avatar = bool((u.get("avatar_url") or "").strip())
+    has_bio = len((u.get("bio") or "").strip()) >= 5
+    langs_raw = (u.get("languages") or "").strip()
+    langs_list = [p.strip()[:24] for p in langs_raw.split(",") if p.strip()][:8]
+    has_langs = len(langs_list) > 0
+    has_linkedin = bool((u.get("linkedin_url") or "").strip())
+    has_social = bool((u.get("github_url") or "").strip() or (u.get("instagram_url") or "").strip())
+
+    tasks = [
+        {"key": "avatar", "label": "Add Profile Picture", "field": "avatar_url", "done": has_avatar, "pct_gain": 1, "pts_gain": 20},
+        {"key": "bio", "label": "Write Short Bio", "field": "bio", "done": has_bio, "pct_gain": 1, "pts_gain": 20},
+        {"key": "languages", "label": "Add Languages", "field": "languages", "done": has_langs, "pct_gain": 1, "pts_gain": 20},
+        {"key": "linkedin", "label": "Connect LinkedIn", "field": "linkedin_url", "done": has_linkedin, "pct_gain": 1, "pts_gain": 20},
+        {"key": "social", "label": "Connect GitHub / Instagram", "field": "github_url", "done": has_social, "pct_gain": 1, "pts_gain": 20},
+    ]
+    done_count = sum(1 for t in tasks if t["done"])
+    return {
+        "tasks": tasks,
+        "done_count": done_count,
+        "total_tasks": len(tasks),
+        "boost_pct": done_count,
+        "completion_pct": done_count * 20,
+        "bonus_points": done_count * 20,
+        "languages_list": langs_list,
+    }
+
+
 def _safe_social_url(raw: str, domain_hint: str) -> str:
     val = (raw or "").strip()
     if not val:
@@ -1054,7 +1098,14 @@ def get_student_stats(user_id: int):
     ).fetchall()
     completed_by_slug = {r["slug"]: dict(r) for r in completed_rows}
 
-    total_score = sum(r["points_awarded"] for r in completed_rows)
+    u_row = c.execute(
+        "SELECT avatar_url, bio, languages, github_url, linkedin_url, instagram_url FROM platform_users WHERE id = ?",
+        (user_id,),
+    ).fetchone()
+    profile_completion = compute_profile_completion(u_row)
+
+    lab_score = sum(r["points_awarded"] for r in completed_rows)
+    total_score = lab_score + profile_completion["bonus_points"]
     active_objectives = [o for o in OBJECTIVES if lab_map.get(o["slug"], True)]
     max_score = sum(o["points"] for o in active_objectives) or sum(o["points"] for o in OBJECTIVES)
     completed_active = sum(1 for o in active_objectives if o["slug"] in completed_by_slug)
@@ -1113,9 +1164,11 @@ def get_student_stats(user_id: int):
         "completed_count": completed_active,
         "total_active": total_active,
         "pending_count": max(0, total_active - completed_active),
+        "lab_score": lab_score,
         "total_score": total_score,
         "max_score": max_score,
         "percent": pct,
+        "profile_completion": profile_completion,
         "lessons_viewed": lessons_viewed,
         "lessons_total": len(OBJECTIVES),
         "lessons_pct": lessons_pct,
@@ -1972,6 +2025,9 @@ def profile():
             full_name = request.form.get("full_name", "").strip()
             email = request.form.get("email", "").strip().lower()
             bio = request.form.get("bio", "").strip()[:400]
+            raw_langs = request.form.get("languages", "")
+            languages = ", ".join(p.strip()[:24] for p in raw_langs.split(",") if p.strip())[:160]
+            avatar_url = _safe_avatar_url(request.form.get("avatar_url", ""))
             github_url = _safe_social_url(request.form.get("github_url", ""), "github.com")
             linkedin_url = _safe_social_url(request.form.get("linkedin_url", ""), "linkedin.com/in")
             instagram_url = _safe_social_url(request.form.get("instagram_url", ""), "instagram.com")
@@ -1979,11 +2035,11 @@ def profile():
                 flash("Valid full name and email are required.", "err")
             else:
                 c.execute(
-                    "UPDATE platform_users SET full_name = ?, email = ?, bio = ?, github_url = ?, linkedin_url = ?, instagram_url = ? WHERE id = ?",
-                    (full_name, email, bio, github_url, linkedin_url, instagram_url, u["id"]),
+                    "UPDATE platform_users SET full_name = ?, email = ?, bio = ?, languages = ?, avatar_url = ?, github_url = ?, linkedin_url = ?, instagram_url = ? WHERE id = ?",
+                    (full_name, email, bio, languages, avatar_url, github_url, linkedin_url, instagram_url, u["id"]),
                 )
                 c.commit()
-                flash("Profile updated.", "ok")
+                flash("Profile updated! Your TryHackMe completeness score & bonus XP are synced.", "ok")
         elif action == "change_password":
             cur_pw = request.form.get("current_password", "")
             new_pw = request.form.get("new_password", "")
