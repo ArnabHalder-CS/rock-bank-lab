@@ -792,7 +792,8 @@ def onboard(token):
                                 (uname, md5(pwd), requested_role, uname))
                 c.execute("INSERT INTO accounts(user_id,number_masked,balance) VALUES (?,?,0)",
                           (cur.lastrowid, "XXXX-XXXX-" + secrets.token_hex(2).upper()))
-                c.execute("UPDATE onboarding_links SET used=1 WHERE token=?", (token,))
+                if not _is_cloud_sandbox():
+                    c.execute("UPDATE onboarding_links SET used=1 WHERE token=?", (token,))
                 c.commit()
                 msg = f"Account created with role: {requested_role}."
                 if requested_role == "admin":

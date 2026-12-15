@@ -4,19 +4,37 @@
 <div class="section-head" style="margin-bottom:14px">
   <div>
     <h1>Solutions &amp; Command Walkthroughs</h1>
-    <div class="muted">Complete answers, step-by-step instructions, and exact terminal commands for all 20 ROCK BANK objectives.</div>
+    <div class="muted">Click-by-click browser guides, 1-paste DevTools Console helpers, and live terminal commands wired to your running target.</div>
   </div>
-  <div style="display:flex;gap:10px;align-items:center">
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
     <span class="badge badge-ok">{{ stats.completed_count }} / {{ stats.total_active }} Solved</span>
     <a class="btn btn-ghost btn-sm" href="{{ url_for('labs') }}">All 20 Labs</a>
   </div>
 </div>
 
+<!-- Live Target & Demo Credentials Quick Card -->
+<div class="panel" style="border-color:rgba(249,115,22,.35);background:linear-gradient(135deg,rgba(249,115,22,.08),rgba(14,20,32,.95))">
+  <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
+    <div>
+      <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Live Vulnerable Target URL</div>
+      <div style="margin-top:4px;font-size:14px"><code>{{ target_base }}</code> &nbsp;<a class="btn btn-orange btn-sm" href="{{ bank_url }}/" target="_blank" rel="noopener">Open ROCK Bank Tab &rarr;</a></div>
+    </div>
+    <div style="font-size:12.5px;line-height:1.6">
+      <div><strong>Customer 1:</strong> <code>arjun.mehta</code> / <code>Password@123</code></div>
+      <div><strong>Customer 2:</strong> <code>neha.kapoor</code> / <code>Password@456</code> &nbsp;|&nbsp; <strong>Admin:</strong> <code>admin</code> / <code>Adm1n@2024</code></div>
+    </div>
+  </div>
+  <div class="muted" style="font-size:12px;margin-top:10px">
+    Tip: Every <strong>F12 Console</strong> snippet below runs right inside your ROCK Bank browser tab (press <code>F12</code> &rarr; <strong>Console</strong>). On Windows PowerShell, use <code>curl.exe</code> instead of <code>curl</code>.
+  </div>
+</div>
+
+<!-- Filter & Jump Index -->
 <div class="panel">
-  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px">
     <div style="flex:1;min-width:220px">
       <label class="muted">Search by vulnerability, endpoint, or command</label>
-      <input name="q" value="{{ q }}" placeholder="e.g. sql, curl, jwt, /transfers...">
+      <input name="q" value="{{ q }}" placeholder="e.g. sql, jwt, pickle, ssrf, /transfers...">
     </div>
     <div style="min-width:160px">
       <label class="muted">Difficulty</label>
@@ -28,11 +46,18 @@
     <button class="btn btn-orange" type="submit">Filter</button>
     <a class="btn btn-ghost" href="{{ url_for('solutions') }}">Reset</a>
   </form>
+  {% if items %}
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    {% for it in items %}
+    <a class="badge {{ 'badge-ok' if it.done else 'badge-blue' }}" style="text-decoration:none;padding:5px 9px" href="#{{ it.slug }}">#{{ "%02d"|format(it.id) }} {{ it.slug.replace('_', ' ') }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
 </div>
 
 {% for item in items %}
   <article class="panel" id="{{ item.slug }}">
-    <div class="section-head" style="margin-bottom:10px">
+    <div class="section-head" style="margin-bottom:12px">
       <div>
         <div class="muted">#{{ "%02d"|format(item.id) }} &middot; {{ item.category }} &middot; Target: <code>{{ item.target_route }}</code> &middot; {{ item.points }} pts</div>
         <h2 style="margin-top:4px;font-size:18px">{{ item.title }}</h2>
@@ -47,24 +72,36 @@
       </div>
     </div>
 
-    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Browser / DevTools / Burp Method (GUI Web Pentest)</div>
-    <pre class="cmd-pre" style="margin-bottom:12px;color:#E2E8F0;background:#0E1420;padding:12px 14px">{{ item.solution.browser_steps }}</pre>
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Browser / DevTools / Burp Method (No Extra Software Needed)</div>
+    <pre class="cmd-pre" style="margin-bottom:12px;color:#E2E8F0;background:#0E1420;padding:12px 14px;white-space:pre-wrap">{{ item.solution.browser_steps }}</pre>
 
-    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">How It Works</div>
-    <p style="margin-top:0">{{ item.solution.walkthrough }}</p>
+    {% if item.solution.console_script %}
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">1-Paste Browser Console (F12 &rarr; Console on ROCK Bank Tab)</div>
+    <div class="cmd-wrap" style="margin-bottom:12px">
+      <pre class="cmd-pre" id="console-{{ item.slug }}" style="color:#7DD3FC">{{ item.solution.console_script }}</pre>
+      <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="console-{{ item.slug }}">Copy JS</button>
+    </div>
+    {% endif %}
 
-    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em">Terminal / curl Method {% if cloud_sandbox %}(Target Base: {{ bank_url }}){% endif %}</div>
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Why This Bug Works</div>
+    <p style="margin-top:0;margin-bottom:12px;color:#CBD5E1">{{ item.solution.walkthrough }}</p>
+
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Terminal Command (Live Target: {{ target_base }})</div>
     <div class="cmd-wrap">
       <pre class="cmd-pre" id="cmd-{{ item.slug }}">{{ item.solution.command }}</pre>
-      <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="cmd-{{ item.slug }}">Copy</button>
+      <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="cmd-{{ item.slug }}">Copy Cmd</button>
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-      <div><strong>Answer Flag:</strong> <code>{{ item.solution.flag }}</code></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong>Answer Flag:</strong>
+        <code id="flag-{{ item.slug }}">{{ item.solution.flag }}</code>
+        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="flag-{{ item.slug }}">Copy Flag</button>
+      </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn btn-ghost btn-sm" href="{{ bank_url }}{{ item.target_path }}" target="_blank" rel="noopener">Launch Target Route</a>
+        <a class="btn btn-ghost btn-sm" href="{{ bank_url }}{{ item.target_path }}" target="_blank" rel="noopener">Open Exact Page &rarr;</a>
         <a class="btn btn-orange btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">
-          {{ 'View Lab Details' if item.done else 'Open Lab & Submit Flag →' }}
+          {% if item.done %}View Lab Details{% else %}Submit Flag &rarr;{% endif %}
         </a>
       </div>
     </div>

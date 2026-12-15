@@ -2762,13 +2762,45 @@ def solutions():
     diff_filter = request.args.get("difficulty", "").strip()
     q = request.args.get("q", "").strip().lower()
 
+    status = bank_connection_status()
+    raw_bank_url = status["bank_url"].rstrip("/")
+    if raw_bank_url.startswith("/"):
+        target_base = request.host_url.rstrip("/") + raw_bank_url
+        bank_path = raw_bank_url
+    else:
+        target_base = raw_bank_url
+        bank_path = ""
+
+    def _fmt(txt: str) -> str:
+        return (
+            (txt or "")
+            .replace("{BANK_PATH or '/'}", bank_path or "/")
+            .replace("{BANK_PATH}", bank_path)
+            .replace("{BANK}", target_base)
+        )
+
     items = []
     for obj in OBJECTIVES:
         if diff_filter and obj["difficulty"] != diff_filter:
             continue
-        sol = LAB_SOLUTIONS[obj["slug"]]
+        raw_sol = LAB_SOLUTIONS[obj["slug"]]
+        sol = {
+            "browser_steps": _fmt(raw_sol.get("browser_steps", "")),
+            "console_script": _fmt(raw_sol.get("console_script", "")),
+            "command": _fmt(raw_sol.get("command", "")),
+            "walkthrough": _fmt(raw_sol.get("walkthrough", "")),
+            "flag": raw_sol["flag"],
+        }
         if q:
-            hay = " ".join([obj["title"], obj["category"], obj["target_route"], sol["walkthrough"], sol["command"]]).lower()
+            hay = " ".join([
+                obj["title"],
+                obj["category"],
+                obj["target_route"],
+                sol["browser_steps"],
+                sol["console_script"],
+                sol["walkthrough"],
+                sol["command"],
+            ]).lower()
             if q not in hay:
                 continue
         items.append({
@@ -2780,6 +2812,8 @@ def solutions():
     return render_template(
         "solutions.html",
         items=items,
+        all_objectives=OBJECTIVES,
+        target_base=target_base,
         stats=stats,
         diff_filter=diff_filter,
         q=request.args.get("q", "").strip(),

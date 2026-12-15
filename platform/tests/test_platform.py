@@ -292,8 +292,30 @@ def test_instructor_routes_removed_and_solutions_accessible_to_student(pclient):
     body = sol_page.data.decode("utf-8")
     assert "Solutions &amp; Command Walkthroughs" in body
     assert "Browser / DevTools / Burp Method" in body
+    assert "1-Paste Browser Console" in body
     assert app_mod.FLAGS["sql_injection"] in body
     assert "curl -i" in body
+    assert "{BANK}" not in body and "{BANK_PATH}" not in body
+
+    # Verify cloud sandbox mode dynamically injects the live external URL (/bank) instead of stale localhost:5000
+    prev_sbx = os.environ.get("ROCKBANK_CLOUD_SANDBOX")
+    prev_pub = os.environ.get("BANK_PUBLIC_URL")
+    try:
+        os.environ["ROCKBANK_CLOUD_SANDBOX"] = "1"
+        os.environ["BANK_PUBLIC_URL"] = "/bank"
+        cloud_sol = c.get("/solutions", headers={"X-Forwarded-Host": "rockbank-academy.onrender.com", "X-Forwarded-Proto": "https"}).data.decode("utf-8")
+        assert "https://rockbank-academy.onrender.com/bank/login" in cloud_sol
+        assert "fetch(&#34;/bank/accounts/1&#34;)" in cloud_sol
+        assert "http://127.0.0.1:5000/login" not in cloud_sol
+    finally:
+        if prev_sbx is None:
+            os.environ.pop("ROCKBANK_CLOUD_SANDBOX", None)
+        else:
+            os.environ["ROCKBANK_CLOUD_SANDBOX"] = prev_sbx
+        if prev_pub is None:
+            os.environ.pop("BANK_PUBLIC_URL", None)
+        else:
+            os.environ["BANK_PUBLIC_URL"] = prev_pub
 
 
 def test_thm_profile_socials_streak_milestones_and_self_reset(pclient):
