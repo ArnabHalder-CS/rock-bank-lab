@@ -2783,13 +2783,14 @@ def solutions():
     for obj in OBJECTIVES:
         if diff_filter and obj["difficulty"] != diff_filter:
             continue
+        is_done = obj["slug"] in stats["completed_by_slug"]
         raw_sol = LAB_SOLUTIONS[obj["slug"]]
         sol = {
             "browser_steps": _fmt(raw_sol.get("browser_steps", "")),
             "console_script": _fmt(raw_sol.get("console_script", "")),
             "command": _fmt(raw_sol.get("command", "")),
             "walkthrough": _fmt(raw_sol.get("walkthrough", "")),
-            "flag": raw_sol["flag"],
+            "flag": raw_sol["flag"] if is_done else None,
         }
         if q:
             hay = " ".join([
@@ -2806,7 +2807,7 @@ def solutions():
         items.append({
             **obj,
             "solution": sol,
-            "done": obj["slug"] in stats["completed_by_slug"],
+            "done": is_done,
         })
 
     return render_template(

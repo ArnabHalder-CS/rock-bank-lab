@@ -94,9 +94,14 @@
 
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <strong>Answer Flag:</strong>
-        <code id="flag-{{ item.slug }}">{{ item.solution.flag }}</code>
-        <button class="btn btn-ghost btn-sm" type="button" data-copy-target="flag-{{ item.slug }}">Copy Flag</button>
+        {% if item.done %}
+          <strong>Captured Flag:</strong>
+          <code id="flag-{{ item.slug }}">{{ item.solution.flag }}</code>
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="flag-{{ item.slug }}">Copy Flag</button>
+        {% else %}
+          <strong>Where to Capture Flag:</strong>
+          <span class="muted">{{ item.expected_evidence }}</span>
+        {% endif %}
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn btn-ghost btn-sm" href="{{ bank_url }}{{ item.target_path }}" target="_blank" rel="noopener">Open Exact Page &rarr;</a>

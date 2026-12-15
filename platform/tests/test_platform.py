@@ -293,9 +293,19 @@ def test_instructor_routes_removed_and_solutions_accessible_to_student(pclient):
     assert "Solutions &amp; Command Walkthroughs" in body
     assert "Browser / DevTools / Burp Method" in body
     assert "1-Paste Browser Console" in body
-    assert app_mod.FLAGS["sql_injection"] in body
+    # Anti-cheat: unsolved labs NEVER expose literal FLAG{r0ck_...} answers on /solutions
+    for flag_val in app_mod.FLAGS.values():
+        assert flag_val not in body
+    assert "Where to Capture Flag:" in body
     assert "curl -i" in body
     assert "{BANK}" not in body and "{BANK_PATH}" not in body
+
+    # After solving one lab legitimately, its own captured flag appears there while unsolved labs stay hidden
+    csrf_sol = extract_csrf(c.get("/labs/sql_injection").data)
+    c.post("/labs/sql_injection/submit", data={"flag": app_mod.FLAGS["sql_injection"], "csrf_token": csrf_sol})
+    sol_after = c.get("/solutions").data.decode("utf-8")
+    assert app_mod.FLAGS["sql_injection"] in sol_after
+    assert app_mod.FLAGS["idor"] not in sol_after
 
     # Verify cloud sandbox mode dynamically injects the live external URL (/bank) instead of stale localhost:5000
     prev_sbx = os.environ.get("ROCKBANK_CLOUD_SANDBOX")
@@ -413,7 +423,8 @@ def test_social_url_sanitization_and_solutions_filter(pclient):
     filtered = c.get("/solutions?difficulty=Advanced&q=pickle")
     assert filtered.status_code == 200
     body = filtered.data.decode("utf-8")
-    assert app_mod.FLAGS["insecure_deserialization"] in body
+    assert "Insecure Deserialization" in body
+    assert app_mod.FLAGS["insecure_deserialization"] not in body
     assert app_mod.FLAGS["sql_injection"] not in body
 
 
