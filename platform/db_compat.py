@@ -30,6 +30,7 @@ PG_ID_TABLES = {
     "direct_messages",
     "support_tickets",
     "certificates",
+    "platform_sessions",
 }
 
 

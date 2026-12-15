@@ -261,6 +261,17 @@ CREATE TABLE IF NOT EXISTS certificates (
     completed_count INTEGER NOT NULL,
     issued_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS platform_sessions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sid TEXT UNIQUE NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    ua_hash TEXT NOT NULL,
+    created_ts INTEGER NOT NULL,
+    last_seen_ts INTEGER NOT NULL,
+    expires_ts INTEGER NOT NULL,
+    revoked INTEGER NOT NULL DEFAULT 0
+);
 """
 
 
@@ -427,20 +438,98 @@ def add_security_headers(resp):
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;"
     )
+    if session.get("sid"):
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        resp.headers["Pragma"] = "no-cache"
+        resp.headers["Expires"] = "0"
     return resp
+
+
+SESSION_MAX_AGE_SEC = 28800
+SESSION_IDLE_SEC = 7200
+
+
+def _ua_fingerprint() -> str:
+    ua = request.headers.get("User-Agent") or "unknown"
+    return hashlib.sha256(ua.encode("utf-8")).hexdigest()[:24]
+
+
+def _issue_platform_session(user_id: int) -> str:
+    now_ts = int(time.time())
+    sid = secrets.token_urlsafe(32)
+    ua_hash = _ua_fingerprint()
+    c = get_db()
+    c.execute(
+        "INSERT INTO platform_sessions (sid, user_id, ua_hash, created_ts, last_seen_ts, expires_ts, revoked) "
+        "VALUES (?, ?, ?, ?, ?, ?, 0)",
+        (sid, user_id, ua_hash, now_ts, now_ts, now_ts + SESSION_MAX_AGE_SEC),
+    )
+    c.commit()
+    session.clear()
+    session["platform_user_id"] = user_id
+    session["sid"] = sid
+    session["ua_hash"] = ua_hash
+    session["_last_activity_ts"] = now_ts
+    session.permanent = True
+    get_csrf_token()
+    return sid
+
+
+def _revoke_user_sessions(user_id: int, keep_sid: str = None):
+    c = get_db()
+    if keep_sid:
+        c.execute("UPDATE platform_sessions SET revoked = 1 WHERE user_id = ? AND sid != ?", (user_id, keep_sid))
+    else:
+        c.execute("UPDATE platform_sessions SET revoked = 1 WHERE user_id = ?", (user_id,))
+    c.commit()
 
 
 def current_user():
     uid = session.get("platform_user_id")
-    if not uid:
+    sid = session.get("sid")
+    cookie_ua = session.get("ua_hash")
+    if not uid or not sid or not cookie_ua:
+        if uid or sid:
+            session.clear()
         return None
-    row = get_db().execute(
+
+    c = get_db()
+    srow = c.execute(
+        "SELECT id, sid, user_id, ua_hash, last_seen_ts, expires_ts, revoked "
+        "FROM platform_sessions WHERE sid = ? AND user_id = ?",
+        (sid, uid),
+    ).fetchone()
+    now_ts = int(time.time())
+    req_ua = _ua_fingerprint()
+
+    if not srow or srow["revoked"]:
+        session.clear()
+        return None
+    if now_ts > srow["expires_ts"] or (now_ts - srow["last_seen_ts"]) > SESSION_IDLE_SEC:
+        c.execute("UPDATE platform_sessions SET revoked = 1 WHERE id = ?", (srow["id"],))
+        c.commit()
+        session.clear()
+        return None
+    if not (hmac.compare_digest(srow["ua_hash"], req_ua) and hmac.compare_digest(cookie_ua, req_ua)):
+        # Suspected stolen session cookie replayed from another client/User-Agent: revoke server-side
+        c.execute("UPDATE platform_sessions SET revoked = 1 WHERE id = ?", (srow["id"],))
+        c.commit()
+        session.clear()
+        return None
+
+    if now_ts - srow["last_seen_ts"] >= 60:
+        c.execute("UPDATE platform_sessions SET last_seen_ts = ? WHERE id = ?", (now_ts, srow["id"]))
+        c.commit()
+
+    row = c.execute(
         "SELECT u.*, c.name AS cohort_name, c.code AS cohort_code "
         "FROM platform_users u LEFT JOIN cohorts c ON c.id = u.cohort_id "
         "WHERE u.id = ? AND u.is_active = 1",
         (uid,),
     ).fetchone()
     if not row:
+        c.execute("UPDATE platform_sessions SET revoked = 1 WHERE id = ?", (srow["id"],))
+        c.commit()
         session.clear()
         return None
     return row
@@ -1138,11 +1227,7 @@ def login():
             error = "This account is currently inactive."
         else:
             _AUTH_FAILURES.pop(user_key, None)
-            session.clear()
-            session["platform_user_id"] = row["id"]
-            session["_last_activity_ts"] = int(time.time())
-            session.permanent = True
-            get_csrf_token()
+            _issue_platform_session(row["id"])
             record_daily_activity(row["id"], is_login=True, actions=1, points=0)
             c.commit()
             return redirect(url_for("dashboard"))
@@ -1151,6 +1236,11 @@ def login():
 
 @app.route("/logout", methods=["POST"])
 def logout():
+    sid = session.get("sid")
+    if sid:
+        c = get_db()
+        c.execute("UPDATE platform_sessions SET revoked = 1 WHERE sid = ?", (sid,))
+        c.commit()
     session.clear()
     return redirect(url_for("home"))
 
@@ -1335,11 +1425,7 @@ def google_callback():
         flash("This account is currently inactive.", "err")
         return redirect(url_for("login"))
 
-    session.clear()
-    session["platform_user_id"] = user_row["id"]
-    session["_last_activity_ts"] = int(time.time())
-    session.permanent = True
-    get_csrf_token()
+    _issue_platform_session(user_row["id"])
     record_daily_activity(user_row["id"], is_login=True, actions=1, points=0)
     get_db().commit()
     return redirect(url_for("dashboard"))
@@ -1733,7 +1819,9 @@ def profile():
                     (hash_password(new_pw), new_prov, u["id"]),
                 )
                 c.commit()
-                flash("Password updated.", "ok")
+                _revoke_user_sessions(u["id"])
+                _issue_platform_session(u["id"])
+                flash("Password updated and all other active sessions were signed out.", "ok")
         return redirect(url_for("profile"))
 
     stats = get_student_stats(u["id"])
@@ -2302,6 +2390,16 @@ def solutions():
         q=request.args.get("q", "").strip(),
         active_nav="solutions",
     )
+
+
+@app.route("/profile/logout-all", methods=["POST"])
+@student_required
+def profile_logout_all():
+    u = current_user()
+    _revoke_user_sessions(u["id"])
+    session.clear()
+    flash("All active sessions on all devices were revoked. Please sign in again.", "ok")
+    return redirect(url_for("login"))
 
 
 @app.route("/profile/reset-progress", methods=["POST"])

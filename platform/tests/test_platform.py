@@ -680,5 +680,74 @@ def test_academy_login_rate_limiting_and_bank_referer_block(pclient):
     assert r_cross.status_code == 403
 
 
+def test_session_hijacking_ua_mismatch_and_logout_replay_blocked(pclient):
+    c, app_mod = pclient
+    app_mod._AUTH_FAILURES.clear()
+
+    # 1. Log in using Browser A User-Agent and capture valid session cookie
+    ua_legit = "Mozilla/5.0 (Windows NT 10.0) LegitBrowser/1.0"
+    tok = extract_csrf(c.get("/login", headers={"User-Agent": ua_legit}).data)
+    r_login = c.post(
+        "/login",
+        data={"username": "student.demo", "password": app_mod.DEFAULT_STUDENT_PASS, "csrf_token": tok},
+        headers={"User-Agent": ua_legit},
+        follow_redirects=False,
+    )
+    assert r_login.status_code == 302
+    assert c.get("/dashboard", headers={"User-Agent": ua_legit}).status_code == 200
+
+    # Save cookie header to simulate stolen cookie replay
+    stolen_cookie = None
+    for sc in r_login.headers.getlist("Set-Cookie"):
+        if sc.startswith("rockbank_platform_session="):
+            stolen_cookie = sc.split(";", 1)[0].split("=", 1)[1]
+    assert stolen_cookie
+
+    # Replay stolen cookie from a different User-Agent -> blocked & server-side session revoked
+    attacker = app_mod.app.test_client()
+    attacker.set_cookie("rockbank_platform_session", stolen_cookie)
+    r_hijack = attacker.get("/dashboard", headers={"User-Agent": "EvilAttackerBot/9.9"}, follow_redirects=False)
+    assert r_hijack.status_code == 302 and "/login" in r_hijack.headers["Location"]
+
+    # Even with original User-Agent, server-side revocation means stolen cookie is now dead
+    r_after = c.get("/dashboard", headers={"User-Agent": ua_legit}, follow_redirects=False)
+    assert r_after.status_code == 302 and "/login" in r_after.headers["Location"]
+
+    # 2. Log in again -> logout -> replaying old cookie must be rejected even with identical User-Agent
+    tok2 = extract_csrf(c.get("/login", headers={"User-Agent": ua_legit}).data)
+    r_login2 = c.post(
+        "/login",
+        data={"username": "student.demo", "password": app_mod.DEFAULT_STUDENT_PASS, "csrf_token": tok2},
+        headers={"User-Agent": ua_legit},
+        follow_redirects=False,
+    )
+    cookie_before_logout = None
+    for sc in r_login2.headers.getlist("Set-Cookie"):
+        if sc.startswith("rockbank_platform_session="):
+            cookie_before_logout = sc.split(";", 1)[0].split("=", 1)[1]
+    logout_tok = extract_csrf(c.get("/dashboard", headers={"User-Agent": ua_legit}).data)
+    c.post("/logout", data={"csrf_token": logout_tok}, headers={"User-Agent": ua_legit})
+
+    replayer = app_mod.app.test_client()
+    replayer.set_cookie("rockbank_platform_session", cookie_before_logout)
+    r_replay = replayer.get("/dashboard", headers={"User-Agent": ua_legit}, follow_redirects=False)
+    assert r_replay.status_code == 302 and "/login" in r_replay.headers["Location"]
+
+    # 3. Log in across two sessions -> Log Out All Devices revokes both immediately
+    c1 = app_mod.app.test_client()
+    c2 = app_mod.app.test_client()
+    t1 = extract_csrf(c1.get("/login", headers={"User-Agent": ua_legit}).data)
+    c1.post("/login", data={"username": "student.demo", "password": app_mod.DEFAULT_STUDENT_PASS, "csrf_token": t1}, headers={"User-Agent": ua_legit})
+    t2 = extract_csrf(c2.get("/login", headers={"User-Agent": ua_legit}).data)
+    c2.post("/login", data={"username": "student.demo", "password": app_mod.DEFAULT_STUDENT_PASS, "csrf_token": t2}, headers={"User-Agent": ua_legit})
+    assert c2.get("/dashboard", headers={"User-Agent": ua_legit}).status_code == 200
+
+    all_tok = extract_csrf(c1.get("/profile", headers={"User-Agent": ua_legit}).data)
+    c1.post("/profile/logout-all", data={"csrf_token": all_tok}, headers={"User-Agent": ua_legit})
+    r_c2 = c2.get("/dashboard", headers={"User-Agent": ua_legit}, follow_redirects=False)
+    assert r_c2.status_code == 302 and "/login" in r_c2.headers["Location"]
+
+
+
 
 

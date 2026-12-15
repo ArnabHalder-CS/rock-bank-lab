@@ -218,6 +218,15 @@
       {% endif %}
     </div>
 
+    <div style="margin-bottom:16px">
+      <h3 style="font-size:15px">Active Sessions &amp; Security</h3>
+      <p class="muted">Sessions are bound to your browser, expire after inactivity, and revoke immediately on sign-out.</p>
+      <form method="post" action="{{ url_for('profile_logout_all') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost btn-sm" type="submit">Log Out All Devices</button>
+      </form>
+    </div>
+
     <div>
       <h3 style="font-size:15px">Reset My Lab Progress</h3>
       <p class="muted">Clear solved flags and hints to replay all 20 objectives while keeping your profile, socials, and streak intact.</p>
