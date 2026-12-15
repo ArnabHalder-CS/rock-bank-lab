@@ -361,34 +361,34 @@
 
     ctx.fillStyle = textMuted;
     ctx.font = "700 15.5px ui-monospace, Consolas, monospace";
-    ctx.fillText("COURSE / TRACK  //  " + certData.trackTitle.toUpperCase(), 96, 282);
+    ctx.fillText("COURSE / TRACK  //  " + certData.trackTitle.toUpperCase(), 96, 282, 820);
 
     ctx.fillStyle = accent;
     ctx.font = "700 12.5px ui-monospace, Consolas, monospace";
-    ctx.fillText("THIS CREDENTIAL IS PROUDLY AWARDED TO", 96, 326);
+    ctx.fillText("THIS CREDENTIAL IS PROUDLY AWARDED TO", 96, 326, 820);
 
     ctx.fillStyle = textMain;
     ctx.font = "800 62px system-ui, -apple-system, sans-serif";
-    ctx.fillText(certData.fullName, 96, 386);
+    ctx.fillText(certData.fullName, 96, 386, 820);
 
     ctx.fillStyle = textMuted;
     ctx.font = "500 20px system-ui, -apple-system, sans-serif";
     ctx.fillText(
       "for successfully completing all " + certData.solved + " / " + certData.totalActive +
       " hands-on practical modules in",
-      96, 438
+      96, 438, 820
     );
     ctx.fillStyle = isDark ? "#E2E8F0" : "#1E293B";
     ctx.font = "700 21px system-ui, -apple-system, sans-serif";
     ctx.fillText(
       certData.trackTitle + " \u2014 BE A MASTERMIND Cybersecurity Academy",
-      96, 470
+      96, 470, 820
     );
     ctx.fillStyle = textMuted;
     ctx.font = "600 14.5px ui-monospace, Consolas, monospace";
     ctx.fillText(
       "VERIFIED SCORE: " + certData.score + " / " + certData.maxScore + " PTS  \u00b7  ROCK BANK LAB 2.0",
-      96, 502
+      96, 502, 820
     );
 
     // Clean subtle domain pills below text
