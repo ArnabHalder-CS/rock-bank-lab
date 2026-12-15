@@ -275,6 +275,8 @@ def _prefix_and_sandbox_response(resp):
                 resp.headers.add("Set-Cookie", sc)
     if getattr(g, "sbx_set_cookie", False) and getattr(g, "sbx_id", ""):
         resp.set_cookie("sbx_id", g.sbx_id, path=prefix or "/", httponly=True, samesite="Lax")
+    if _is_cloud_sandbox():
+        resp.headers["X-Robots-Tag"] = "noindex, nofollow"
     return resp
 
 

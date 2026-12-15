@@ -794,6 +794,39 @@ def test_session_idle_timeout_and_rolling_sid_rotation(pclient):
     assert revoked == 1
 
 
+def test_academy_blocks_hydra_scanners_and_sensitive_path_probes(pclient):
+    c, app_mod = pclient
+    app_mod._BANNED_IPS.clear()
+    app_mod._SCAN_PROBES.clear()
+    app_mod._SCAN_404.clear()
+    app_mod._AUTH_FAILURES.clear()
+
+    # 1. Attack tool User-Agent (Hydra / sqlmap / gobuster / ffuf) -> immediate 403 + IP ban
+    r_hydra = c.get("/login", headers={"User-Agent": "THC-Hydra/9.5"})
+    assert r_hydra.status_code == 403
+    # Subsequent request even with normal Chrome UA from the banned IP stays blocked
+    assert c.get("/login", headers={"User-Agent": "Mozilla/5.0 Chrome/125.0"}).status_code == 403
+    # /health stays exempt for uptime monitors
+    assert c.get("/health").status_code == 200
+
+    # 2. Sensitive dotfiles / DB / config scans return generic 404 with zero leak, then auto-ban on 4th probe
+    app_mod._BANNED_IPS.clear()
+    app_mod._SCAN_PROBES.clear()
+    for probe in ("/.env", "/.git/config", "/platform.db", "/wp-admin/install.php"):
+        rp = c.get(probe, headers={"User-Agent": "Mozilla/5.0 Chrome/125.0"})
+        assert rp.status_code == 404
+        assert "SQLALCHEMY" not in rp.data.decode("utf-8") and "Traceback" not in rp.data.decode("utf-8")
+    assert c.get("/login", headers={"User-Agent": "Mozilla/5.0 Chrome/125.0"}).status_code == 403
+
+    # 3. Directory scan flood (20+ rapid 404s) triggers automatic IP ban
+    app_mod._BANNED_IPS.clear()
+    app_mod._SCAN_404.clear()
+    for i in range(20):
+        assert c.get(f"/nonexistent-dir-{i}", headers={"User-Agent": "Mozilla/5.0 Chrome/125.0"}).status_code == 404
+    assert c.get("/login", headers={"User-Agent": "Mozilla/5.0 Chrome/125.0"}).status_code == 403
+
+
+
 
 
 

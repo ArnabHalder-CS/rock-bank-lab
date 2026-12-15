@@ -391,6 +391,40 @@ def get_csrf_token() -> str:
 
 _AUTH_FAILURES = {}
 _REG_ATTEMPTS = {}
+_BANNED_IPS = {}
+_SCAN_PROBES = {}
+_SCAN_404 = {}
+SCAN_BAN_SECONDS = 1800
+
+_ATTACK_TOOL_UA_TOKENS = (
+    "hydra", "thc-hydra", "medusa", "ncrack", "patator",
+    "sqlmap", "nikto", "gobuster", "feroxbuster", "dirbuster",
+    "dirb/", "wfuzz", "ffuf", "nuclei", "wpscan", "acunetix",
+    "nessus", "openvas", "zgrab", "masscan", "nmap", "havij", "netsparker",
+)
+_SENSITIVE_PATH_FRAGMENTS = (
+    "/.env", "/.git", "/.platform_secret", "/.htaccess", "/.htpasswd",
+    "/.ssh", "/.aws", "/wp-login", "/wp-admin", "/phpmyadmin",
+    "/adminer", "/server-status", "/actuator", "/etc/passwd", "/proc/", "..",
+)
+_SENSITIVE_EXTENSIONS = (
+    ".db", ".sqlite", ".sqlite3", ".sql", ".bak", ".old",
+    ".swp", ".pem", ".key", ".pfx", ".log", ".ini", ".yml", ".yaml",
+)
+
+
+def _is_ip_banned(ip: str) -> bool:
+    exp = _BANNED_IPS.get(ip)
+    if not exp:
+        return False
+    if time.time() >= exp:
+        _BANNED_IPS.pop(ip, None)
+        return False
+    return True
+
+
+def _ban_ip(ip: str, seconds: int = SCAN_BAN_SECONDS):
+    _BANNED_IPS[ip] = time.time() + seconds
 
 
 def _client_ip() -> str:
@@ -414,6 +448,44 @@ def _record_window(bucket: dict, key, window_sec: int):
     recent = _prune_window(bucket, key, window_sec)
     recent.append(time.time())
     bucket[key] = recent
+
+
+@app.before_request
+def block_attack_tools_and_leaks():
+    if request.path == "/health":
+        return
+
+    ip = _client_ip()
+    if _is_ip_banned(ip):
+        return render_template(
+            "error.html",
+            code=403,
+            message="Access temporarily blocked due to automated attack or scan activity.",
+        ), 403
+
+    ua_low = (request.headers.get("User-Agent") or "").lower()
+    if ua_low and any(tok in ua_low for tok in _ATTACK_TOOL_UA_TOKENS):
+        _ban_ip(ip)
+        return render_template(
+            "error.html",
+            code=403,
+            message="Automated security scanning or brute-force tools are blocked on this platform.",
+        ), 403
+
+    raw_path = (request.path or "/").lower()
+    is_dot_probe = raw_path.startswith("/.") or "/." in raw_path
+    is_static_dir = raw_path in ("/static", "/static/")
+    is_sensitive_hit = (
+        is_dot_probe
+        or is_static_dir
+        or any(frag in raw_path for frag in _SENSITIVE_PATH_FRAGMENTS)
+        or raw_path.endswith(_SENSITIVE_EXTENSIONS)
+    )
+    if is_sensitive_hit:
+        _record_window(_SCAN_PROBES, ip, 300)
+        if len(_SCAN_PROBES.get(ip, [])) >= 4:
+            _ban_ip(ip)
+        return render_template("error.html", code=404, message="Page not found."), 404
 
 
 @app.before_request
@@ -1219,6 +1291,13 @@ def login():
         password = request.form.get("password", "")
         ip = _client_ip()
         user_key = f"{ip}:{username.lower()}"
+        if len(_prune_window(_AUTH_FAILURES, ip, 300)) >= 14:
+            _ban_ip(ip)
+            return render_template(
+                "error.html",
+                code=403,
+                message="Access temporarily blocked due to repeated failed login attempts.",
+            ), 403
         if len(_prune_window(_AUTH_FAILURES, user_key, 300)) >= 8 or len(_prune_window(_AUTH_FAILURES, ip, 300)) >= 20:
             return render_template(
                 "login.html",
@@ -1233,6 +1312,13 @@ def login():
         if not row or not verify_password(password, row["password_hash"]):
             _record_window(_AUTH_FAILURES, user_key, 300)
             _record_window(_AUTH_FAILURES, ip, 300)
+            if len(_AUTH_FAILURES.get(ip, [])) >= 14:
+                _ban_ip(ip)
+                return render_template(
+                    "error.html",
+                    code=403,
+                    message="Access temporarily blocked due to repeated failed login attempts.",
+                ), 403
             error = "Invalid username or password."
         elif not row["is_active"]:
             error = "This account is currently inactive."
@@ -2426,6 +2512,54 @@ def profile_reset_progress():
     c.commit()
     flash("Active lab completions and hints reset. Your account, streak, and profile were preserved.", "ok")
     return redirect(url_for("profile"))
+
+
+@app.route("/robots.txt")
+def academy_robots():
+    body = (
+        "User-agent: *\n"
+        "Disallow: /bank/\n"
+        "Disallow: /api/\n"
+        "Disallow: /profile\n"
+        "Disallow: /messages\n"
+        "Disallow: /solutions\n"
+        "Disallow: /certificate\n"
+    )
+    return body, 200, {"Content-Type": "text/plain"}
+
+
+@app.errorhandler(404)
+def handle_404(err):
+    ip = _client_ip()
+    if request.path != "/favicon.ico":
+        _record_window(_SCAN_404, ip, 60)
+        if len(_SCAN_404.get(ip, [])) >= 20:
+            _ban_ip(ip)
+    return render_template("error.html", code=404, message="Page not found."), 404
+
+
+@app.errorhandler(403)
+def handle_403(err):
+    return render_template("error.html", code=403, message="Access forbidden."), 403
+
+
+@app.errorhandler(400)
+def handle_400(err):
+    return render_template("error.html", code=400, message="Bad request."), 400
+
+
+@app.errorhandler(429)
+def handle_429(err):
+    return render_template("error.html", code=429, message="Too many requests. Please slow down."), 429
+
+
+@app.errorhandler(500)
+def handle_500(err):
+    try:
+        get_db().rollback()
+    except Exception:
+        pass
+    return render_template("error.html", code=500, message="An unexpected error occurred."), 500
 
 
 ensure_schema_and_seed()
