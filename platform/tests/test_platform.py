@@ -196,12 +196,34 @@ def test_student_workflow_labs_hints_scoring_and_certificate(pclient):
     c.post("/labs/sql_injection/submit", data={"flag": "FLAG{wrong}", "csrf_token": tok})
     assert b"Incorrect" in c.get("/labs/sql_injection").data
 
-    for obj in app_mod.OBJECTIVES:
-        slug = obj["slug"]
+    import re
+
+    # Partial progress: complete all 7 modules of SOC Analyst track FIRST -> unlocks BAM-SOC while 20/20 master stays locked
+    soc_mods = app_mod.CAREER_PATHS_BY_SLUG["soc-analyst"]["modules"]
+    for slug in soc_mods:
         tok = extract_csrf(c.get(f"/labs/{slug}").data)
         c.post(f"/labs/{slug}/submit", data={"flag": app_mod.FLAGS[slug], "csrf_token": tok})
 
-    import re
+    r_soc = c.get("/certificate/soc-analyst")
+    assert r_soc.status_code == 200
+    soc_html = r_soc.data.decode("utf-8")
+    assert "Verified Completion Certificate" in soc_html
+    assert "SOC Analyst Path" in soc_html
+    m_soc = re.search(r"BAM-SOC-[A-F0-9]{8}", soc_html)
+    assert m_soc is not None
+    assert "qrMatrix" in soc_html and "barcodeBits" in soc_html
+
+    # Master 20/20 must STILL be locked after only 7 labs
+    r_master_locked = c.get("/certificate/master")
+    assert r_master_locked.status_code == 200 and "Completion Certificate Locked" in r_master_locked.data.decode("utf-8")
+
+    # Complete remaining labs -> Master VAPT + all 4 career paths unlock!
+    for obj in app_mod.OBJECTIVES:
+        slug = obj["slug"]
+        if slug in soc_mods:
+            continue
+        tok = extract_csrf(c.get(f"/labs/{slug}").data)
+        c.post(f"/labs/{slug}/submit", data={"flag": app_mod.FLAGS[slug], "csrf_token": tok})
 
     r_cert = c.get("/certificate")
     assert r_cert.status_code == 200
@@ -210,11 +232,17 @@ def test_student_workflow_labs_hints_scoring_and_certificate(pclient):
     assert "cert-canvas" in cert_html
     assert "Download High-Res PNG" in cert_html
     assert "RBL-" in cert_html
+    assert "BAM-DEF-" in cert_html and "BAM-JPT-" in cert_html and "BAM-API-" in cert_html
 
     m_code = re.search(r"RBL-[A-F0-9]{12}", cert_html)
     assert m_code is not None
     v_ok = c.get(f"/verify/{m_code.group(0)}")
-    assert v_ok.status_code == 200 and "Verified Authentic" in v_ok.data.decode("utf-8")
+    v_body = v_ok.data.decode("utf-8")
+    assert v_ok.status_code == 200 and "Verified Authentic" in v_body
+    assert "HMAC-SHA256 Signature Valid" in v_body and "CODE-128B" in v_body
+    # Public /verify?code=... lookup works for track certs too
+    v_lookup = c.get(f"/verify?code={m_soc.group(0)}", follow_redirects=True)
+    assert v_lookup.status_code == 200 and "SOC Analyst Path" in v_lookup.data.decode("utf-8")
     assert c.get("/verify/RBL-000000000000").status_code == 404
 
 

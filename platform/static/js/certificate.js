@@ -4,7 +4,7 @@
 
   var certData = JSON.parse(canvas.dataset.cert);
   var ctx = canvas.getContext("2d");
-  var W = 1600, H = 1130;
+  var W = 1600, H = 960;
   var theme = "obsidian";
   var customBgImg = null;
 
@@ -18,48 +18,233 @@
     c.closePath();
   }
 
-  function drawSeal(cx, cy, isDark) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    var teeth = 36;
-    ctx.beginPath();
-    for (var i = 0; i < teeth * 2; i++) {
-      var a = (Math.PI * i) / teeth;
-      var rad = i % 2 === 0 ? 96 : 86;
-      var px = Math.cos(a) * rad, py = Math.sin(a) * rad;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  function hexPath(c, cx, cy, r) {
+    c.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var a = (Math.PI / 3) * i - Math.PI / 2;
+      var px = cx + Math.cos(a) * r;
+      var py = cy + Math.sin(a) * r;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
     }
-    ctx.closePath();
-    var grad = ctx.createLinearGradient(-90, -90, 90, 90);
-    grad.addColorStop(0, "#FBBF24");
-    grad.addColorStop(0.5, "#D97706");
-    grad.addColorStop(1, "#F59E0B");
-    ctx.fillStyle = grad;
-    ctx.fill();
+    c.closePath();
+  }
 
-    ctx.beginPath();
-    ctx.arc(0, 0, 72, 0, Math.PI * 2);
-    ctx.fillStyle = isDark ? "#7F1D1D" : "#991B1B";
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "#FDE68A";
-    ctx.stroke();
+  function shieldPath(c, cx, cy, r) {
+    c.beginPath();
+    c.moveTo(cx, cy - r * 1.05);
+    c.lineTo(cx + r * 0.92, cy - r * 0.68);
+    c.lineTo(cx + r * 0.88, cy + r * 0.1);
+    c.quadraticCurveTo(cx + r * 0.65, cy + r * 0.78, cx, cy + r * 1.08);
+    c.quadraticCurveTo(cx - r * 0.65, cy + r * 0.78, cx - r * 0.88, cy + r * 0.1);
+    c.lineTo(cx - r * 0.92, cy - r * 0.68);
+    c.closePath();
+  }
 
-    ctx.beginPath();
-    ctx.arc(0, 0, 56, 0, Math.PI * 2);
-    ctx.setLineDash([6, 6]);
+  function star8Path(c, cx, cy, rOut, rIn) {
+    c.beginPath();
+    for (var i = 0; i < 16; i++) {
+      var r = i % 2 === 0 ? rOut : rIn;
+      var a = (Math.PI / 8) * i - Math.PI / 2;
+      var px = cx + Math.cos(a) * r;
+      var py = cy + Math.sin(a) * r;
+      if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath();
+  }
+
+  function drawTopographicMesh(isDark) {
+    ctx.save();
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = isDark ? "rgba(255,255,255,0.045)" : "rgba(15,23,42,0.06)";
+    for (var i = 0; i < 16; i++) {
+      var xBase = -60 + i * 30;
+      ctx.beginPath();
+      ctx.moveTo(xBase, -20);
+      ctx.bezierCurveTo(xBase + 170, H * 0.25, xBase - 120, H * 0.65, xBase + 90, H + 20);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBrandMarkTopRight(x, y, isDark) {
+    ctx.save();
+    // Minimal geometric cube/hex mark matching BE A MASTERMIND
+    hexPath(ctx, x - 235, y, 16);
     ctx.lineWidth = 2;
-    ctx.strokeStyle = "rgba(253,230,138,.65)";
+    ctx.strokeStyle = isDark ? "#E2E8F0" : "#0F172A";
     ctx.stroke();
-    ctx.setLineDash([]);
+    hexPath(ctx, x - 235, y, 8);
+    ctx.strokeStyle = certData.accent || "#F43F5E";
+    ctx.stroke();
 
-    ctx.fillStyle = "#FEF3C7";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = isDark ? "#F1F5F9" : "#0F172A";
+    ctx.font = "700 20px system-ui, -apple-system, sans-serif";
+    ctx.fillText("BE A MASTERMIND", x, y);
+    ctx.restore();
+  }
+
+  function drawCrest(cx, cy, isDark) {
+    ctx.save();
+    var kind = certData.crest || "master";
+    var c1 = certData.accent || "#F43F5E";
+    var c2 = certData.accent2 || "#38BDF8";
+
+    // Ambient volumetric aura behind emblem
+    var glow = ctx.createRadialGradient(cx, cy, 40, cx, cy, 240);
+    glow.addColorStop(0, isDark ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.05)");
+    glow.addColorStop(0.45, c1 + "26");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+    ctx.fill();
+
+    var rimGrad = ctx.createLinearGradient(cx - 170, cy - 170, cx + 170, cy + 170);
+    rimGrad.addColorStop(0, c1);
+    rimGrad.addColorStop(0.5, "#8B5CF6");
+    rimGrad.addColorStop(1, c2);
+
+    var faceGrad = ctx.createLinearGradient(cx - 150, cy - 160, cx + 150, cy + 160);
+    faceGrad.addColorStop(0, isDark ? "#1C212E" : "#1E293B");
+    faceGrad.addColorStop(0.55, isDark ? "#0D1017" : "#0F172A");
+    faceGrad.addColorStop(1, "#07080D");
+
+    // Outer shape per career track / master
+    if (kind === "def") {
+      shieldPath(ctx, cx, cy, 178);
+      ctx.fillStyle = faceGrad;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = rimGrad;
+      ctx.stroke();
+
+      shieldPath(ctx, cx, cy, 152);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.stroke();
+    } else if (kind === "jpt") {
+      star8Path(ctx, cx, cy, 188, 146);
+      ctx.fillStyle = faceGrad;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = rimGrad;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 118, 0, Math.PI * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = c1;
+      ctx.stroke();
+      // Reticle crosshairs
+      [[-132, 0, -96, 0], [96, 0, 132, 0], [0, -132, 0, -96], [0, 96, 0, 132]].forEach(function (ln) {
+        ctx.beginPath();
+        ctx.moveTo(cx + ln[0], cy + ln[1]);
+        ctx.lineTo(cx + ln[2], cy + ln[3]);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = c1;
+        ctx.stroke();
+      });
+    } else {
+      hexPath(ctx, cx, cy, 184);
+      ctx.fillStyle = faceGrad;
+      ctx.fill();
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = rimGrad;
+      ctx.stroke();
+
+      hexPath(ctx, cx, cy, 158);
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(255,255,255,0.14)";
+      ctx.stroke();
+
+      if (kind === "soc") {
+        // Radar sweep rings
+        [124, 90, 56].forEach(function (r) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, Math.PI * 2);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(56,189,248,0.28)";
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + 88, cy - 88);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = c1;
+        ctx.stroke();
+      } else if (kind === "api") {
+        // Violet circuit nodes at vertices
+        for (var vi = 0; vi < 6; vi++) {
+          var va = (Math.PI / 3) * vi - Math.PI / 2;
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(va) * 158, cy + Math.sin(va) * 158, 7, 0, Math.PI * 2);
+          ctx.fillStyle = c1;
+          ctx.fill();
+        }
+      } else {
+        // Master etched top & bottom circuit lines
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.lineWidth = 1.6;
+        [[-70, -135, -35, -95], [70, -135, 35, -95], [-40, -146, -20, -108], [40, -146, 20, -108],
+         [-70, 135, -35, 95], [70, 135, 35, 95]].forEach(function (l) {
+          ctx.beginPath();
+          ctx.moveTo(cx + l[0], cy + l[1]);
+          ctx.lineTo(cx + l[2], cy + l[3]);
+          ctx.stroke();
+        });
+      }
+    }
+
+    // Center typography inside crest
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = "800 34px Georgia, serif";
-    ctx.fillText("RB", 0, -6);
-    ctx.font = "700 12px system-ui, sans-serif";
-    ctx.fillText("VERIFIED LAB", 0, 24);
+    ctx.fillStyle = "#F8FAFC";
+    ctx.font = "800 58px system-ui, -apple-system, sans-serif";
+    ctx.fillText(certData.crestTop || "BAM", cx, cy - 14);
+
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font = "700 17px ui-monospace, Consolas, monospace";
+    ctx.fillText(certData.crestSub || "VAPT MASTER", cx, cy + 36);
+
+    ctx.fillStyle = c1;
+    ctx.font = "700 13px ui-monospace, Consolas, monospace";
+    ctx.fillText(kind === "master" ? "COMPLETION" : "BAM", cx, cy + 72);
+    ctx.restore();
+  }
+
+  function drawBarcode(x, y, w, h, bits, isDark) {
+    if (!bits) return;
+    ctx.save();
+    ctx.fillStyle = isDark ? "#F8FAFC" : "#0F172A";
+    var modW = w / bits.length;
+    for (var i = 0; i < bits.length; i++) {
+      if (bits.charAt(i) === "1") {
+        ctx.fillRect(x + i * modW, y, Math.ceil(modW), h);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawQR(x, y, sizePx, matrix) {
+    if (!matrix || !matrix.length) return;
+    ctx.save();
+    var pad = 10;
+    roundRect(ctx, x - pad, y - pad, sizePx + pad * 2, sizePx + pad * 2, 8);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fill();
+
+    var n = matrix.length;
+    var cell = sizePx / n;
+    ctx.fillStyle = "#06070B";
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (matrix[r][c]) {
+          ctx.fillRect(x + c * cell, y + r * cell, Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
     ctx.restore();
   }
 
@@ -67,167 +252,138 @@
     if (customBgImg) {
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(customBgImg, 0, 0, W, H);
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#0F172A";
-      ctx.font = "800 64px Georgia, 'Times New Roman', serif";
-      ctx.fillText(certData.fullName, W / 2, H * 0.49);
-      ctx.fillStyle = "#334155";
-      ctx.font = "600 22px system-ui, sans-serif";
-      ctx.fillText(certData.issued + "  \u00B7  ID: " + certData.certCode, W / 2, H * 0.84);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 62px system-ui, sans-serif";
+      ctx.fillText(certData.fullName, 110, H * 0.45);
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = "600 18px ui-monospace, Consolas, monospace";
+      ctx.fillText("ID: " + certData.certCode + "  ·  " + certData.issued, 110, H * 0.88);
+      drawBarcode(110, H * 0.77, 360, 48, certData.barcodeBits, true);
+      drawQR(W - 220, H - 220, 112, certData.qrMatrix);
       return;
     }
 
     var isDark = theme === "obsidian";
-    var bgMain = isDark ? "#0B0F18" : "#FCFBF7";
-    var bgPanel = isDark ? "#111827" : "#FFFFFF";
+    var bgMain = isDark ? "#07080D" : "#F8FAFC";
     var textMain = isDark ? "#F8FAFC" : "#0F172A";
     var textMuted = isDark ? "#94A3B8" : "#475569";
-    var accent = isDark ? "#F59E0B" : "#B45309";
-    var crimson = "#E11D48";
-    var borderSoft = isDark ? "rgba(245,158,11,0.28)" : "rgba(180,83,9,0.28)";
+    var accent = certData.accent || "#F43F5E";
+    var hairline = isDark ? "rgba(255,255,255,0.10)" : "rgba(15,23,42,0.12)";
 
+    // Pure edge-to-edge matte obsidian backdrop (zero colorful rectangular border!)
     ctx.fillStyle = bgMain;
     ctx.fillRect(0, 0, W, H);
 
-    var spot = ctx.createRadialGradient(W * 0.5, H * 0.35, 80, W * 0.5, H * 0.4, 820);
-    spot.addColorStop(0, isDark ? "rgba(225,29,72,0.12)" : "rgba(245,158,11,0.08)");
+    // Subtle right volumetric spotlight behind crest
+    var spot = ctx.createRadialGradient(W * 0.75, H * 0.46, 20, W * 0.75, H * 0.46, 520);
+    spot.addColorStop(0, isDark ? "rgba(139,92,246,0.08)" : "rgba(15,23,42,0.04)");
     spot.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = spot;
     ctx.fillRect(0, 0, W, H);
 
-    roundRect(ctx, 42, 42, W - 84, H - 84, 20);
-    ctx.fillStyle = bgPanel;
+    drawTopographicMesh(isDark);
+
+    // Top-left sleek pill badge
+    roundRect(ctx, 96, 68, 340, 42, 21);
+    ctx.fillStyle = isDark ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.06)";
     ctx.fill();
-
-    roundRect(ctx, 58, 58, W - 116, H - 116, 14);
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = accent;
-    ctx.stroke();
-
-    roundRect(ctx, 72, 72, W - 144, H - 144, 10);
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = borderSoft;
-    ctx.stroke();
-
-    var corners = [[72, 72, 1, 1], [W - 72, 72, -1, 1], [72, H - 72, 1, -1], [W - 72, H - 72, -1, -1]];
-    corners.forEach(function (pt) {
-      ctx.beginPath();
-      ctx.moveTo(pt[0], pt[1] + pt[3] * 46);
-      ctx.lineTo(pt[0], pt[1]);
-      ctx.lineTo(pt[0] + pt[2] * 46, pt[1]);
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = crimson;
-      ctx.stroke();
-    });
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = crimson;
-    ctx.font = "800 18px system-ui, sans-serif";
-    ctx.fillText("BE A MASTERMIND  \u2022  ROCK BANK LAB 2.0", 120, 142);
-
-    ctx.fillStyle = textMuted;
-    ctx.font = "600 14px system-ui, sans-serif";
-    ctx.fillText("OFFENSIVE & DEFENSIVE BANKING CYBER RANGE", 120, 168);
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = textMuted;
-    ctx.font = "600 13px ui-monospace, Consolas, monospace";
-    ctx.fillText("CREDENTIAL ID", W - 120, 136);
-    ctx.fillStyle = accent;
-    ctx.font = "800 20px ui-monospace, Consolas, monospace";
-    ctx.fillText(certData.certCode, W - 120, 164);
-
-    ctx.beginPath();
-    ctx.moveTo(120, 198);
-    ctx.lineTo(W - 120, 198);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = borderSoft;
+    ctx.strokeStyle = hairline;
     ctx.stroke();
 
     ctx.textAlign = "center";
-    ctx.fillStyle = textMain;
-    ctx.font = "700 62px Georgia, 'Times New Roman', serif";
-    ctx.fillText("Certificate of Practical Mastery", W / 2, 290);
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = isDark ? "#E2E8F0" : "#1E293B";
+    ctx.font = "700 13.5px ui-monospace, Consolas, monospace";
+    ctx.fillText("CERTIFICATE OF COMPLETION", 96 + 170, 89);
 
-    ctx.fillStyle = textMuted;
-    ctx.font = "600 18px system-ui, sans-serif";
-    ctx.fillText("THIS CREDENTIAL PROUDLY CERTIFIES THAT", W / 2, 354);
+    // Top-right wordmark
+    drawBrandMarkTopRight(W - 96, 89, isDark);
 
+    // Left Column Content
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
     ctx.fillStyle = accent;
-    ctx.font = "800 68px Georgia, 'Times New Roman', serif";
-    ctx.fillText(certData.fullName, W / 2, 444);
-
-    var nameW = Math.min(820, Math.max(380, ctx.measureText(certData.fullName).width + 80));
-    ctx.beginPath();
-    ctx.moveTo((W - nameW) / 2, 466);
-    ctx.lineTo((W + nameW) / 2, 466);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = crimson;
-    ctx.stroke();
-
-    ctx.fillStyle = textMuted;
-    ctx.font = "600 19px ui-monospace, Consolas, monospace";
-    ctx.fillText(certData.handle + "  \u00B7  " + certData.cohort, W / 2, 502);
+    ctx.font = "700 17px ui-monospace, Consolas, monospace";
+    ctx.fillText(certData.trackBadge + "  //  COMPLETION CREDENTIAL", 96, 290);
 
     ctx.fillStyle = textMain;
-    ctx.font = "500 22px system-ui, sans-serif";
+    ctx.font = "800 66px system-ui, -apple-system, sans-serif";
+    ctx.fillText(certData.fullName, 96, 370);
+
+    ctx.fillStyle = textMuted;
+    ctx.font = "500 22px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      "has investigated, exploited, and verified all " + certData.solved + " / " + certData.totalActive +
-      " OWASP Web Application Security objectives",
-      W / 2, 574
+      "has completed all " + certData.solved + " / " + certData.totalActive +
+      " hands-on practical modules in " + certData.trackTitle,
+      96, 434
     );
     ctx.fillText(
-      "inside the simulated ROCK BANK LAB environment, achieving " + certData.score + " / " + certData.maxScore + " points.",
-      W / 2, 608
+      "within the BE A MASTERMIND (ROCK BANK LAB 2.0) training environment (" +
+      certData.score + " / " + certData.maxScore + " pts).",
+      96, 468
     );
 
-    var pills = (certData.categories || []).slice(0, 5);
-    var pillW = 240, pillH = 40, gap = 16;
-    var totalW = pills.length * pillW + Math.max(0, pills.length - 1) * gap;
-    var px = (W - totalW) / 2;
+    // Clean subtle domain pills below text
+    var pills = (certData.categories || []).slice(0, 4);
+    var px = 96;
     pills.forEach(function (cat) {
-      roundRect(ctx, px, 668, pillW, pillH, 20);
-      ctx.fillStyle = isDark ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.04)";
+      var lbl = cat.length > 22 ? cat.slice(0, 20) + "\u2026" : cat;
+      ctx.font = "600 13px ui-monospace, Consolas, monospace";
+      var pw = Math.max(130, ctx.measureText(lbl).width + 32);
+      if (px + pw > 920) return;
+      roundRect(ctx, px, 514, pw, 34, 17);
+      ctx.fillStyle = isDark ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.05)";
       ctx.fill();
       ctx.lineWidth = 1;
-      ctx.strokeStyle = borderSoft;
+      ctx.strokeStyle = hairline;
       ctx.stroke();
 
-      ctx.fillStyle = textMain;
-      ctx.font = "600 13.5px system-ui, sans-serif";
+      ctx.fillStyle = textMuted;
       ctx.textAlign = "center";
-      var label = cat.length > 26 ? cat.slice(0, 24) + "\u2026" : cat;
-      ctx.fillText("\u2713  " + label, px + pillW / 2, 693);
-      px += pillW + gap;
+      ctx.textBaseline = "middle";
+      ctx.fillText(lbl, px + pw / 2, 531);
+      px += pw + 10;
     });
 
-    drawSeal(W / 2, 875, isDark);
+    // Right Centerpiece Crest Emblem
+    drawCrest(1225, 445, isDark);
+
+    // Bottom-left: Optical Code-128B Barcode + Credential Metadata
+    drawBarcode(96, 725, 360, 56, certData.barcodeBits, isDark);
 
     ctx.textAlign = "left";
-    ctx.fillStyle = textMain;
-    ctx.font = "700 22px system-ui, sans-serif";
-    ctx.fillText(certData.issued, 130, 882);
-    ctx.beginPath(); ctx.moveTo(130, 898); ctx.lineTo(480, 898);
-    ctx.lineWidth = 1.5; ctx.strokeStyle = borderSoft; ctx.stroke();
+    ctx.textBaseline = "alphabetic";
     ctx.fillStyle = textMuted;
-    ctx.font = "600 14px system-ui, sans-serif";
-    ctx.fillText("DATE ISSUED (UTC)", 130, 922);
+    ctx.font = "600 14px ui-monospace, Consolas, monospace";
+    ctx.fillText("ID: " + certData.certCode, 96, 815);
+    ctx.fillText("ISSUED: " + certData.issued + " UTC", 96, 840);
+    ctx.fillText("SCOPE: " + certData.scope, 96, 865);
     ctx.fillStyle = accent;
-    ctx.font = "600 13px ui-monospace, Consolas, monospace";
-    ctx.fillText("Verify: rockbank-academy.onrender.com" + certData.verifyPath, 130, 956);
+    ctx.fillText("SIG: HMAC-SHA256-" + (certData.sigHmac || ""), 96, 890);
 
+    // Bottom-right: Signature + Genuine Scannable QR Code
     ctx.textAlign = "right";
     ctx.fillStyle = textMain;
     ctx.font = "italic 700 34px Georgia, 'Times New Roman', serif";
-    ctx.fillText("Arnab Halder", W - 130, 880);
-    ctx.beginPath(); ctx.moveTo(W - 480, 898); ctx.lineTo(W - 130, 898);
-    ctx.lineWidth = 1.5; ctx.strokeStyle = borderSoft; ctx.stroke();
+    ctx.fillText("Arnab Halder", W - 260, 822);
+
+    ctx.beginPath();
+    ctx.moveTo(W - 490, 838);
+    ctx.lineTo(W - 255, 838);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = hairline;
+    ctx.stroke();
+
     ctx.fillStyle = textMuted;
-    ctx.font = "600 14px system-ui, sans-serif";
-    ctx.fillText("FOUNDER & LEAD DEVELOPER, BE A MASTERMIND", W - 130, 922);
-    ctx.fillStyle = textMuted;
-    ctx.font = "500 13px system-ui, sans-serif";
-    ctx.fillText("Simulated Educational Security Lab", W - 130, 956);
+    ctx.font = "600 13.5px system-ui, sans-serif";
+    ctx.fillText("Arnab Halder \u2014 Founder, BE A MASTERMIND", W - 260, 865);
+    ctx.font = "500 12px ui-monospace, Consolas, monospace";
+    ctx.fillText("Verify: /verify/" + certData.certCode, W - 260, 890);
+
+    // Scannable QR Block bottom-right
+    drawQR(W - 210, 756, 114, certData.qrMatrix);
   }
 
   if (certData.customBgUrl) {
@@ -266,7 +422,7 @@
   if (dlBtn) {
     dlBtn.addEventListener("click", function () {
       var a = document.createElement("a");
-      a.download = "ROCK-BANK-LAB-Certificate-" + certData.certCode + ".png";
+      a.download = "BE-A-MASTERMIND-" + certData.certCode + ".png";
       a.href = canvas.toDataURL("image/png");
       a.click();
     });

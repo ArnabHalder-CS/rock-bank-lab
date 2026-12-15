@@ -1,26 +1,91 @@
 {% extends "base.html" %}
-{% block title %}Completion Certificate -- ROCK BANK ACADEMY{% endblock %}
+{% block title %}Completion Certificates -- BE A MASTERMIND | ROCK BANK LAB{% endblock %}
 {% block content %}
-{% if eligible %}
 <style>
+  .cert-vault-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:22px}
+  .cert-vault-card{background:var(--panel);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;transition:border-color .15s,transform .15s}
+  .cert-vault-card.is-active{border-color:rgba(244,63,94,.55);box-shadow:0 0 24px rgba(244,63,94,.14)}
+  .cert-vault-card:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+  .cert-vault-top{display:flex;align-items:center;gap:12px}
+  .cert-crest-mini{width:46px;height:46px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
   .cert-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
   .cert-actions{display:flex;flex-wrap:wrap;gap:8px}
-  .cert-stage{background:#090D16;border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;justify-content:center;align-items:center}
-  #cert-canvas{width:100%;max-width:1020px;height:auto;border-radius:10px;box-shadow:0 24px 60px rgba(0,0,0,.55);display:block}
+  .cert-stage{background:#050609;border:1px solid var(--border);border-radius:16px;padding:18px;display:flex;justify-content:center;align-items:center}
+  #cert-canvas{width:100%;max-width:1060px;height:auto;border-radius:10px;box-shadow:0 28px 70px rgba(0,0,0,.65);display:block}
   .cert-meta-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--border);font-size:13px}
   @media print{
     @page{size:A4 landscape;margin:0}
-    .sidebar,.topbar,.cert-toolbar,.cert-meta-bar,.flash{display:none!important}
+    .sidebar,.topbar,.cert-toolbar,.cert-meta-bar,.cert-vault-grid,.cert-exam-note,.flash{display:none!important}
     .main-area{margin-left:0!important;padding:0!important}
     .cert-stage{border:0;padding:0;background:transparent}
     #cert-canvas{max-width:100%!important;width:100vw!important;box-shadow:none;border-radius:0}
   }
 </style>
 
+<div class="section-head" style="margin-bottom:10px">
+  <div>
+    <h1>Completion Certificate Vault</h1>
+    <div class="muted">Earn official <strong>Completion Certificates</strong> for each of the 4 Career Paths plus the flagship 20/20 Web VAPT Completion credential &mdash; every credential carries a unique ID, Code-128 optical barcode, scannable QR, and HMAC-SHA256 signature.</div>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('verify_lookup') }}" target="_blank" rel="noopener">Verify Any Credential ID &rarr;</a>
+</div>
+
+<div class="panel cert-exam-note" style="padding:12px 16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-color:rgba(139,92,246,.32)">
+  <div style="font-size:13px">
+    <strong>Roadmap Note:</strong> These are lab <strong>Completion Certificates</strong> verifying hands-on module completion. Graded <strong>Proctored Certification Exams</strong> are coming soon!
+  </div>
+  <span class="badge badge-blue">5 Completion Credentials</span>
+</div>
+
+<!-- 5-Certificate Vault Cards -->
+<section class="cert-vault-grid" aria-label="All 5 Completion Credentials">
+  {% for tr in tracks_summary %}
+  <div class="cert-vault-card {{ 'is-active' if active_track.slug == tr.slug }}">
+    <div class="cert-vault-top">
+      <div class="cert-crest-mini" aria-hidden="true">
+        {% if tr.crest == 'def' %}
+          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><path d="M24 4 40 10v13c0 11-7 18-16 21-9-3-16-10-16-21V10L24 4Z" stroke="#39D353" stroke-width="2" fill="#0B1310"/><text x="24" y="25" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">DEF</text><text x="24" y="34" text-anchor="middle" fill="#39D353" font-size="6.5" font-weight="700">BAM</text></svg>
+        {% elif tr.crest == 'soc' %}
+          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><polygon points="24,4 41,14 41,34 24,44 7,34 7,14" stroke="#38BDF8" stroke-width="2" fill="#09131C"/><circle cx="24" cy="24" r="11" stroke="rgba(56,189,248,.4)" stroke-width="1"/><text x="24" y="26" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">SOC</text><text x="24" y="35" text-anchor="middle" fill="#38BDF8" font-size="6.5" font-weight="700">BAM</text></svg>
+        {% elif tr.crest == 'jpt' %}
+          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><polygon points="24,4 29,12 39,9 36,19 44,24 36,29 39,39 29,36 24,44 19,36 9,39 12,29 4,24 12,19 9,9 19,12" stroke="#F43F5E" stroke-width="1.8" fill="#15090E"/><text x="24" y="26" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">JPT</text><text x="24" y="35" text-anchor="middle" fill="#F43F5E" font-size="6.5" font-weight="700">BAM</text></svg>
+        {% elif tr.crest == 'api' %}
+          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><polygon points="24,4 41,14 41,34 24,44 7,34 7,14" stroke="#8B5CF6" stroke-width="2" fill="#110C1D"/><text x="24" y="26" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">API</text><text x="24" y="35" text-anchor="middle" fill="#A78BFA" font-size="6.5" font-weight="700">BAM</text></svg>
+        {% else %}
+          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="cm" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F43F5E"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs><polygon points="24,4 41,14 41,34 24,44 7,34 7,14" stroke="url(#cm)" stroke-width="2.2" fill="#0B0D14"/><text x="24" y="25" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">BAM</text><text x="24" y="34" text-anchor="middle" fill="#CBD5E1" font-size="6" font-weight="700">VAPT</text></svg>
+        {% endif %}
+      </div>
+      <div style="min-width:0;flex:1">
+        <span class="badge" style="margin-bottom:4px">{{ tr.track_badge }}</span>
+        <div style="font-weight:700;font-size:13.5px;color:#fff;line-height:1.25">{{ tr.title }}</div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px" class="muted">
+        <span>{{ tr.done }} / {{ tr.total }} modules</span>
+        <strong>{{ tr.percent }}%</strong>
+      </div>
+      <div class="bar" style="margin:6px 0 0"><div class="bar-fill {{ 'bar-fill-orange' if tr.slug == 'master' }}" style="width:{{ tr.percent }}%"></div></div>
+    </div>
+    {% if tr.eligible %}
+      <div style="font:600 11px/1.2 var(--mono);color:#94A3B8">ID: <code>{{ tr.cert_code }}</code></div>
+      <a class="btn {{ 'btn-orange' if active_track.slug == tr.slug else 'btn-ghost' }} btn-sm" style="width:100%" href="{{ url_for('certificate', track_slug=tr.slug) }}">
+        {{ 'Viewing Certificate' if active_track.slug == tr.slug else 'View Certificate' }}
+      </a>
+    {% elif tr.slug == 'master' %}
+      <a class="btn btn-ghost btn-sm" style="width:100%" href="{{ url_for('labs') }}">Continue 20 Labs</a>
+    {% else %}
+      <a class="btn btn-ghost btn-sm" style="width:100%" href="{{ url_for('career_path_detail', slug=tr.slug) }}">Open Path</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+{% if eligible %}
 <div class="cert-toolbar">
   <div>
-    <h1 style="margin:0">Verified Completion Certificate</h1>
-    <div class="muted">Custom rendered at 1600&times;1130 high resolution &middot; Credential ID: <code>{{ cert_code }}</code></div>
+    <h2 style="margin:0;font-size:20px">Verified Completion Certificate &mdash; {{ active_track.title }}</h2>
+    <div class="muted">Rendered at 1600&times;960 high resolution &middot; Credential ID: <code>{{ cert_code }}</code> &middot; Signature: <code>HMAC-{{ sig_hmac[:8] }}</code></div>
   </div>
   <div class="cert-actions">
     <label class="btn btn-ghost btn-sm" style="cursor:pointer;margin:0">
@@ -31,7 +96,7 @@
     <button class="btn btn-orange btn-sm" id="btn-download-png" type="button">Download High-Res PNG</button>
     <button class="btn btn-ghost btn-sm" id="btn-print-pdf" type="button">Print / Save PDF</button>
     <a class="btn btn-ghost btn-sm" href="{{ url_for('verify_certificate', cert_code=cert_code) }}" target="_blank" rel="noopener">Verify Link</a>
-    <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name={{ 'ROCK BANK LAB 2.0 — Practical Web Application Security'|urlencode }}&organizationName={{ 'BE A MASTERMIND'|urlencode }}&certId={{ cert_code|urlencode }}&certUrl={{ verify_url|urlencode }}" target="_blank" rel="noopener">Add to LinkedIn</a>
+    <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name={{ ('BE A MASTERMIND -- ' ~ active_track.title ~ ' (Completion)')|urlencode }}&organizationName={{ 'BE A MASTERMIND'|urlencode }}&certId={{ cert_code|urlencode }}&certUrl={{ verify_url|urlencode }}" target="_blank" rel="noopener">Add to LinkedIn</a>
   </div>
 </div>
 
@@ -40,32 +105,51 @@
   "handle": "@" ~ u.username,
   "cohort": u.cohort_name or "Independent",
   "certCode": cert_code,
+  "trackSlug": active_track.slug,
+  "trackBadge": active_track.track_badge,
+  "trackTitle": active_track.title,
+  "scope": active_track.scope,
+  "crest": active_track.crest,
+  "crestTop": active_track.crest_top,
+  "crestSub": active_track.crest_sub,
+  "accent": active_track.accent,
+  "accent2": active_track.accent2,
   "issued": issued_date[:10],
-  "solved": stats.completed_count,
-  "totalActive": stats.total_active,
-  "score": stats.total_score,
-  "maxScore": stats.max_score,
+  "solved": active_track.done,
+  "totalActive": active_track.total,
+  "score": active_track.score,
+  "maxScore": active_track.max_score,
   "categories": categories,
+  "sigHmac": sig_hmac,
   "verifyPath": "/verify/" ~ cert_code,
+  "qrMatrix": qr_matrix,
+  "barcodeBits": barcode_bits,
   "customBgUrl": custom_cert_bg
 } %}
 <div class="cert-stage">
-  <canvas id="cert-canvas" width="1600" height="1130" data-cert='{{ cert_payload|tojson }}' aria-label="Certificate of Completion for {{ u.full_name }}"></canvas>
+  <canvas id="cert-canvas" width="1600" height="960" data-cert='{{ cert_payload|tojson }}' aria-label="Completion Certificate for {{ u.full_name }}"></canvas>
 </div>
 
 <div class="cert-meta-bar">
-  <div><strong>Public Verification URL:</strong> <code id="verify-url-text">{{ verify_url }}</code></div>
+  <div>
+    <strong>Public Verification URL:</strong> <code id="verify-url-text">{{ verify_url }}</code>
+    &middot; <span class="muted">Code-128B Barcode &amp; QR Embedded</span>
+  </div>
   <button class="btn btn-ghost btn-sm" id="btn-copy-verify" type="button">Copy Verification Link</button>
 </div>
 
 <script src="{{ url_for('static', filename='js/certificate.js') }}"></script>
 {% else %}
-<div class="panel" style="max-width:660px;margin:0 auto">
-  <h1>Completion Certificate</h1>
-  <p>Complete all active vulnerability objectives to unlock your custom high-resolution PNG/PDF certificate and public verification link.</p>
-  <p><strong>Current Progress:</strong> {{ stats.completed_count }} / {{ stats.total_active }} objectives ({{ stats.percent }}%)</p>
-  <div class="bar" style="margin-bottom:16px"><div class="bar-fill" style="width:{{ stats.percent }}%"></div></div>
-  <a class="btn btn-primary" href="{{ url_for('labs') }}">Continue Labs</a>
+<div class="panel" style="max-width:720px;margin:0 auto">
+  <h2>{{ active_track.title }} &mdash; Completion Certificate Locked</h2>
+  <p>Complete all {{ active_track.total }} objectives in <strong>{{ active_track.title }}</strong> to unlock your official full-bleed Completion Certificate, Code-128 barcode, live QR code, and public verification link.</p>
+  <p><strong>Current Progress:</strong> {{ active_track.done }} / {{ active_track.total }} objectives ({{ active_track.percent }}%)</p>
+  <div class="bar" style="margin-bottom:16px"><div class="bar-fill" style="width:{{ active_track.percent }}%"></div></div>
+  {% if active_track.slug == 'master' %}
+    <a class="btn btn-orange" href="{{ url_for('labs') }}">Continue All 20 Labs</a>
+  {% else %}
+    <a class="btn btn-orange" href="{{ url_for('career_path_detail', slug=active_track.slug) }}">Continue {{ active_track.title }}</a>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}

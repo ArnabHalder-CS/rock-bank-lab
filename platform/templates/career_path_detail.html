@@ -13,7 +13,12 @@
     <div style="min-width:200px">
       <div class="muted">Track Completion: <strong style="color:#fff">{{ done_cnt }} / {{ modules|length }} ({{ pct }}%)</strong></div>
       <div class="bar"><div class="bar-fill" style="width:{{ pct }}%"></div></div>
-      <a class="btn btn-orange btn-sm" href="{{ url_for('attack_box') }}">Launch Attack Box</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-orange btn-sm" href="{{ url_for('attack_box') }}">Launch Attack Box</a>
+        <a class="btn {{ 'btn-ok' if done_cnt == modules|length else 'btn-ghost' }} btn-sm" href="{{ url_for('certificate', track_slug=cp.slug) }}">
+          {{ 'Claim Track Certificate' if done_cnt == modules|length else 'Path Certificate' }}
+        </a>
+      </div>
     </div>
   </div>
 </div>

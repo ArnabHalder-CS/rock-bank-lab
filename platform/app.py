@@ -28,6 +28,7 @@ import bcrypt
 import requests as http_client
 from werkzeug.middleware.proxy_fix import ProxyFix
 
+from cert_codes import encode_code128b, encode_qr_matrix
 from db_compat import INTEGRITY_ERRORS, is_postgres_enabled, open_platform_connection
 from flask import (
     Flask,
@@ -255,6 +256,10 @@ CREATE TABLE IF NOT EXISTS certificates (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     cert_code TEXT UNIQUE NOT NULL,
     user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    track_slug TEXT NOT NULL DEFAULT 'master',
+    credential_title TEXT NOT NULL DEFAULT '',
+    track_badge TEXT NOT NULL DEFAULT 'BAM-VAPT',
+    sig_hmac TEXT NOT NULL DEFAULT '',
     full_name TEXT NOT NULL,
     username TEXT NOT NULL,
     cohort_name TEXT NOT NULL DEFAULT 'Independent',
@@ -381,6 +386,15 @@ def _migrate_existing_columns(c):
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_users_google_sub "
         "ON platform_users(google_sub) WHERE google_sub IS NOT NULL"
     )
+    cert_cols = {r["name"] for r in c.execute("PRAGMA table_info(certificates)").fetchall()}
+    for col, sql_def in (
+        ("track_slug", "TEXT NOT NULL DEFAULT 'master'"),
+        ("credential_title", "TEXT NOT NULL DEFAULT ''"),
+        ("track_badge", "TEXT NOT NULL DEFAULT 'BAM-VAPT'"),
+        ("sig_hmac", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        if col not in cert_cols:
+            c.execute(f"ALTER TABLE certificates ADD COLUMN {col} {sql_def}")
 
 
 def ensure_schema_and_seed():
@@ -2078,58 +2092,232 @@ def profile():
     )
 
 
-@app.route("/certificate")
-@student_required
-def certificate():
-    u = current_user()
-    stats = get_student_stats(u["id"])
-    eligible = stats["total_active"] > 0 and stats["completed_count"] == stats["total_active"]
-    cert_code = None
-    issued_date = utcnow()
-    verify_url = ""
-    if eligible:
-        digest = hashlib.sha256(f"{u['id']}:{u['username']}:{stats['total_score']}".encode()).hexdigest()[:12].upper()
-        cert_code = f"RBL-{digest}"
-        c = get_db()
-        existing = c.execute("SELECT issued_at FROM certificates WHERE cert_code = ?", (cert_code,)).fetchone()
-        if existing:
-            issued_date = existing["issued_at"]
-        else:
+CERT_TRACK_SPECS = [
+    {
+        "slug": "master",
+        "code_prefix": "RBL",
+        "track_badge": "BAM-VAPT",
+        "crest": "master",
+        "crest_top": "BAM",
+        "crest_sub": "VAPT MASTER",
+        "title": "Web Application VAPT Mastery",
+        "headline": "Completion Certificate — Full Web VAPT Range",
+        "scope": "All 20 OWASP Web & API Objectives",
+        "accent": "#F43F5E",
+        "accent2": "#38BDF8",
+    },
+    {
+        "slug": "soc-analyst",
+        "code_prefix": "BAM-SOC",
+        "track_badge": "BAM-SOC",
+        "crest": "soc",
+        "crest_top": "SOC",
+        "crest_sub": "ANALYST",
+        "title": "SOC Analyst Path",
+        "headline": "Completion Certificate — SOC Analyst",
+        "scope": "Threat Triage, Logs & Access Auditing",
+        "accent": "#38BDF8",
+        "accent2": "#2563EB",
+    },
+    {
+        "slug": "junior-defense-specialist",
+        "code_prefix": "BAM-DEF",
+        "track_badge": "BAM-DEF",
+        "crest": "def",
+        "crest_top": "DEF",
+        "crest_sub": "DEFENSE SPECIALIST",
+        "title": "Junior Web Defense Specialist Path",
+        "headline": "Completion Certificate — Web Defense",
+        "scope": "Secure Coding, Session & AppSec Hardening",
+        "accent": "#39D353",
+        "accent2": "#059669",
+    },
+    {
+        "slug": "junior-penetration-tester",
+        "code_prefix": "BAM-JPT",
+        "track_badge": "BAM-JPT",
+        "crest": "jpt",
+        "crest_top": "JPT",
+        "crest_sub": "PENETRATION TESTER",
+        "title": "Junior Penetration Tester Path",
+        "headline": "Completion Certificate — Junior Pentester",
+        "scope": "Web Exploitation & Reconnaissance VAPT",
+        "accent": "#F43F5E",
+        "accent2": "#FB923C",
+    },
+    {
+        "slug": "app-api-security-engineer",
+        "code_prefix": "BAM-API",
+        "track_badge": "BAM-API",
+        "crest": "api",
+        "crest_top": "API",
+        "crest_sub": "SECURITY ENGINEER",
+        "title": "Application & API Security Engineer Path",
+        "headline": "Completion Certificate — App & API Security",
+        "scope": "JWT, SSRF, XXE, Deserialization & Concurrency",
+        "accent": "#8B5CF6",
+        "accent2": "#38BDF8",
+    },
+]
+CERT_TRACKS_BY_SLUG = {spec["slug"]: spec for spec in CERT_TRACK_SPECS}
+
+
+def _cert_hmac(cert_code: str, user_id: int, track_slug: str, completed_count: int) -> str:
+    secret = (app.secret_key or "rockbank-dev-cert-key").encode("utf-8")
+    msg = f"{cert_code}|{user_id}|{track_slug}|{completed_count}".encode("utf-8")
+    return hmac.new(secret, msg, hashlib.sha256).hexdigest()[:16].upper()
+
+
+def _evaluate_track_eligibility(spec: dict, stats: dict) -> dict:
+    slug = spec["slug"]
+    if slug == "master":
+        done = stats["completed_count"]
+        total = stats["total_active"]
+        pct = stats["percent"]
+        score = stats["total_score"]
+        max_score = stats["max_score"]
+        skills = list(CATEGORIES)
+    else:
+        cp = CAREER_PATHS_BY_SLUG[slug]
+        cp_stat = next((c for c in stats["career_paths"] if c["slug"] == slug), None)
+        done = cp_stat["done"] if cp_stat else 0
+        total = cp_stat["total"] if cp_stat else len(cp["modules"])
+        pct = cp_stat["percent"] if cp_stat else 0
+        done_objs = [OBJECTIVES_BY_SLUG[m] for m in cp["modules"] if m in stats["completed_by_slug"]]
+        score = sum(o["points"] for o in done_objs)
+        max_score = sum(OBJECTIVES_BY_SLUG[m]["points"] for m in cp["modules"])
+        skills = [OBJECTIVES_BY_SLUG[m]["title"].split(" ")[0:3] for m in cp["modules"][:5]]
+        skills = [" ".join(s) for s in skills]
+    eligible = total > 0 and done >= total
+    return {
+        **spec,
+        "done": done,
+        "total": total,
+        "percent": pct,
+        "score": score,
+        "max_score": max_score,
+        "skills": skills,
+        "eligible": eligible,
+    }
+
+
+def _issue_or_fetch_certificate(u, track_eval: dict):
+    slug = track_eval["slug"]
+    seed_str = f"{u['id']}:{u['username']}:{slug}:{track_eval['done']}"
+    digest_len = 12 if slug == "master" else 8
+    digest = hashlib.sha256(seed_str.encode()).hexdigest()[:digest_len].upper()
+    cert_code = f"{track_eval['code_prefix']}-{digest}"
+    sig_hmac = _cert_hmac(cert_code, u["id"], slug, track_eval["done"])
+    c = get_db()
+    existing = c.execute(
+        "SELECT issued_at, sig_hmac FROM certificates WHERE cert_code = ?",
+        (cert_code,),
+    ).fetchone()
+    if existing:
+        issued_date = existing["issued_at"]
+        if not existing["sig_hmac"]:
             c.execute(
-                "INSERT OR IGNORE INTO certificates "
-                "(cert_code, user_id, full_name, username, cohort_name, total_score, max_score, completed_count, issued_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    cert_code,
-                    u["id"],
-                    u["full_name"],
-                    u["username"],
-                    u["cohort_name"] or "Independent",
-                    stats["total_score"],
-                    stats["max_score"],
-                    stats["completed_count"],
-                    issued_date,
-                ),
+                "UPDATE certificates SET track_slug = ?, credential_title = ?, track_badge = ?, sig_hmac = ? WHERE cert_code = ?",
+                (slug, track_eval["title"], track_eval["track_badge"], sig_hmac, cert_code),
             )
             c.commit()
-        verify_url = url_for("verify_certificate", cert_code=cert_code, _external=True)
+    else:
+        issued_date = utcnow()
+        c.execute(
+            "INSERT OR IGNORE INTO certificates "
+            "(cert_code, user_id, track_slug, credential_title, track_badge, sig_hmac, "
+            "full_name, username, cohort_name, total_score, max_score, completed_count, issued_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                cert_code,
+                u["id"],
+                slug,
+                track_eval["title"],
+                track_eval["track_badge"],
+                sig_hmac,
+                u["full_name"],
+                u["username"],
+                u["cohort_name"] or "Independent",
+                track_eval["score"],
+                track_eval["max_score"],
+                track_eval["done"],
+                issued_date,
+            ),
+        )
+        c.commit()
+    return cert_code, issued_date, sig_hmac
+
+
+@app.route("/certificate")
+@app.route("/certificate/<track_slug>")
+@student_required
+def certificate(track_slug=None):
+    u = current_user()
+    stats = get_student_stats(u["id"])
+    tracks_summary = [_evaluate_track_eligibility(spec, stats) for spec in CERT_TRACK_SPECS]
+    req_slug = (track_slug or request.args.get("track") or "").strip().lower()
+
+    if req_slug and req_slug in CERT_TRACKS_BY_SLUG:
+        active_eval = next(t for t in tracks_summary if t["slug"] == req_slug)
+    else:
+        master_eval = tracks_summary[0]
+        if master_eval["eligible"]:
+            active_eval = master_eval
+        else:
+            unlocked_track = next((t for t in tracks_summary if t["eligible"]), None)
+            active_eval = unlocked_track or master_eval
+
+    # Map existing issued cert codes for every unlocked track in Vault cards
+    for tr in tracks_summary:
+        if tr["eligible"]:
+            code, issued, hmac_sig = _issue_or_fetch_certificate(u, tr)
+            tr["cert_code"] = code
+            tr["issued_at"] = issued
+            tr["sig_hmac"] = hmac_sig
+        else:
+            tr["cert_code"] = ""
+            tr["issued_at"] = ""
+            tr["sig_hmac"] = ""
+
+    eligible = active_eval["eligible"]
+    cert_code = active_eval["cert_code"] if eligible else None
+    issued_date = active_eval["issued_at"] if eligible else utcnow()
+    sig_hmac = active_eval["sig_hmac"] if eligible else ""
+    verify_url = url_for("verify_certificate", cert_code=cert_code, _external=True) if eligible else ""
+    qr_matrix = encode_qr_matrix(verify_url) if eligible else []
+    barcode_bits = encode_code128b(cert_code) if eligible else ""
+
     custom_cert_bg = ""
     for ext in ("png", "jpg", "jpeg", "webp"):
         rel_path = f"img/certificate_template.{ext}"
         if os.path.exists(os.path.join(app.static_folder, rel_path)):
             custom_cert_bg = url_for("static", filename=rel_path)
             break
+
     return render_template(
         "certificate.html",
         stats=stats,
+        tracks_summary=tracks_summary,
+        active_track=active_eval,
         eligible=eligible,
         cert_code=cert_code,
+        sig_hmac=sig_hmac,
         issued_date=issued_date,
         verify_url=verify_url,
+        qr_matrix=qr_matrix,
+        barcode_bits=barcode_bits,
         custom_cert_bg=custom_cert_bg,
-        categories=CATEGORIES,
+        categories=active_eval["skills"],
         active_nav="certificate",
     )
+
+
+@app.route("/verify")
+def verify_lookup():
+    q_code = re.sub(r"[^A-Za-z0-9\-]", "", (request.args.get("code") or "").strip().upper())[:32]
+    if q_code:
+        return redirect(url_for("verify_certificate", cert_code=q_code))
+    return render_template("verify_certificate.html", lookup_mode=True, valid=False, code="", cert=None)
 
 
 @app.route("/verify/<cert_code>")
@@ -2139,8 +2327,26 @@ def verify_certificate(cert_code):
     if code:
         row = get_db().execute("SELECT * FROM certificates WHERE cert_code = ?", (code,)).fetchone()
     if not row:
-        return render_template("verify_certificate.html", valid=False, code=code, cert=None), 404
-    return render_template("verify_certificate.html", valid=True, code=code, cert=row)
+        return render_template("verify_certificate.html", lookup_mode=False, valid=False, code=code, cert=None), 404
+
+    track_slug = row["track_slug"] if "track_slug" in row.keys() and row["track_slug"] else "master"
+    track_spec = CERT_TRACKS_BY_SLUG.get(track_slug, CERT_TRACK_SPECS[0])
+    expected_sig = _cert_hmac(row["cert_code"], row["user_id"], track_slug, row["completed_count"])
+    sig_hmac = (row["sig_hmac"] if "sig_hmac" in row.keys() else "") or expected_sig
+    sig_valid = hmac.compare_digest(sig_hmac, expected_sig)
+    verify_url = url_for("verify_certificate", cert_code=row["cert_code"], _external=True)
+    return render_template(
+        "verify_certificate.html",
+        lookup_mode=False,
+        valid=True,
+        code=code,
+        cert=row,
+        track_spec=track_spec,
+        sig_hmac=sig_hmac,
+        sig_valid=sig_valid,
+        qr_matrix=encode_qr_matrix(verify_url),
+        barcode_bits=encode_code128b(row["cert_code"]),
+    )
 
 
 # ================================================================ Health & Instagram-Style Social

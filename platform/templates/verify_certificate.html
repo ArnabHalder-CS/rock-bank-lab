@@ -1,52 +1,93 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Certificate Verification -- BE A MASTERMIND | ROCK BANK LAB</title>
-<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css') }}">
-</head>
-<body class="auth-body">
-  <div class="auth-card" style="max-width:620px;width:100%">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px">
+{% extends "base.html" %}
+{% block title %}Credential Verification -- BE A MASTERMIND{% endblock %}
+{% block content %}
+<div class="auth-box" style="max-width:740px;width:94%;margin:34px auto">
+  <div class="panel" style="padding:26px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px">
       <div>
-        <div class="muted" style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:700">BE A MASTERMIND &middot; ROCK BANK LAB</div>
-        <h1 style="margin:4px 0 0;font-size:24px">Credential Verification</h1>
+        <div class="muted" style="font:700 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase">BE A MASTERMIND &middot; PUBLIC REGISTRY</div>
+        <h1 style="margin:6px 0 0;font-size:24px">Credential &amp; Barcode Verification</h1>
       </div>
       {% if valid %}
-        <span class="badge badge-ok" style="font-size:13px;padding:6px 12px">Verified Authentic</span>
+        <span class="badge badge-ok" style="font-size:12.5px;padding:6px 12px">Verified Authentic</span>
+      {% elif lookup_mode %}
+        <span class="badge badge-blue" style="font-size:12px;padding:6px 12px">Registry Lookup</span>
       {% else %}
-        <span class="badge badge-err" style="font-size:13px;padding:6px 12px">Invalid Credential</span>
+        <span class="badge badge-err" style="font-size:12.5px;padding:6px 12px">Invalid Credential</span>
       {% endif %}
     </div>
 
-    {% if valid %}
-      <div style="padding:18px;border-radius:12px;background:#0E1420;border:1px solid rgba(34,197,94,.4)">
-        <div class="muted" style="font-size:12px">Awarded To</div>
-        <div style="font-size:24px;font-weight:800;color:#fff;margin-top:2px">{{ cert.full_name }}</div>
-        <div class="muted">@{{ cert.username }} &middot; {{ cert.cohort_name }}</div>
+    <form method="get" action="{{ url_for('verify_lookup') }}" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px">
+      <input name="code" value="{{ code }}" placeholder="Enter Credential ID (e.g. RBL-... or BAM-SOC-...)" style="flex:1;min-width:220px" required>
+      <button class="btn btn-orange btn-sm" type="submit">Verify ID</button>
+    </form>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+    {% if valid %}
+      <div style="padding:20px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(57,211,83,.35)">
+        <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:16px">
+          <div>
+            <span class="badge badge-blue" style="margin-bottom:8px">{{ track_spec.track_badge }} &middot; Completion Certificate</span>
+            <div style="font-size:25px;font-weight:800;color:#fff;margin-top:2px">{{ cert.full_name }}</div>
+            <div class="muted">@{{ cert.username }} &middot; {{ cert.cohort_name }}</div>
+            <div style="margin-top:8px;font-size:14px;color:#E2E8F0"><strong>Track:</strong> {{ track_spec.title }}</div>
+          </div>
+          {% if qr_matrix %}
+          <div style="background:#fff;padding:8px;border-radius:8px;line-height:0" title="Scannable Verification QR">
+            <svg width="96" height="96" viewBox="0 0 {{ qr_matrix|length }} {{ qr_matrix|length }}" shape-rendering="crispEdges">
+              <rect width="100%" height="100%" fill="#FFFFFF"/>
+              {% for row in qr_matrix %}
+                {% set r_idx = loop.index0 %}
+                {% for bit in row %}
+                  {% if bit %}<rect x="{{ loop.index0 }}" y="{{ r_idx }}" width="1" height="1" fill="#06070B"/>{% endif %}
+                {% endfor %}
+              {% endfor %}
+            </svg>
+          </div>
+          {% endif %}
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
           <div><div class="muted" style="font-size:11px">CREDENTIAL ID</div><code>{{ cert.cert_code }}</code></div>
-          <div><div class="muted" style="font-size:11px">SOLVED OBJECTIVES</div><strong>{{ cert.completed_count }} / 20</strong></div>
+          <div><div class="muted" style="font-size:11px">MODULES VERIFIED</div><strong>{{ cert.completed_count }} solved</strong></div>
           <div><div class="muted" style="font-size:11px">VERIFIED SCORE</div><strong>{{ cert.total_score }} / {{ cert.max_score }} pts</strong></div>
           <div><div class="muted" style="font-size:11px">ISSUED (UTC)</div><strong>{{ cert.issued_at[:10] }}</strong></div>
         </div>
+
+        {% if barcode_bits %}
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+          <div>
+            <svg width="260" height="42" viewBox="0 0 {{ barcode_bits|length }} 42" preserveAspectRatio="none" aria-label="Code-128 Barcode for {{ cert.cert_code }}">
+              {% for ch in barcode_bits %}
+                {% if ch == '1' %}<rect x="{{ loop.index0 }}" y="0" width="1" height="42" fill="#F8FAFC"/>{% endif %}
+              {% endfor %}
+            </svg>
+            <div class="muted" style="font:600 11px/1.2 var(--mono);margin-top:4px">{{ cert.cert_code }} &middot; CODE-128B</div>
+          </div>
+          <div style="text-align:right">
+            <span class="badge {{ 'badge-ok' if sig_valid else 'badge-err' }}">
+              HMAC-SHA256 {{ 'Signature Valid' if sig_valid else 'Mismatch' }}
+            </span>
+            <div class="muted" style="font:500 11px/1.3 var(--mono);margin-top:4px">SIG: {{ sig_hmac }}</div>
+          </div>
+        </div>
+        {% endif %}
       </div>
       <p class="muted" style="font-size:13px;margin-top:14px">
-        Issued by <strong>BE A MASTERMIND — ROCK BANK LAB</strong> (founded by Arnab Halder) upon verified completion of all active OWASP web application security objectives.
+        Issued by <strong>BE A MASTERMIND &mdash; ROCK BANK LAB</strong> (founded by Arnab Halder) upon verified completion of hands-on cybersecurity lab modules.
       </p>
-    {% else %}
+    {% elif not lookup_mode %}
       <div class="flash flash-err">
         No verified certificate record matched credential code <code>{{ code or 'NONE' }}</code>.
       </div>
-      <p class="muted">Confirm the exact Credential ID (format: <code>RBL-XXXXXXXXXXXX</code>) from the student's certificate.</p>
+      <p class="muted">Confirm the exact Credential ID (format: <code>RBL-XXXXXXXXXXXX</code> or <code>BAM-SOC-XXXXXXXX</code>) printed on the certificate.</p>
+    {% else %}
+      <p class="muted" style="margin:0">Enter any Credential ID above (or scan the QR code / optical barcode printed on a BE A MASTERMIND Completion Certificate) to verify authenticity in real time.</p>
     {% endif %}
 
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
-      <a class="btn btn-orange" href="https://be-a-mastermind.onrender.com/">Visit BE A MASTERMIND</a>
-      <a class="btn btn-ghost" href="{{ url_for('home') }}">Open Academy</a>
+      <a class="btn btn-orange btn-sm" href="https://be-a-mastermind.onrender.com/">Visit BE A MASTERMIND</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('home') }}">Open Academy</a>
     </div>
   </div>
-</body>
-</html>
+</div>
+{% endblock %}
