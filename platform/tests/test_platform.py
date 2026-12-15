@@ -6,6 +6,7 @@ Run with: python -m pytest -v tests/test_platform.py
 import os
 import re
 import sys
+import time
 import shutil
 import sqlite3
 import tempfile
@@ -746,6 +747,52 @@ def test_session_hijacking_ua_mismatch_and_logout_replay_blocked(pclient):
     c1.post("/profile/logout-all", data={"csrf_token": all_tok}, headers={"User-Agent": ua_legit})
     r_c2 = c2.get("/dashboard", headers={"User-Agent": ua_legit}, follow_redirects=False)
     assert r_c2.status_code == 302 and "/login" in r_c2.headers["Location"]
+
+
+def test_session_idle_timeout_and_rolling_sid_rotation(pclient):
+    c, app_mod = pclient
+    app_mod._AUTH_FAILURES.clear()
+
+    # 1. Log in and capture initial cookie
+    r_login = login_student(c, app_mod=app_mod)
+    assert r_login.status_code == 302
+    old_cookie = None
+    for sc in r_login.headers.getlist("Set-Cookie"):
+        if sc.startswith("rockbank_platform_session="):
+            old_cookie = sc.split(";", 1)[0].split("=", 1)[1]
+    assert old_cookie
+
+    # Simulate 11 minutes since created_ts while user is active (last_seen_ts fresh) -> triggers SID rotation
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        old_sid = conn.execute("SELECT sid FROM platform_sessions ORDER BY id DESC LIMIT 1").fetchone()[0]
+        past_created = int(time.time()) - 660
+        conn.execute("UPDATE platform_sessions SET created_ts = ? WHERE sid = ?", (past_created, old_sid))
+        conn.commit()
+
+    r_rot = c.get("/dashboard", follow_redirects=False)
+    assert r_rot.status_code == 200
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        new_sid = conn.execute("SELECT sid FROM platform_sessions ORDER BY id DESC LIMIT 1").fetchone()[0]
+    assert new_sid != old_sid
+
+    # Older stolen cookie holding old_sid must now be rejected
+    stale = app_mod.app.test_client()
+    stale.set_cookie("rockbank_platform_session", old_cookie)
+    r_stale = stale.get("/dashboard", follow_redirects=False)
+    assert r_stale.status_code == 302 and "/login" in r_stale.headers["Location"]
+
+    # 2. Simulate >15 minutes inactivity -> server revokes session and forces clean re-login
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        idle_ts = int(time.time()) - 950
+        conn.execute("UPDATE platform_sessions SET last_seen_ts = ? WHERE sid = ?", (idle_ts, new_sid))
+        conn.commit()
+
+    r_idle = c.get("/dashboard", follow_redirects=False)
+    assert r_idle.status_code == 302 and "/login" in r_idle.headers["Location"]
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        revoked = conn.execute("SELECT revoked FROM platform_sessions WHERE sid = ?", (new_sid,)).fetchone()[0]
+    assert revoked == 1
+
 
 
 

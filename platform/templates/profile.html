@@ -220,7 +220,7 @@
 
     <div style="margin-bottom:16px">
       <h3 style="font-size:15px">Active Sessions &amp; Security</h3>
-      <p class="muted">Sessions are bound to your browser, expire after inactivity, and revoke immediately on sign-out.</p>
+      <p class="muted">Sessions bind to your browser, rotate IDs every 10 minutes, auto-expire after 15 minutes of inactivity, and revoke immediately on sign-out.</p>
       <form method="post" action="{{ url_for('profile_logout_all') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="btn btn-ghost btn-sm" type="submit">Log Out All Devices</button>

@@ -446,7 +446,8 @@ def add_security_headers(resp):
 
 
 SESSION_MAX_AGE_SEC = 28800
-SESSION_IDLE_SEC = 7200
+SESSION_IDLE_SEC = 900       # 15 minutes inactivity auto-logout
+SESSION_ROTATE_SEC = 600     # 10 minutes rolling Session ID rotation
 
 
 def _ua_fingerprint() -> str:
@@ -495,7 +496,7 @@ def current_user():
 
     c = get_db()
     srow = c.execute(
-        "SELECT id, sid, user_id, ua_hash, last_seen_ts, expires_ts, revoked "
+        "SELECT id, sid, user_id, ua_hash, created_ts, last_seen_ts, expires_ts, revoked "
         "FROM platform_sessions WHERE sid = ? AND user_id = ?",
         (sid, uid),
     ).fetchone()
@@ -517,7 +518,17 @@ def current_user():
         session.clear()
         return None
 
-    if now_ts - srow["last_seen_ts"] >= 60:
+    if request.method == "GET" and (now_ts - srow["created_ts"]) >= SESSION_ROTATE_SEC:
+        # Rolling Session ID rotation every 10 minutes invalidates any older copied cookie
+        new_sid = secrets.token_urlsafe(32)
+        c.execute(
+            "UPDATE platform_sessions SET sid = ?, created_ts = ?, last_seen_ts = ? WHERE id = ?",
+            (new_sid, now_ts, now_ts, srow["id"]),
+        )
+        c.commit()
+        session["sid"] = new_sid
+        session["_last_activity_ts"] = now_ts
+    elif now_ts - srow["last_seen_ts"] >= 60:
         c.execute("UPDATE platform_sessions SET last_seen_ts = ? WHERE id = ?", (now_ts, srow["id"]))
         c.commit()
 
