@@ -43,17 +43,7 @@
   <div class="cert-vault-card {{ 'is-active' if active_track.slug == tr.slug }}">
     <div class="cert-vault-top">
       <div class="cert-crest-mini" aria-hidden="true">
-        {% if tr.crest == 'def' %}
-          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><path d="M24 4 40 10v13c0 11-7 18-16 21-9-3-16-10-16-21V10L24 4Z" stroke="#39D353" stroke-width="2" fill="#0B1310"/><text x="24" y="25" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">DEF</text><text x="24" y="34" text-anchor="middle" fill="#39D353" font-size="6.5" font-weight="700">BAM</text></svg>
-        {% elif tr.crest == 'soc' %}
-          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><polygon points="24,4 41,14 41,34 24,44 7,34 7,14" stroke="#38BDF8" stroke-width="2" fill="#09131C"/><circle cx="24" cy="24" r="11" stroke="rgba(56,189,248,.4)" stroke-width="1"/><text x="24" y="26" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">SOC</text><text x="24" y="35" text-anchor="middle" fill="#38BDF8" font-size="6.5" font-weight="700">BAM</text></svg>
-        {% elif tr.crest == 'jpt' %}
-          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><polygon points="24,4 29,12 39,9 36,19 44,24 36,29 39,39 29,36 24,44 19,36 9,39 12,29 4,24 12,19 9,9 19,12" stroke="#F43F5E" stroke-width="1.8" fill="#15090E"/><text x="24" y="26" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">JPT</text><text x="24" y="35" text-anchor="middle" fill="#F43F5E" font-size="6.5" font-weight="700">BAM</text></svg>
-        {% elif tr.crest == 'api' %}
-          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><polygon points="24,4 41,14 41,34 24,44 7,34 7,14" stroke="#8B5CF6" stroke-width="2" fill="#110C1D"/><text x="24" y="26" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">API</text><text x="24" y="35" text-anchor="middle" fill="#A78BFA" font-size="6.5" font-weight="700">BAM</text></svg>
-        {% else %}
-          <svg width="44" height="44" viewBox="0 0 48 48" fill="none"><defs><linearGradient id="cm" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F43F5E"/><stop offset="0.5" stop-color="#8B5CF6"/><stop offset="1" stop-color="#38BDF8"/></linearGradient></defs><polygon points="24,4 41,14 41,34 24,44 7,34 7,14" stroke="url(#cm)" stroke-width="2.2" fill="#0B0D14"/><text x="24" y="25" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="800" font-family="ui-monospace,Consolas,monospace">BAM</text><text x="24" y="34" text-anchor="middle" fill="#CBD5E1" font-size="6" font-weight="700">VAPT</text></svg>
-        {% endif %}
+        <img src="{{ url_for('static', filename='badges/' ~ tr.crest ~ '.png') }}" alt="{{ tr.track_badge }}" width="48" height="48" style="object-fit:contain;display:block">
       </div>
       <div style="min-width:0;flex:1">
         <span class="badge" style="margin-bottom:4px">{{ tr.track_badge }}</span>
@@ -112,6 +102,8 @@
   "crest": active_track.crest,
   "crestTop": active_track.crest_top,
   "crestSub": active_track.crest_sub,
+  "badgeUrl": url_for('static', filename='badges/' ~ active_track.crest ~ '.png'),
+  "brandUrl": url_for('static', filename='bam-brand.png'),
   "accent": active_track.accent,
   "accent2": active_track.accent2,
   "issued": issued_date[:10],

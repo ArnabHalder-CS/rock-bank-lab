@@ -7,6 +7,8 @@
   var W = 1600, H = 960;
   var theme = "obsidian";
   var customBgImg = null;
+  var badgeImg = null;
+  var brandImg = null;
 
   function roundRect(c, x, y, w, h, r) {
     c.beginPath();
@@ -68,14 +70,17 @@
 
   function drawBrandMarkTopRight(x, y, isDark) {
     ctx.save();
-    // Minimal geometric cube/hex mark matching BE A MASTERMIND
-    hexPath(ctx, x - 235, y, 16);
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = isDark ? "#E2E8F0" : "#0F172A";
-    ctx.stroke();
-    hexPath(ctx, x - 235, y, 8);
-    ctx.strokeStyle = certData.accent || "#F43F5E";
-    ctx.stroke();
+    if (brandImg && brandImg.complete && brandImg.naturalWidth > 0) {
+      ctx.drawImage(brandImg, x - 266, y - 24, 48, 48);
+    } else {
+      hexPath(ctx, x - 235, y, 16);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isDark ? "#E2E8F0" : "#0F172A";
+      ctx.stroke();
+      hexPath(ctx, x - 235, y, 8);
+      ctx.strokeStyle = certData.accent || "#F43F5E";
+      ctx.stroke();
+    }
 
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
@@ -123,6 +128,12 @@
     ctx.strokeStyle = c2;
     ctx.stroke();
     ctx.restore();
+
+    if (badgeImg && badgeImg.complete && badgeImg.naturalWidth > 0) {
+      ctx.drawImage(badgeImg, cx - 210, cy - 210, 420, 420);
+      ctx.restore();
+      return;
+    }
 
     var rimGrad = ctx.createLinearGradient(cx - 170, cy - 170, cx + 170, cy + 170);
     rimGrad.addColorStop(0, c1);
@@ -421,13 +432,22 @@
     drawQR(W - 210, 756, 114, certData.qrMatrix);
   }
 
+  if (certData.badgeUrl) {
+    var bImg = new Image();
+    bImg.onload = function () { badgeImg = bImg; drawCertificate(); };
+    bImg.src = certData.badgeUrl;
+  }
+  if (certData.brandUrl) {
+    var mImg = new Image();
+    mImg.onload = function () { brandImg = mImg; drawCertificate(); };
+    mImg.src = certData.brandUrl;
+  }
   if (certData.customBgUrl) {
     var img = new Image();
     img.onload = function () { customBgImg = img; drawCertificate(); };
     img.src = certData.customBgUrl;
-  } else {
-    drawCertificate();
   }
+  drawCertificate();
 
   var fileInput = document.getElementById("canva-file-input");
   if (fileInput) {
