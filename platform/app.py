@@ -655,9 +655,9 @@ def record_daily_activity(user_id: int, is_login: bool = False, actions: int = 1
         "INSERT INTO daily_activity (user_id, activity_date, login_count, actions_count, points_earned) "
         "VALUES (?, ?, ?, ?, ?) "
         "ON CONFLICT(user_id, activity_date) DO UPDATE SET "
-        "login_count = login_count + excluded.login_count, "
-        "actions_count = actions_count + excluded.actions_count, "
-        "points_earned = points_earned + excluded.points_earned",
+        "login_count = daily_activity.login_count + excluded.login_count, "
+        "actions_count = daily_activity.actions_count + excluded.actions_count, "
+        "points_earned = daily_activity.points_earned + excluded.points_earned",
         (user_id, today, 1 if is_login else 0, max(0, actions), max(0, points)),
     )
 
