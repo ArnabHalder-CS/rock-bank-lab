@@ -826,6 +826,34 @@ def test_academy_blocks_hydra_scanners_and_sensitive_path_probes(pclient):
     assert c.get("/login", headers={"User-Agent": "Mozilla/5.0 Chrome/125.0"}).status_code == 403
 
 
+def test_academy_waf_blocks_acunetix_nessus_metasploit_scripts_and_payloads(pclient):
+    c, app_mod = pclient
+    for ua in ("Acunetix Web Vulnerability Scanner", "Nessus", "Metasploit/6.4", "python-requests/2.31.0"):
+        app_mod._BANNED_IPS.clear()
+        r = c.get("/login", headers={"User-Agent": ua})
+        assert r.status_code == 403, f"Expected 403 for UA {ua}"
+        assert c.get("/register", headers={"User-Agent": "Mozilla/5.0"}).status_code == 403
+
+    # Spoofed Chrome UA sending SQLi/SSTI/XSS exploit payload in query string -> auto-banned
+    app_mod._BANNED_IPS.clear()
+    r_sqli = c.get("/leaderboard?sort=1' OR 1=1--", headers={"User-Agent": "Mozilla/5.0 Chrome/125.0"})
+    assert r_sqli.status_code == 403
+    assert c.get("/login", headers={"User-Agent": "Mozilla/5.0 Chrome/125.0"}).status_code == 403
+
+    # Rejects easily cracked weak passwords (e.g. John/Hashcat wordlists) at registration
+    app_mod._BANNED_IPS.clear()
+    tok = extract_csrf(c.get("/register").data)
+    r_weak = c.post("/register", data={
+        "username": "weak.user",
+        "full_name": "Weak User",
+        "email": "weak@example.edu",
+        "password": "password123",
+        "csrf_token": tok,
+    })
+    assert r_weak.status_code == 200 and "too common" in r_weak.data.decode("utf-8")
+
+
+
 
 
 

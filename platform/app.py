@@ -22,7 +22,7 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from functools import wraps
-from urllib.parse import urlencode, urlparse
+from urllib.parse import unquote_plus, urlencode, urlparse
 
 import bcrypt
 import requests as http_client
@@ -394,14 +394,27 @@ _REG_ATTEMPTS = {}
 _BANNED_IPS = {}
 _SCAN_PROBES = {}
 _SCAN_404 = {}
-SCAN_BAN_SECONDS = 1800
+SCAN_BAN_SECONDS = 3600
 
 _ATTACK_TOOL_UA_TOKENS = (
     "hydra", "thc-hydra", "medusa", "ncrack", "patator",
-    "sqlmap", "nikto", "gobuster", "feroxbuster", "dirbuster",
+    "sqlmap", "sqlninja", "nikto", "gobuster", "feroxbuster", "dirbuster",
     "dirb/", "wfuzz", "ffuf", "nuclei", "wpscan", "acunetix",
-    "nessus", "openvas", "zgrab", "masscan", "nmap", "havij", "netsparker",
+    "nessus", "openvas", "appscan", "qualys", "nexpose", "rapid7",
+    "arachni", "w3af", "skipfish", "vega/", "netsparker", "havij",
+    "metasploit", "msfconsole", "meterpreter", "commix", "xsstrike",
+    "dalfox", "xsser", "katana", "subfinder", "zgrab", "masscan", "nmap",
+    "python-requests", "python-urllib", "go-http-client", "libwww-perl", "scrapy",
 )
+_EXPLOIT_PAYLOAD_PATTERNS = (
+    "<script", "javascript:", "onerror=", "onload=", "union select", "union all select",
+    "' or 1=1", "\" or 1=1", "' or '1'='1", "waitfor delay", "pg_sleep(", "benchmark(",
+    "{{7*7}}", "${7*7}", "#{7*7}", "<!entity", "system \"file://", "cmd.exe", "/bin/sh", "/bin/bash",
+)
+_COMMON_WEAK_PASSWORDS = {
+    "12345678", "123456789", "1234567890", "password", "password123",
+    "qwerty123", "admin123", "admin@123", "letmein123", "welcome123",
+}
 _SENSITIVE_PATH_FRAGMENTS = (
     "/.env", "/.git", "/.platform_secret", "/.htaccess", "/.htpasswd",
     "/.ssh", "/.aws", "/wp-login", "/wp-admin", "/phpmyadmin",
@@ -486,6 +499,16 @@ def block_attack_tools_and_leaks():
         if len(_SCAN_PROBES.get(ip, [])) >= 4:
             _ban_ip(ip)
         return render_template("error.html", code=404, message="Page not found."), 404
+
+    qs_raw = (request.query_string or b"").decode("utf-8", errors="ignore")
+    qs_low = unquote_plus(qs_raw).lower()
+    if request.path != "/solutions" and any(sig in qs_low for sig in _EXPLOIT_PAYLOAD_PATTERNS):
+        _ban_ip(ip)
+        return render_template(
+            "error.html",
+            code=403,
+            message="Exploit payload blocked. Automated scanning activity has been banned.",
+        ), 403
 
 
 @app.before_request
@@ -1247,6 +1270,8 @@ def register():
             error = "Please enter a valid email address."
         elif len(password) < 8:
             error = "Password must be at least 8 characters."
+        elif password.lower() in _COMMON_WEAK_PASSWORDS:
+            error = "That password is too common. Choose a stronger password."
         else:
             cohort = None
             if cohort_code:
