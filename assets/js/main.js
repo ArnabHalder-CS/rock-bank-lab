@@ -16,6 +16,7 @@
     layers: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
     monitor: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
     cpu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>',
+    smartphone: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
     book: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>'
   };
 
@@ -213,143 +214,41 @@
   }
 
   /* ------------------------------------------------------------------------
-     Slide 5 — Environment & Download Centre (manifest-driven)
+     Slide 5 — Any-Device Cloud Showcase (100% Online, Zero Install)
      ------------------------------------------------------------------------ */
-  function renderEnvironments(manifest) {
-    const spotlightDl = document.getElementById("spotlight-download");
-    const spotlightSha = document.getElementById("spotlight-sha");
-    const spotlightGuide = document.getElementById("spotlight-guide");
-    const spotlightMeta = document.getElementById("spotlight-meta");
-
-    const winMeta = manifest && manifest.platforms && manifest.platforms.windows;
-    if (winMeta && winMeta.available && winMeta.verified && winMeta.download_url) {
-      if (spotlightDl) {
-        spotlightDl.href = winMeta.download_url;
-        spotlightDl.setAttribute("download", winMeta.asset_name || "");
-        spotlightDl.textContent = `Download Windows v${manifest.version} (${winMeta.size_human}) ↓`;
-      }
-      if (spotlightSha) {
-        spotlightSha.hidden = false;
-        spotlightSha.onclick = () => showChecksumModal(winMeta, manifest);
-      }
-      if (spotlightGuide && winMeta.guide_url) {
-        spotlightGuide.href = winMeta.guide_url;
-      }
-      if (spotlightMeta) {
-        spotlightMeta.textContent = `Verified Release v${manifest.version} · ${winMeta.size_human} · SHA-256 Published`;
-      }
-    }
-
+  function renderEnvironments() {
     const list = document.getElementById("env-list");
     if (!list) return;
     list.innerHTML = "";
 
-    const platforms = (manifest && manifest.platforms) || {};
-
     data.environments.forEach((env) => {
-      const m = env.manifestKey ? platforms[env.manifestKey] : null;
-      const isAvailable = Boolean(m && m.available && m.download_url);
-      const isVerified = Boolean(isAvailable && m.verified);
-      const displayLabel = m && m.status_label ? m.status_label : env.label;
-      const displayVersion = m && manifest ? `v${manifest.version}` : env.version;
-      const displaySize = m && m.size_human ? m.size_human : env.size;
-      const guideUrl = m && m.guide_url ? m.guide_url : null;
-
       const row = el("article", "env-row" + (env.recommended ? " env-row--recommended" : ""));
 
       const iconWrap = el("div", "env-icon");
-      iconWrap.innerHTML = ICONS[env.icon] || ICONS.box;
+      iconWrap.innerHTML = ICONS[env.icon] || ICONS.monitor;
 
       const body = el("div", "env-body");
       const titleLine = el("div", "env-title-line");
       const h3 = el("h3", "", env.name);
-      const badgeClass = isVerified
-        ? "env-badge env-badge--verified"
-        : isAvailable || env.recommended
-          ? "env-badge env-badge--accent"
-          : "env-badge";
-      titleLine.append(h3, el("span", badgeClass, displayLabel));
+      const badgeClass = env.recommended ? "env-badge env-badge--verified" : "env-badge env-badge--accent";
+      titleLine.append(h3, el("span", badgeClass, env.label));
 
       const desc = el("p", "env-desc", env.description);
 
       const specs = el("div", "env-specs");
-      let specsHtml =
-        `<span><strong>Platform:</strong> ${env.platform}</span>` +
-        `<span><strong>Requirements:</strong> ${env.requirements}</span>` +
-        `<span><strong>Version:</strong> ${displayVersion}</span>` +
-        `<span><strong>Size:</strong> ${displaySize}</span>`;
-      if (isAvailable && m.sha256) {
-        specsHtml += `<span><strong>SHA-256:</strong> ${m.sha256.slice(0, 16)}…</span>`;
-      }
-      specs.innerHTML = specsHtml;
+      specs.innerHTML =
+        `<span><strong>Supported:</strong> ${env.platform}</span>` +
+        `<span><strong>Needs:</strong> ${env.requirements}</span>` +
+        `<span><strong>Edition:</strong> ${env.version}</span>`;
 
       body.append(titleLine, desc, specs);
 
       const actions = el("div", "env-actions");
-      if (env.status === "scroll_docs") {
-        const docsBtn = el("a", "btn btn--outline-crimson btn--sm", "Browse Docs ↓");
-        docsBtn.href = "#documentation";
-        actions.appendChild(docsBtn);
-      } else if (isAvailable) {
-        const btnCls = isVerified ? "btn btn--primary btn--sm" : "btn btn--outline-crimson btn--sm";
-        const dlLink = el("a", btnCls, `Download (${displaySize}) ↓`);
-        dlLink.href = m.download_url;
-        dlLink.setAttribute("download", m.asset_name || "");
-
-        const shaBtn = el("button", "env-guide-link", "Verify SHA-256");
-        shaBtn.type = "button";
-        shaBtn.addEventListener("click", () => showChecksumModal(m, manifest));
-
-        actions.append(dlLink, shaBtn);
-
-        if (guideUrl) {
-          const guideLink = el("a", "env-guide-link", "Download Setup PDF ↓");
-          guideLink.href = guideUrl;
-          guideLink.setAttribute("download", "");
-          actions.appendChild(guideLink);
-        }
-      } else {
-        const pendingLabel =
-          m && m.status === "pending_verification" ? "Pending Verification" : "Coming Soon";
-        const dlBtn = el("button", "btn btn--secondary btn--sm", pendingLabel);
-        dlBtn.type = "button";
-        dlBtn.addEventListener("click", () => {
-          openStatusModal({
-            eyebrow: "PACKAGE STATUS — NOT YET PUBLISHED FOR DOWNLOAD",
-            title: env.name,
-            body:
-              "Only packages that have been built AND verified end-to-end are published for direct download. Use the verified Windows package or inspect the setup guide below for current status.",
-            meta:
-              `Environment: ${env.name}\n` +
-              `Status: ${displayLabel}\n` +
-              `Supported Platform: ${env.platform}\n` +
-              `Requirements: ${env.requirements}`
-          });
-        });
-
-        if (guideUrl) {
-          const guideLink = el("a", "env-guide-link", "Setup Guide PDF ↗");
-          guideLink.href = guideUrl;
-          guideLink.target = "_blank";
-          guideLink.rel = "noopener";
-          actions.append(dlBtn, guideLink);
-        } else {
-          const guideBtn = el("button", "env-guide-link", "Installation Info");
-          guideBtn.type = "button";
-          guideBtn.addEventListener("click", () => {
-            openStatusModal({
-              eyebrow: "INSTALLATION GUIDANCE",
-              title: env.guideTitle,
-              body: env.guideSummary,
-              meta:
-                `Supported Platform: ${env.platform}\n` +
-                `Requirements: ${env.requirements}\n` +
-                `Package Status: ${displayLabel}`
-            });
-          });
-          actions.append(dlBtn, guideBtn);
-        }
-      }
+      const launchBtn = el("a", env.recommended ? "btn btn--primary btn--sm" : "btn btn--outline-crimson btn--sm", "Launch in Browser →");
+      launchBtn.href = env.launchUrl || "https://rockbank-academy.onrender.com/";
+      launchBtn.target = "_blank";
+      launchBtn.rel = "noopener";
+      actions.appendChild(launchBtn);
 
       row.append(iconWrap, body, actions);
       list.appendChild(row);
@@ -357,30 +256,15 @@
   }
 
   /* ------------------------------------------------------------------------
-     Slide 7 — Documentation Centre (Hairline Shelf with Circular Medallions)
+     Slide 7 — Cloud Guides & Resources
      ------------------------------------------------------------------------ */
-  function renderDocumentation(manifest) {
+  function renderDocumentation() {
     const shelf = document.getElementById("docs-grid");
     if (!shelf) return;
     shelf.innerHTML = "";
 
-    const docsMap = (manifest && manifest.documentation) || {};
-
     data.docs.forEach((doc) => {
-      const m = doc.manifestKey ? docsMap[doc.manifestKey] : null;
-      const isAvailable = Boolean(
-        (m && m.verified && m.download_url) || (doc.status === "available" && doc.href)
-      );
-      const href = m && m.download_url ? m.download_url : doc.href;
-      const sizeSuffix = m && m.size_human ? ` (${m.size_human})` : "";
-      const shortTag = doc.type.startsWith("PDF")
-        ? "PDF"
-        : doc.type === "CHANGELOG"
-          ? "LOG"
-          : doc.type === "INTEGRITY"
-            ? "SHA"
-            : doc.type.slice(0, 3);
-
+      const shortTag = doc.type.slice(0, 3);
       const item = el("article", "doc-item");
 
       const top = el("div");
@@ -391,42 +275,15 @@
         el("span", "doc-card__type", doc.type)
       );
 
-      const chip = el(
-        "span",
-        "status-chip" + (isAvailable ? " status-chip--available" : ""),
-        isAvailable ? "Verified" : "Coming Soon"
-      );
+      const chip = el("span", "status-chip status-chip--available", "Live Online");
       head.append(badgeWrap, chip);
-
       top.append(head, el("h3", "", doc.title), el("p", "", doc.desc));
 
-      let actionNode;
-      if (isAvailable && href) {
-        const isPdf = href.endsWith(".pdf");
-        const label = doc.ctaLabel || (isPdf ? `Download PDF${sizeSuffix} ↓` : `Open / Download${sizeSuffix} ↗`);
-        actionNode = el("a", "btn btn--outline-crimson btn--sm doc-card__action", label);
-        actionNode.href = href;
-        if (isPdf) {
-          actionNode.setAttribute("download", "");
-        } else if (href.endsWith(".txt")) {
-          actionNode.target = "_blank";
-          actionNode.rel = "noopener";
-        }
-      } else {
-        actionNode = el("button", "btn btn--secondary btn--sm doc-card__action", "Coming Soon");
-        actionNode.type = "button";
-        actionNode.addEventListener("click", () => {
-          openStatusModal({
-            eyebrow: "DOCUMENTATION STATUS",
-            title: doc.title,
-            body:
-              "This reference document has not been published yet. It will become downloadable once the corresponding package is built and verified.",
-            meta:
-              `Resource: ${doc.title}\n` +
-              `Category: ${doc.type}\n` +
-              `Status: Coming Soon (Pending Verified Build)`
-          });
-        });
+      const actionNode = el("a", "btn btn--outline-crimson btn--sm doc-card__action", doc.ctaLabel || "Open ↗");
+      actionNode.href = doc.href || "#top";
+      if (doc.external) {
+        actionNode.target = "_blank";
+        actionNode.rel = "noopener";
       }
 
       item.append(top, actionNode);
@@ -756,13 +613,12 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", async () => {
+  document.addEventListener("DOMContentLoaded", () => {
     setupOrbitalDiagram();
     renderObjectives();
     setupObjectiveControls();
-    const manifest = await loadReleaseManifest();
-    renderEnvironments(manifest);
-    renderDocumentation(manifest);
+    renderEnvironments();
+    renderDocumentation();
     setupFeedbackForm();
     setupModal();
     setupNavigation();

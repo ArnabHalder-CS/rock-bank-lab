@@ -146,150 +146,138 @@ window.ROCK_BANK_DATA = {
   environments: [
     {
       id: "windows",
-      manifestKey: "windows",
-      name: "Windows / Unified Lab Package",
-      label: "VERIFIED RELEASE",
+      name: "Windows 10 / 11 (PC & Laptop)",
+      label: "ZERO INSTALL · INSTANT",
       recommended: true,
       icon: "monitor",
-      description: "Complete Windows 10/11 distribution with one-step installer (install_windows.bat), unified gateway (:8080), CyberLab Academy, Attack Box, and isolated ROCK BANK target.",
-      platform: "Windows 10 / 11 (64-bit) with Python 3.10+",
-      requirements: "Python 3.10+, 2 GB RAM free, loopback-only binding (127.0.0.1)",
-      version: "v2.0.0",
-      size: "124.9 KB",
-      guideTitle: "Windows Simple 4-Step Setup",
-      guideSummary: "Extract the ZIP and double-click start_lab.bat — it installs automatically on first run and opens http://127.0.0.1:8080.",
-      status: "available"
+      description: "Launch BE A MASTERMIND and the sandboxed ROCK BANK target directly inside Chrome, Edge, or Brave on Windows — no Python setup, ZIP extracts, or firewall prompts.",
+      platform: "Chrome, Edge, Firefox & Brave on Windows 10 / 11",
+      requirements: "Browser + Internet only · Works on any low-spec laptop",
+      version: "Cloud Live v2.0",
+      launchUrl: "https://rockbank-academy.onrender.com/"
     },
     {
       id: "linux",
-      manifestKey: "linux",
-      name: "Linux Native Package",
-      label: "RELEASE ARCHIVE READY",
+      name: "Kali Linux, Ubuntu & Parrot OS",
+      label: "BURP & ZAP READY",
       recommended: false,
       icon: "terminal",
-      description: "Non-root Linux setup archive (install_linux.sh, start_lab.sh, stop_lab.sh, reset_lab.sh) for Kali Linux and Ubuntu distributions.",
-      platform: "Kali Linux 2024+ / Ubuntu 22.04 LTS & 24.04 LTS",
-      requirements: "Python 3.10+, python3-venv, pip, 2 GB RAM free, loopback-only binding",
-      version: "v2.0.0",
-      size: "99.0 KB",
-      guideTitle: "Linux Native Setup Overview",
-      guideSummary: "Extract the tar.gz archive in a non-root workspace, run ./install_linux.sh, then ./start_lab.sh.",
-      status: "available"
-    },
-    {
-      id: "docker",
-      manifestKey: "docker",
-      name: "Docker / Docker Compose",
-      label: "RELEASE ARCHIVE READY",
-      recommended: false,
-      icon: "layers",
-      description: "Three-container Compose stack (bank, platform, gateway) with non-root containers, persistent SQLite volumes, and 127.0.0.1 loopback binding.",
-      platform: "Linux, Windows (Docker Desktop), macOS",
-      requirements: "Docker Engine 24+, Compose v2, 2 GB RAM, localhost port binding",
-      version: "v2.0.0",
-      size: "125.1 KB",
-      guideTitle: "Docker Compose Setup Overview",
-      guideSummary: "Extract the ZIP, copy .env.example to .env, and run docker compose up -d --build.",
-      status: "available"
+      description: "Route your Kali or Ubuntu browser through Burp Suite or OWASP ZAP straight against our live cloud `/bank` target without managing containers or local ports.",
+      platform: "Kali Linux, Ubuntu, Debian, Parrot OS & Arch",
+      requirements: "Any Linux browser (optional Burp Suite / curl / Python)",
+      version: "Cloud Live v2.0",
+      launchUrl: "https://rockbank-academy.onrender.com/"
     },
     {
       id: "macos",
-      manifestKey: "macos",
-      name: "macOS Package",
-      label: "RELEASE ARCHIVE READY",
+      name: "macOS (Apple Silicon M1–M4 & Intel)",
+      label: "ZERO BUILD SETUP",
       recommended: false,
       icon: "cpu",
-      description: "Native macOS setup package (install_macos.sh, start_macos.sh, stop_macos.sh, reset_macos.sh) for Intel and Apple Silicon systems.",
-      platform: "macOS 13+ (Apple Silicon M-series & Intel x86_64)",
-      requirements: "Python 3.10+, Xcode Command Line Tools (if compiling native wheels)",
-      version: "v2.0.0",
-      size: "124.1 KB",
-      guideTitle: "macOS Setup Guidance",
-      guideSummary: "Extract the ZIP, run chmod +x install_macos.sh start_macos.sh stop_macos.sh reset_macos.sh && ./install_macos.sh.",
-      status: "available"
+      description: "Practise all 20 OWASP banking challenges seamlessly in Safari, Chrome, or Firefox on Mac with zero Homebrew installs or native wheel compilation.",
+      platform: "macOS Apple Silicon (M-series) & Intel Macs",
+      requirements: "Safari / Chrome / Firefox — zero Terminal commands required",
+      version: "Cloud Live v2.0",
+      launchUrl: "https://rockbank-academy.onrender.com/"
     },
     {
-      id: "docs-bundle",
-      name: "Documentation & Checksums",
-      label: "AVAILABLE",
+      id: "android",
+      name: "Android Mobile & Tablets",
+      label: "MOBILE READY",
+      recommended: false,
+      icon: "smartphone",
+      description: "Learn cybersecurity on the move — read walkthroughs, solve challenges, message friends, track streaks, and inspect web routes right from your Android phone.",
+      platform: "Android Chrome, Firefox Mobile, iOS Safari & iPadOS",
+      requirements: "Any mobile web browser — responsive UI",
+      version: "Cloud Live v2.0",
+      launchUrl: "https://rockbank-academy.onrender.com/"
+    },
+    {
+      id: "docker-cloud",
+      name: "Docker-Powered Cloud Isolation",
+      label: "PRE-SANDBOXED",
+      recommended: false,
+      icon: "layers",
+      description: "Our cloud platform already runs inside isolated Docker containers backed by Neon PostgreSQL — no local Docker Desktop or heavy RAM usage needed on your PC.",
+      platform: "Managed Cloud Infrastructure (Always-On)",
+      requirements: "Zero local RAM or CPU overhead on your device",
+      version: "Cloud Live v2.0",
+      launchUrl: "https://rockbank-academy.onrender.com/"
+    },
+    {
+      id: "chromebook",
+      name: "Chromebooks & Campus Labs",
+      label: "CLASSROOM READY",
       recommended: false,
       icon: "book",
-      description: "Installation PDFs, student quickstart commands, troubleshooting guide, release notes, and SHA-256 verification checksums.",
-      platform: "All supported student platforms",
-      requirements: "Modern web browser or PDF reader",
-      version: "v2.0.0",
-      size: "7 PDFs + SHA256SUMS",
-      guideTitle: "Documentation Centre",
-      guideSummary: "Browse the Documentation Centre below to open or download verified PDF guides and SHA-256 checksums.",
-      status: "scroll_docs"
+      description: "Locked school computer or Chromebook with no admin rights? Every student gets full access to Academy, Leaderboard, DMs, and ROCK BANK straight in one browser tab.",
+      platform: "ChromeOS, College Lab PCs & Restricted Workstations",
+      requirements: "Standard HTTPS web access only",
+      version: "Cloud Live v2.0",
+      launchUrl: "https://rockbank-academy.onrender.com/"
     }
   ],
 
   docs: [
     {
-      manifestKey: "installation_guide",
-      type: "PDF GUIDE",
-      title: "Installation Guide PDF",
-      desc: "Complete environment selection checklist, unified gateway overview, safety boundaries, and first-run steps.",
-      status: "available"
+      type: "CLOUD",
+      title: "Launch Online Academy",
+      desc: "Open the live BE A MASTERMIND Cyber Range, register your free student account, and start solving all 20 objectives immediately.",
+      status: "available",
+      href: "https://rockbank-academy.onrender.com/",
+      external: true,
+      ctaLabel: "Launch Academy →"
     },
     {
-      manifestKey: "windows_guide",
-      type: "PDF GUIDE",
-      title: "Windows Setup Guide PDF",
-      desc: "Automated install_windows.bat walkthrough, start/stop/reset commands, and optional Google OAuth setup.",
-      status: "available"
+      type: "TARGET",
+      title: "Cloud-Safe ROCK BANK Target",
+      desc: "Access the live simulated Indian banking environment safely inside your browser with per-visitor XSS & SSRF isolation.",
+      status: "available",
+      href: "https://rockbank-academy.onrender.com/bank/",
+      external: true,
+      ctaLabel: "Open Bank Lab →"
     },
     {
-      manifestKey: "linux_guide",
-      type: "PDF GUIDE",
-      title: "Linux Setup Guide PDF",
-      desc: "Non-root setup steps for Kali Linux and Ubuntu virtual environments with Python venv configuration.",
-      status: "available"
+      type: "METHOD",
+      title: "Browser, DevTools & Burp Guides",
+      desc: "Step-by-step GUI pentesting walkthroughs (Chrome F12 DevTools, Burp Suite, and curl equivalents) for all 20 challenges.",
+      status: "available",
+      href: "https://rockbank-academy.onrender.com/solutions",
+      external: true,
+      ctaLabel: "View Walkthroughs →"
     },
     {
-      manifestKey: "docker_guide",
-      type: "PDF GUIDE",
-      title: "Docker Setup Guide PDF",
-      desc: "Container orchestration guide, loopback port binding, persistent volumes, and reset commands.",
-      status: "available"
+      type: "SOCIAL",
+      title: "Student Community & Friend Chat",
+      desc: "Follow peers, track mutual friends, browse live solve feeds, and message learners directly inside the Academy.",
+      status: "available",
+      href: "https://rockbank-academy.onrender.com/community",
+      external: true,
+      ctaLabel: "Open Community →"
     },
     {
-      manifestKey: "macos_guide",
-      type: "PDF GUIDE",
-      title: "macOS Setup Guide PDF",
-      desc: "Native Apple Silicon and Intel macOS setup walkthrough, brew prerequisites, and stop/reset commands.",
-      status: "available"
-    },
-    {
-      manifestKey: "commands_guide",
-      type: "REFERENCE",
-      title: "Commands and Examples PDF",
-      desc: "Seven-step student workflow, gateway health checks, custom port flags, and safe reset commands.",
-      status: "available"
-    },
-    {
-      manifestKey: "troubleshooting_guide",
-      type: "TROUBLESHOOTING",
-      title: "Troubleshooting Guide PDF",
-      desc: "Fixes for port conflicts, Windows SQLite locks during reset, missing dependencies, and single-use lab resets.",
-      status: "available"
+      type: "SUPPORT",
+      title: "Customer Service & Ticket Desk",
+      desc: "Raise any issue or lab question to generate an instant Ticket Token Number (RBL-...) with automated email updates.",
+      status: "available",
+      href: "support.html",
+      ctaLabel: "Open Support Desk →"
     },
     {
       type: "CHANGELOG",
       title: "Release Notes",
-      desc: "v2.0.0 release summary, separated documentation overview, and platform package list.",
+      desc: "Platform overview, cloud architecture notes, and upcoming SOC Blue Team + Advanced lab expansion roadmap.",
       status: "available",
       href: "docs/release-notes.html",
       ctaLabel: "Read Release Notes ↗"
     },
     {
-      manifestKey: "checksums",
-      type: "INTEGRITY",
-      title: "SHA-256 Checksums",
-      desc: "Cryptographic SHA-256 verification manifest for all v2.0.0 downloadable archives and PDFs.",
+      type: "SAFETY",
+      title: "Lab Safety & Rules of Engagement",
+      desc: "Authorized educational scope, simulated data boundaries, and responsible security practice guidelines.",
       status: "available",
-      ctaLabel: "Download SHA256SUMS.txt ↓"
+      href: "legal/lab-safety.html",
+      ctaLabel: "Read Safety Policy ↗"
     }
   ]
 };
