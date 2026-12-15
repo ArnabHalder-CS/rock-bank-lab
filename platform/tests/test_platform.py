@@ -653,4 +653,32 @@ def test_support_ticket_api_https_webhook_relay(pclient, monkeypatch):
     assert res["ticket_number"] in captured["json"]["visitor_body"]
 
 
+def test_academy_login_rate_limiting_and_bank_referer_block(pclient):
+    c, app_mod = pclient
+    app_mod._AUTH_FAILURES.clear()
+    app_mod._REG_ATTEMPTS.clear()
+
+    # 8 bad login attempts -> 9th is blocked with HTTP 429
+    for idx in range(8):
+        tok = extract_csrf(c.get("/login").data)
+        r = c.post("/login", data={"username": "victim.user", "password": f"wrong{idx}", "csrf_token": tok})
+        assert r.status_code == 200
+
+    tok9 = extract_csrf(c.get("/login").data)
+    r9 = c.post("/login", data={"username": "victim.user", "password": "wrong9", "csrf_token": tok9})
+    assert r9.status_code == 429
+    assert "Too many failed sign-in attempts" in r9.data.decode("utf-8")
+
+    # Signed-in POST originating from /bank/* Referer must be rejected with 403
+    login_student(c, app_mod=app_mod)
+    prof_tok = extract_csrf(c.get("/profile").data)
+    r_cross = c.post(
+        "/profile",
+        data={"action": "update_info", "full_name": "Hacked", "email": "x@x.com", "csrf_token": prof_tok},
+        headers={"Referer": "https://rockbank-academy.onrender.com/bank/support"},
+    )
+    assert r_cross.status_code == 403
+
+
+
 

@@ -378,11 +378,41 @@ def get_csrf_token() -> str:
     return tok
 
 
+_AUTH_FAILURES = {}
+_REG_ATTEMPTS = {}
+
+
+def _client_ip() -> str:
+    xff = request.headers.get("X-Forwarded-For", "")
+    if xff:
+        return xff.split(",")[0].strip() or "unknown"
+    return request.remote_addr or "unknown"
+
+
+def _prune_window(bucket: dict, key, window_sec: int) -> list:
+    now_ts = time.time()
+    recent = [ts for ts in bucket.get(key, []) if now_ts - ts < window_sec]
+    if recent:
+        bucket[key] = recent
+    else:
+        bucket.pop(key, None)
+    return recent
+
+
+def _record_window(bucket: dict, key, window_sec: int):
+    recent = _prune_window(bucket, key, window_sec)
+    recent.append(time.time())
+    bucket[key] = recent
+
+
 @app.before_request
 def enforce_csrf():
     if request.path.startswith("/api/support-tickets"):
         return
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        ref = request.headers.get("Referer", "")
+        if ref and urlparse(ref).path.startswith("/bank"):
+            abort(403, description="Cross-zone requests from /bank are blocked.")
         sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
         expected = session.get("_csrf_token", "")
         if not expected or not sent or not hmac.compare_digest(sent, expected):
@@ -1022,6 +1052,15 @@ def register():
     cohorts = c.execute("SELECT id, name, code FROM cohorts ORDER BY id ASC").fetchall()
     error = ""
     if request.method == "POST":
+        ip = _client_ip()
+        if len(_prune_window(_REG_ATTEMPTS, ip, 600)) >= 8:
+            return render_template(
+                "register.html",
+                cohorts=cohorts,
+                error="Too many registration attempts from this connection. Please wait a few minutes.",
+            ), 429
+        _record_window(_REG_ATTEMPTS, ip, 600)
+
         username = request.form.get("username", "").strip()
         full_name = request.form.get("full_name", "").strip()
         email = request.form.get("email", "").strip().lower()
@@ -1078,16 +1117,27 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
+        ip = _client_ip()
+        user_key = f"{ip}:{username.lower()}"
+        if len(_prune_window(_AUTH_FAILURES, user_key, 300)) >= 8 or len(_prune_window(_AUTH_FAILURES, ip, 300)) >= 20:
+            return render_template(
+                "login.html",
+                error="Too many failed sign-in attempts. Please wait 5 minutes and try again.",
+            ), 429
+
         c = get_db()
         row = c.execute(
             "SELECT * FROM platform_users WHERE username = ?",
             (username,),
         ).fetchone()
         if not row or not verify_password(password, row["password_hash"]):
+            _record_window(_AUTH_FAILURES, user_key, 300)
+            _record_window(_AUTH_FAILURES, ip, 300)
             error = "Invalid username or password."
         elif not row["is_active"]:
             error = "This account is currently inactive."
         else:
+            _AUTH_FAILURES.pop(user_key, None)
             session.clear()
             session["platform_user_id"] = row["id"]
             session["_last_activity_ts"] = int(time.time())
