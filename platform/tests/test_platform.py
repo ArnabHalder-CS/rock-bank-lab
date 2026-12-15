@@ -616,6 +616,7 @@ def test_wsgi_cloud_and_bank_cloud_sandbox(tmp_path, monkeypatch):
     from werkzeug.wrappers import Response
 
     monkeypatch.setenv("ROCKBANK_CLOUD_SANDBOX", "1")
+    monkeypatch.setenv("ROCKBANK_FLAG_SALT", "test-cloud-secret-salt-2026")
     monkeypatch.setenv("BANK_PUBLIC_URL", "/bank")
     monkeypatch.setenv("PLATFORM_DB", str(tmp_path / "cloud_platform.db"))
     monkeypatch.setenv("BANK_DB", str(tmp_path / "cloud_bank.db"))
@@ -660,7 +661,10 @@ def test_wsgi_cloud_and_bank_cloud_sandbox(tmp_path, monkeypatch):
     evil_blob = base64.b64encode(pickle.dumps(Gadget())).decode()
     client.set_cookie("notif_prefs", evil_blob, path="/bank")
     r_pickle = client.get("/bank/notifications")
-    assert "FLAG{r0ck_pickle_notif_prefs_rce_2d9}" in r_pickle.data.decode("utf-8")
+    bank_mod = sys.modules["rockbank_bank_app"]
+    plat_mod = sys.modules["rockbank_platform_app"]
+    assert bank_mod.FLAGS == plat_mod.FLAGS
+    assert bank_mod.FLAGS["insecure_deserialization"] in r_pickle.data.decode("utf-8")
     assert not os.path.exists(marker), "CRITICAL: __reduce__ must NEVER execute in cloud sandbox!"
 
     # 6. Sandbox Stored XSS: scoped to visitor sbx_id cookie (isolated between two visitors)

@@ -7,6 +7,10 @@ SECURITY BOUNDARY:
   server-side flag verification or `@instructor_required` routes.
 """
 
+import hashlib
+import hmac
+import os
+
 CATEGORIES = [
     "Injection & Parsing",
     "Access Control & Authentication",
@@ -15,28 +19,33 @@ CATEGORIES = [
     "API, Business Logic & Concurrency",
 ]
 
-FLAGS = {
-    "sql_injection":                "FLAG{r0ck_sqli_auth_bypass_91a}",
-    "idor":                         "FLAG{r0ck_idor_account_view_2b4}",
-    "broken_access_control":        "FLAG{r0ck_missing_authz_check_7c1}",
-    "privilege_escalation":         "FLAG{r0ck_onboard_role_trust_d93}",
-    "stored_xss":                   "FLAG{r0ck_stored_xss_ticket_55e}",
-    "reflected_xss":                "FLAG{r0ck_reflected_xss_search_f12}",
-    "csrf":                         "FLAG{r0ck_csrf_transfer_no_token_6a8}",
-    "ssrf":                         "FLAG{r0ck_ssrf_credit_bureau_3d7}",
-    "path_traversal":               "FLAG{r0ck_path_traversal_statement_c40}",
-    "weak_auth":                    "FLAG{r0ck_unsalted_md5_hashes_9e2}",
-    "session_mgmt":                 "FLAG{r0ck_forgeable_session_b61}",
-    "jwt_weakness":                 "FLAG{r0ck_jwt_weak_secret_alg_none_1f8}",
-    "mass_assignment":              "FLAG{r0ck_mass_assign_premium_77d}",
-    "insecure_upload":              "FLAG{r0ck_upload_traversal_dispute_a05}",
-    "race_condition":               "FLAG{r0ck_race_cashback_double_9b3}",
-    "rate_limiting":                "FLAG{r0ck_no_throttle_brute_force_e61}",
-    "open_redirect":                "FLAG{r0ck_open_redirect_next_param_44c}",
-    "xxe":                          "FLAG{r0ck_xxe_statement_import_7aa}",
-    "insecure_deserialization":     "FLAG{r0ck_pickle_notif_prefs_rce_2d9}",
-    "business_logic_info_exposure": "FLAG{r0ck_negative_transfer_and_backup_leak_5f0}",
-}
+FLAG_SLUGS = (
+    "sql_injection", "idor", "broken_access_control", "privilege_escalation",
+    "stored_xss", "reflected_xss", "csrf", "ssrf", "path_traversal", "weak_auth",
+    "session_mgmt", "jwt_weakness", "mass_assignment", "insecure_upload",
+    "race_condition", "rate_limiting", "open_redirect", "xxe",
+    "insecure_deserialization", "business_logic_info_exposure",
+)
+
+
+def derive_flag(slug: str, salt: str = "") -> str:
+    key = (
+        salt
+        or os.environ.get("ROCKBANK_FLAG_SALT")
+        or os.environ.get("PLATFORM_SECRET_KEY")
+        or "rockbank-local-dev-range"
+    ).encode("utf-8")
+    digest = hmac.new(key, f"bam:{slug}".encode("utf-8"), hashlib.sha256).hexdigest()[:12]
+    tag = "".join(w[0] for w in slug.split("_"))[:4]
+    return f"FLAG{{bam_{tag}_{digest}}}"
+
+
+FLAGS = {slug: derive_flag(slug) for slug in FLAG_SLUGS}
+
+
+def refresh_flags(salt: str = "") -> dict:
+    FLAGS.update({slug: derive_flag(slug, salt) for slug in FLAG_SLUGS})
+    return FLAGS
 
 OBJECTIVES = [
     {

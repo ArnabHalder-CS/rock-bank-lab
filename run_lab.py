@@ -104,15 +104,22 @@ def main():
     bank_port = os.environ.get("BANK_PORT", "5000")
     platform_port = os.environ.get("PLATFORM_PORT", "5001")
     gateway_port = os.environ.get("GATEWAY_PORT", "8080")
+    flag_salt = (
+        os.environ.get("ROCKBANK_FLAG_SALT")
+        or os.environ.get("PLATFORM_SECRET_KEY")
+        or "rockbank-local-dev-range"
+    )
 
     bank_env = os.environ.copy()
     bank_env["HOST"] = host
     bank_env["PORT"] = bank_port
+    bank_env["ROCKBANK_FLAG_SALT"] = flag_salt
 
     platform_env = os.environ.copy()
     platform_env["HOST"] = host
     platform_env["PORT"] = platform_port
     platform_env["GATEWAY_PORT"] = gateway_port
+    platform_env["ROCKBANK_FLAG_SALT"] = flag_salt
     platform_env.setdefault("BANK_URL", f"http://{host}:{bank_port}")
 
     gw_env = os.environ.copy()

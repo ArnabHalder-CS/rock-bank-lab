@@ -15,7 +15,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PLATFORM_DIR = os.path.join(BASE_DIR, "platform")
 BANK_DIR = os.path.join(BASE_DIR, "bank")
 
-# Cloud-safe defaults (can be overridden by Koyeb environment variables)
+# Cloud-safe defaults (can be overridden by Render/Koyeb environment variables)
 os.environ.setdefault("ROCKBANK_CLOUD_SANDBOX", "1")
 os.environ.setdefault("BANK_PUBLIC_URL", "/bank")
 os.environ.setdefault("BANK_HOME", BANK_DIR)
@@ -44,7 +44,21 @@ from werkzeug.middleware.dispatcher import DispatcherMiddleware  # noqa: E402
 from werkzeug.middleware.proxy_fix import ProxyFix  # noqa: E402
 
 platform_app = _load_flask_app("rockbank_platform_app", os.path.join(PLATFORM_DIR, "app.py"))
+shared_salt = (
+    os.environ.get("ROCKBANK_FLAG_SALT")
+    or os.environ.get("PLATFORM_SECRET_KEY")
+    or platform_app.config.get("SECRET_KEY")
+    or "rockbank-cloud-range"
+)
+os.environ["ROCKBANK_FLAG_SALT"] = str(shared_salt)
+if "objectives" in sys.modules and hasattr(sys.modules["objectives"], "refresh_flags"):
+    sys.modules["objectives"].refresh_flags(str(shared_salt))
+
 bank_app = _load_flask_app("rockbank_bank_app", os.path.join(BANK_DIR, "app.py"))
+if "rockbank_bank_app" in sys.modules and hasattr(sys.modules["rockbank_bank_app"], "refresh_flags"):
+    sys.modules["rockbank_bank_app"].refresh_flags(str(shared_salt))
+    if hasattr(sys.modules["rockbank_bank_app"], "ensure_support_files"):
+        sys.modules["rockbank_bank_app"].ensure_support_files()
 bank_app.wsgi_app = ProxyFix(bank_app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 application = DispatcherMiddleware(
