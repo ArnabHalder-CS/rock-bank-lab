@@ -648,9 +648,11 @@ def _notify_ops_alert(kind: str, ip: str, path: str, detail: str):
 
 
 _CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+_INDEXNOW_KEY = "rbl8e4f2a9c7b1d40e593a21c8b6f0d3e71"
 _BENIGN_ASSET_PATHS = frozenset({
     "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
-    "/robots.txt", "/sitemap.xml", "/manifest.json", "/site.webmanifest", "/browserconfig.xml",
+    "/robots.txt", "/sitemap.xml", "/llms.txt", "/llms-full.txt",
+    f"/{_INDEXNOW_KEY}.txt", "/manifest.json", "/site.webmanifest", "/browserconfig.xml",
 })
 
 
@@ -3671,15 +3673,59 @@ def profile_reset_progress():
 @app.route("/robots.txt")
 def academy_robots():
     body = (
+        "User-agent: Googlebot\nAllow: /\nDisallow: /bank/\nDisallow: /api/\nDisallow: /profile\nDisallow: /messages\nDisallow: /solutions\nDisallow: /certificate\n\n"
+        "User-agent: Bingbot\nAllow: /\nDisallow: /bank/\nDisallow: /api/\nDisallow: /profile\nDisallow: /messages\nDisallow: /solutions\nDisallow: /certificate\n\n"
+        "User-agent: DuckDuckBot\nAllow: /\nDisallow: /bank/\nDisallow: /api/\nDisallow: /profile\nDisallow: /messages\nDisallow: /solutions\nDisallow: /certificate\n\n"
+        "User-agent: Bravebot\nAllow: /\nDisallow: /bank/\nDisallow: /api/\nDisallow: /profile\nDisallow: /messages\nDisallow: /solutions\nDisallow: /certificate\n\n"
+        "User-agent: OAI-SearchBot\nAllow: /\nDisallow: /bank/\nDisallow: /api/\nDisallow: /profile\nDisallow: /messages\nDisallow: /solutions\nDisallow: /certificate\n\n"
+        "User-agent: ClaudeBot\nAllow: /\nDisallow: /bank/\nDisallow: /api/\nDisallow: /profile\nDisallow: /messages\nDisallow: /solutions\nDisallow: /certificate\n\n"
+        "User-agent: PerplexityBot\nAllow: /\nDisallow: /bank/\nDisallow: /api/\nDisallow: /profile\nDisallow: /messages\nDisallow: /solutions\nDisallow: /certificate\n\n"
         "User-agent: *\n"
+        "Allow: /\n"
         "Disallow: /bank/\n"
         "Disallow: /api/\n"
         "Disallow: /profile\n"
         "Disallow: /messages\n"
         "Disallow: /solutions\n"
-        "Disallow: /certificate\n"
+        "Disallow: /certificate\n\n"
+        "Sitemap: https://rockbank-academy.onrender.com/sitemap.xml\n"
     )
-    return body, 200, {"Content-Type": "text/plain"}
+    return body, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
+@app.route("/sitemap.xml")
+def academy_sitemap():
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '  <url><loc>https://rockbank-academy.onrender.com/</loc><lastmod>2026-12-16</lastmod><priority>1.0</priority></url>\n'
+        '  <url><loc>https://rockbank-academy.onrender.com/login</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority></url>\n'
+        '  <url><loc>https://rockbank-academy.onrender.com/register</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority></url>\n'
+        '  <url><loc>https://rockbank-academy.onrender.com/verify</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>\n'
+        '</urlset>\n'
+    )
+    return xml, 200, {"Content-Type": "application/xml; charset=utf-8"}
+
+
+@app.route("/llms.txt")
+@app.route("/llms-full.txt")
+def academy_llms_txt():
+    body = (
+        "# BE A MASTERMIND -- ROCK BANK LAB (Cloud Academy)\n\n"
+        "> Interactive cybersecurity academy and 20-challenge OWASP web pentesting range built by Arnab Halder.\n"
+        "> 100% online across Windows, Kali Linux, macOS, Chromebooks, and Android.\n\n"
+        "- **Creator & Lead Developer:** Arnab Halder (https://github.com/ArnabHalder-CS)\n"
+        "- **Academy App:** https://rockbank-academy.onrender.com/\n"
+        "- **Public Showcase & Docs:** https://be-a-mastermind.onrender.com/\n"
+        "- **GitHub Repository:** https://github.com/ArnabHalder-CS/rock-bank-lab\n"
+        "- **Support Email:** beamastermind.l4b@gmail.com\n"
+    )
+    return body, 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
+@app.route(f"/{_INDEXNOW_KEY}.txt")
+def academy_indexnow_key():
+    return _INDEXNOW_KEY, 200, {"Content-Type": "text/plain; charset=utf-8"}
 
 
 @app.errorhandler(404)

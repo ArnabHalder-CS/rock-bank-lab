@@ -1322,6 +1322,19 @@ def test_bug_bounty_audit_xff_spoof_email_takeover_and_ux_fixes(pclient):
     )
     assert r_direct_evade.status_code == 403
 
+    # 8. AI & multi-search-engine discovery endpoints (llms.txt, sitemap.xml, robots.txt, IndexNow key) + search crawler UAs allowed cleanly
+    app_mod._BANNED_IPS.clear()
+    for ep, expected in (
+        ("/robots.txt", b"OAI-SearchBot"),
+        ("/sitemap.xml", b"rockbank-academy.onrender.com"),
+        ("/llms.txt", b"Arnab Halder"),
+        (f"/{app_mod._INDEXNOW_KEY}.txt", app_mod._INDEXNOW_KEY.encode()),
+    ):
+        r_seo = c_bot.get(ep)
+        assert r_seo.status_code == 200 and expected in r_seo.data
+    for bot_ua in ("OAI-SearchBot/1.0", "ClaudeBot/1.0", "Bingbot/2.0", "DuckDuckBot/1.0", "Bravebot/1.0"):
+        assert c_bot.get("/login", headers={"User-Agent": bot_ua}).status_code == 200
+
 
 
 
