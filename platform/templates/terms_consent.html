@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Accept Terms &amp; Lab Rules -- BE A MASTERMIND{% endblock %}
+{% block content %}
+<div class="auth-box" style="max-width:580px;margin:28px auto">
+  <div class="panel">
+    <span class="badge badge-orange">Final Step After Sign-Up</span>
+    <h1 style="font-size:23px;margin-top:10px">Accept Terms &amp; Authorized Lab Scope</h1>
+    <p class="muted" style="margin-bottom:14px">Welcome <strong>{{ u.full_name }}</strong>! Before accessing the cyber range labs, Attack Box, and certificates, please read and tick the agreement below.</p>
+
+    <div style="max-height:190px;overflow-y:auto;padding:14px;border-radius:10px;background:#080b12;border:1px solid var(--border);font-size:13px;line-height:1.55;color:#cbd5e1;margin-bottom:16px">
+      <p style="margin-top:0"><strong>1. Simulated Educational Environment:</strong> ROCK BANK LAB is purely synthetic. Never enter real banking credentials, personal IDs, or real financial data.</p>
+      <p><strong>2. Authorized Testing Scope:</strong> Web penetration testing is authorized <strong>only</strong> inside the <code>/bank</code> sandbox routes. Scanning, brute-forcing, or disrupting the Academy portal, other students, or outside systems is prohibited.</p>
+      <p style="margin-bottom:0"><strong>3. Responsible Ethical Use:</strong> Skills learned on BE A MASTERMIND must only be applied in authorized labs, CTFs, or written-permission engagements. Review full <a href="{{ url_for('terms_page') }}" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="https://be-a-mastermind.onrender.com/legal/lab-safety.html" target="_blank" rel="noopener">Lab Safety Policy</a>.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('terms_consent') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.45;cursor:pointer;margin-bottom:16px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--border)">
+        <input type="checkbox" name="accept_terms" value="1" required style="margin-top:3px;width:16px;height:16px;accent-color:#f97316;flex-shrink:0">
+        <span>I have read and accept the <a href="{{ url_for('terms_page') }}" target="_blank" rel="noopener">Terms &amp; Conditions</a>, Privacy Policy, and Authorized Lab Scope (<code>/bank</code> sandbox only).</span>
+      </label>
+      <button class="btn btn-orange" style="width:100%" type="submit">Agree &amp; Proceed to Academy &rarr;</button>
+      {% if error %}<div class="flash flash-err" style="margin-top:14px;margin-bottom:0">{{ error }}</div>{% endif %}
+    </form>
+
+    <form method="post" action="{{ url_for('logout') }}" style="margin-top:12px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" style="width:100%" type="submit">Cancel &amp; Log Out</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

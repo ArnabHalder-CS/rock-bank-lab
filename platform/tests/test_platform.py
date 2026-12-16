@@ -83,6 +83,7 @@ def test_platform_persists_without_reset_and_resets_cleanly(pclient):
         "full_name": "Persist Student",
         "email": "persist@example.edu",
         "password": "StrongPass@99",
+        "accept_terms": "1",
         "csrf_token": tok,
     })
     app_mod.ensure_schema_and_seed()
@@ -98,7 +99,8 @@ def test_platform_persists_without_reset_and_resets_cleanly(pclient):
 def test_student_registration_forces_student_role_and_hashes_bcrypt(pclient):
     c, app_mod = pclient
     tok = extract_csrf(c.get("/register").data)
-    r = c.post("/register", data={
+    # Rejects signup if Terms & Conditions checkbox is not ticked
+    r_no_terms = c.post("/register", data={
         "username": "alice.sec",
         "full_name": "Alice <script>alert(1)</script>",
         "email": "alice@example.edu",
@@ -106,11 +108,23 @@ def test_student_registration_forces_student_role_and_hashes_bcrypt(pclient):
         "role": "instructor",
         "csrf_token": tok,
     })
+    assert r_no_terms.status_code == 200 and b"Terms &amp; Conditions" in r_no_terms.data
+
+    r = c.post("/register", data={
+        "username": "alice.sec",
+        "full_name": "Alice <script>alert(1)</script>",
+        "email": "alice@example.edu",
+        "password": "AliceSecurePassword1!",
+        "role": "instructor",
+        "accept_terms": "1",
+        "csrf_token": tok,
+    })
     assert r.status_code == 302
     with closing(sqlite3.connect(app_mod.DB)) as conn:
-        row = conn.execute("SELECT role, password_hash FROM platform_users WHERE username='alice.sec'").fetchone()
+        row = conn.execute("SELECT role, password_hash, terms_accepted_at FROM platform_users WHERE username='alice.sec'").fetchone()
     assert row[0] == "student"
     assert row[1].startswith("$2b$") or row[1].startswith("$2a$")
+    assert bool(row[2])
 
 
 def test_platform_rejects_sqli_and_missing_csrf(pclient):
@@ -133,6 +147,7 @@ def test_personalized_welcome_navigation_and_real_stats(pclient):
         "full_name": "Arnab",
         "email": "arnab.pro@example.edu",
         "password": "ArnabSecurePassword1!",
+        "accept_terms": "1",
         "csrf_token": tok,
     })
     r_login = login_student(c, "arnab.pro", "ArnabSecurePassword1!", app_mod)
@@ -291,7 +306,18 @@ def test_google_oauth_login_and_safe_account_linking(pclient, monkeypatch):
     state = qs["state"][0]
 
     r_cb = c.get(f"/auth/google/callback?code=authcode1&state={state}", follow_redirects=False)
-    assert r_cb.status_code == 302 and r_cb.headers["Location"] == "/dashboard"
+    assert r_cb.status_code == 302 and r_cb.headers["Location"] == "/terms-consent"
+
+    # Student cannot bypass /terms-consent onto /dashboard before ticking acceptance
+    r_gate = c.get("/dashboard", follow_redirects=False)
+    assert r_gate.status_code == 302 and r_gate.headers["Location"] == "/terms-consent"
+    consent_page = c.get("/terms-consent")
+    assert consent_page.status_code == 200 and b"Accept Terms" in consent_page.data
+    c_tok = extract_csrf(consent_page.data)
+    r_no_tick = c.post("/terms-consent", data={"csrf_token": c_tok})
+    assert r_no_tick.status_code == 200 and b"tick the Terms" in r_no_tick.data
+    r_ok_tick = c.post("/terms-consent", data={"accept_terms": "1", "csrf_token": c_tok}, follow_redirects=False)
+    assert r_ok_tick.status_code == 302 and r_ok_tick.headers["Location"] == "/dashboard"
     assert "Welcome Rahul" in c.get("/dashboard").data.decode("utf-8")
 
     # Verify Google password is NEVER stored and password login is rejected
@@ -551,6 +577,7 @@ def test_health_and_instagram_social_follow_and_dm(pclient):
         "full_name": "Alice Sec",
         "email": "alice@example.edu",
         "password": "Password@999!",
+        "accept_terms": "1",
         "csrf_token": reg_tok,
     }, follow_redirects=False)
     assert r_reg.status_code == 302
@@ -951,6 +978,7 @@ def test_academy_waf_blocks_acunetix_nessus_metasploit_scripts_and_payloads(pcli
         "full_name": "Weak User",
         "email": "weak@example.edu",
         "password": "password123",
+        "accept_terms": "1",
         "csrf_token": tok,
     })
     assert r_weak.status_code == 200 and "too common" in r_weak.data.decode("utf-8")
@@ -1229,9 +1257,10 @@ def test_bug_bounty_audit_xff_spoof_email_takeover_and_ux_fixes(pclient):
     # Register valid second user Alice
     r_ok = c.post("/register", data={
         "username": "alice_sec", "full_name": "Alice Sec",
-        "email": "alice@example.edu", "password": "StrongPass@123", "csrf_token": tok_reg,
+        "email": "alice@example.edu", "password": "StrongPass@123", "accept_terms": "1", "csrf_token": tok_reg,
     })
     assert r_ok.status_code == 302
+    assert c.get("/terms").status_code == 200
 
     # 4. Login as Alice -> reject email takeover onto student.demo's email, reject weak password on change_password, case-insensitive /u/ & /messages/
     assert login_student(c, username="alice_sec", password="StrongPass@123").status_code == 302

@@ -18,6 +18,12 @@
       <div class="field"><label>Email</label><input name="email" type="email" required placeholder="student@university.edu"></div>
       <div class="field"><label>Cohort Code (optional)</label><input name="cohort_code" placeholder="ROCK2026"></div>
       <div class="field"><label>Password (min 8 chars)</label><input name="password" type="password" required minlength="8"></div>
+      <div style="margin:14px 0 16px;padding:11px 12px;border-radius:10px;background:#080b12;border:1px solid var(--border);font-size:12.5px;line-height:1.45;color:#cbd5e1">
+        <label style="display:flex;align-items:flex-start;gap:9px;cursor:pointer;margin:0">
+          <input type="checkbox" name="accept_terms" value="1" required style="margin-top:2px;width:16px;height:16px;accent-color:#f97316;flex-shrink:0">
+          <span>I agree to the <a href="{{ url_for('terms_page') }}" target="_blank" rel="noopener">Terms &amp; Conditions</a>, <a href="https://be-a-mastermind.onrender.com/legal/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>, and <a href="https://be-a-mastermind.onrender.com/legal/lab-safety.html" target="_blank" rel="noopener">Authorized Lab Rules</a> (educational simulation only; test <code>/bank</code> sandbox exclusively).</span>
+        </label>
+      </div>
       <button class="btn btn-orange" style="width:100%" type="submit">Create Student Account</button>
       {% if error %}<div class="flash flash-err" style="margin-top:14px;margin-bottom:0">{{ error }}</div>{% endif %}
     </form>

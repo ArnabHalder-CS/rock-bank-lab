@@ -136,6 +136,7 @@ CREATE TABLE IF NOT EXISTS platform_users (
     github_url TEXT DEFAULT '',
     linkedin_url TEXT DEFAULT '',
     instagram_url TEXT DEFAULT '',
+    terms_accepted_at TEXT DEFAULT '',
     created_at TEXT NOT NULL
 );
 
@@ -385,9 +386,14 @@ def _migrate_existing_columns(c):
         ("github_url", "TEXT DEFAULT ''"),
         ("linkedin_url", "TEXT DEFAULT ''"),
         ("instagram_url", "TEXT DEFAULT ''"),
+        ("terms_accepted_at", "TEXT DEFAULT ''"),
     ):
         if col not in cols:
             c.execute(f"ALTER TABLE platform_users ADD COLUMN {col} {sql_def}")
+            if col == "terms_accepted_at":
+                c.execute(
+                    "UPDATE platform_users SET terms_accepted_at = created_at WHERE COALESCE(terms_accepted_at, '') = ''"
+                )
     c.execute(
         "CREATE UNIQUE INDEX IF NOT EXISTS idx_platform_users_google_sub "
         "ON platform_users(google_sub) WHERE google_sub IS NOT NULL"
@@ -424,9 +430,9 @@ def ensure_schema_and_seed():
 
             if c.execute("SELECT COUNT(*) n FROM platform_users WHERE role='student'").fetchone()["n"] == 0:
                 cur = c.execute(
-                    "INSERT OR IGNORE INTO platform_users (username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, created_at) "
-                    "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?)",
-                    ("student.demo", hash_password(DEFAULT_STUDENT_PASS), "Demo Student", "student.demo@rockbank.local", default_cohort, now),
+                    "INSERT OR IGNORE INTO platform_users (username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, terms_accepted_at, created_at) "
+                    "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?, ?)",
+                    ("student.demo", hash_password(DEFAULT_STUDENT_PASS), "Demo Student", "student.demo@rockbank.local", default_cohort, now, now),
                 )
                 if cur.lastrowid:
                     c.execute(
@@ -1437,6 +1443,10 @@ def student_required(fn):
             if request.headers.get("X-Requested-With") == "fetch":
                 return {"ok": False, "error": "auth_required", "redirect": url_for("login")}, 401
             return redirect(url_for("login"))
+        if not (u["terms_accepted_at"] or "").strip() and request.endpoint not in ("terms_consent", "terms_page", "logout"):
+            if request.headers.get("X-Requested-With") == "fetch":
+                return {"ok": False, "error": "terms_required", "redirect": url_for("terms_consent")}, 403
+            return redirect(url_for("terms_consent"))
         return fn(*args, **kwargs)
     return wrapper
 
@@ -1785,6 +1795,8 @@ def register():
             error = "That username is already registered."
         elif c.execute("SELECT 1 FROM platform_users WHERE LOWER(email) = ?", (email,)).fetchone():
             error = "An account with that email address already exists."
+        elif request.form.get("accept_terms") != "1":
+            error = "Please read and tick the Terms & Conditions and Authorized Lab Scope checkbox."
         else:
             cohort = None
             if cohort_code:
@@ -1799,9 +1811,9 @@ def register():
                     # Enforce role='student' server-side regardless of form payload.
                     cur = c.execute(
                         "INSERT INTO platform_users "
-                        "(username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, created_at) "
-                        "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?)",
-                        (username, hash_password(password), full_name, email, cohort["id"] if cohort else None, now),
+                        "(username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, terms_accepted_at, created_at) "
+                        "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?, ?)",
+                        (username, hash_password(password), full_name, email, cohort["id"] if cohort else None, now, now),
                     )
                     create_notification(
                         cur.lastrowid,
@@ -2063,7 +2075,34 @@ def google_callback():
     _issue_platform_session(user_row["id"])
     record_daily_activity(user_row["id"], is_login=True, actions=1, points=0)
     get_db().commit()
+    if not (user_row["terms_accepted_at"] or "").strip():
+        return redirect(url_for("terms_consent"))
     return redirect(url_for("dashboard"))
+
+
+@app.route("/terms")
+def terms_page():
+    return render_template("terms.html")
+
+
+@app.route("/terms-consent", methods=["GET", "POST"])
+def terms_consent():
+    u = current_user()
+    if not u:
+        return redirect(url_for("login"))
+    if (u["terms_accepted_at"] or "").strip():
+        return redirect(url_for("dashboard"))
+    error = ""
+    if request.method == "POST":
+        if request.form.get("accept_terms") != "1":
+            error = "Please tick the Terms & Conditions and Authorized Lab Scope checkbox to proceed."
+        else:
+            c = get_db()
+            c.execute("UPDATE platform_users SET terms_accepted_at = ? WHERE id = ?", (utcnow(), u["id"]))
+            c.commit()
+            flash("Terms & Conditions accepted. Welcome to the Cyber Range!", "ok")
+            return redirect(url_for("dashboard"))
+    return render_template("terms_consent.html", u=u, error=error)
 
 
 # ================================================================ Student Academy (ProCyberLab UI)
@@ -3703,6 +3742,7 @@ def academy_sitemap():
         '  <url><loc>https://rockbank-academy.onrender.com/</loc><lastmod>2026-12-16</lastmod><priority>1.0</priority></url>\n'
         '  <url><loc>https://rockbank-academy.onrender.com/login</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority></url>\n'
         '  <url><loc>https://rockbank-academy.onrender.com/register</loc><lastmod>2026-12-16</lastmod><priority>0.8</priority></url>\n'
+        '  <url><loc>https://rockbank-academy.onrender.com/terms</loc><lastmod>2026-12-16</lastmod><priority>0.5</priority></url>\n'
         '  <url><loc>https://rockbank-academy.onrender.com/verify</loc><lastmod>2026-12-16</lastmod><priority>0.7</priority></url>\n'
         '</urlset>\n'
     )
