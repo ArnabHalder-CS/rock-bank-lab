@@ -1,7 +1,7 @@
 /* ==========================================================================
    BE A MASTERMIND (ROCK BANK LAB) — Interactive Logic
-   Preserves manifest loading, SHA-256 verification, tier filtering,
-   keyword search, orbital selector, modal dialogs, and mobile drawer.
+   Handles tier filtering, keyword search, orbital selector, modal dialogs,
+   any-device cloud showcase cards, feedback submission, and mobile drawer.
    ========================================================================== */
 
 (function () {
@@ -194,23 +194,6 @@
         renderObjectives();
       });
     }
-  }
-
-  /* ------------------------------------------------------------------------
-     SHA-256 Verification Modal Helper
-     ------------------------------------------------------------------------ */
-  function showChecksumModal(m, manifest) {
-    openStatusModal({
-      eyebrow: "VERIFIED RELEASE CHECKSUM",
-      title: m.asset_name,
-      body:
-        "Verify the cryptographic integrity of your downloaded archive before extracting and running install_windows.bat.",
-      meta:
-        `Version: ${manifest.version} (${manifest.release_date})\n` +
-        `File Size: ${m.size_human} (${m.size_bytes} bytes)\n` +
-        `SHA-256:\n${m.sha256}\n\n` +
-        `PowerShell check:\nGet-FileHash .\\${m.asset_name} -Algorithm SHA256`
-    });
   }
 
   /* ------------------------------------------------------------------------
@@ -434,80 +417,6 @@
   /* ------------------------------------------------------------------------
      Initialize
      ------------------------------------------------------------------------ */
-  const FALLBACK_MANIFEST = {
-    version: "2.0.0",
-    release_date: "2026-12-12",
-    platforms: {
-      windows: {
-        name: "Windows / Unified Lab Package",
-        asset_name: "ROCK-BANK-LAB-v2.0.0-windows.zip",
-        download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-windows.zip",
-        size_human: "124.9 KB",
-        sha256: "28249f904f066b158db46b6da4f30a9324c4677a4882764d36a59dea740c5189",
-        available: true,
-        verified: true,
-        status: "verified",
-        status_label: "VERIFIED RELEASE",
-        guide_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf"
-      },
-      linux: {
-        name: "Linux Native Package",
-        asset_name: "ROCK-BANK-LAB-v2.0.0-linux.tar.gz",
-        download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-linux.tar.gz",
-        size_human: "99.0 KB",
-        sha256: "0d80d0edede33fb84f47f3903e4eaff7a7b959ccb724458913ee295b89e9e1a1",
-        available: true,
-        verified: false,
-        status: "packaged",
-        status_label: "RELEASE ARCHIVE READY",
-        guide_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf"
-      },
-      docker: {
-        name: "Docker / Docker Compose",
-        asset_name: "ROCK-BANK-LAB-v2.0.0-docker.zip",
-        download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-docker.zip",
-        size_human: "125.1 KB",
-        sha256: "474e0608af752ef58f277d190fad59f2cb050aa305ca0d327748a5c679008094",
-        available: true,
-        verified: false,
-        status: "packaged",
-        status_label: "RELEASE ARCHIVE READY",
-        guide_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf"
-      },
-      macos: {
-        name: "macOS Package",
-        asset_name: "ROCK-BANK-LAB-v2.0.0-macos.zip",
-        download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-macos.zip",
-        size_human: "124.1 KB",
-        sha256: "3c23a2ee68daf8cf1c09ee4ba5df2124b97c760eb40062fce9507dca994d471c",
-        available: true,
-        verified: false,
-        status: "packaged",
-        status_label: "RELEASE ARCHIVE READY",
-        guide_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf"
-      }
-    },
-    documentation: {
-      installation_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Installation-Guide.pdf", size_human: "65.5 KB", verified: true },
-      windows_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf", size_human: "75.1 KB", verified: true },
-      linux_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf", size_human: "68.1 KB", verified: true },
-      docker_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf", size_human: "67.0 KB", verified: true },
-      macos_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf", size_human: "78.5 KB", verified: true },
-      commands_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Commands-Examples.pdf", size_human: "58.7 KB", verified: true },
-      troubleshooting_guide: { download_url: "downloads/docs/ROCK-BANK-LAB-v2.0.0-Troubleshooting-Guide.pdf", size_human: "62.8 KB", verified: true },
-      checksums: { download_url: "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt", size_human: "1.3 KB", verified: true }
-    }
-  };
-
-  async function loadReleaseManifest() {
-    try {
-      const resp = await fetch("release.json", { cache: "no-store" });
-      if (!resp.ok) return FALLBACK_MANIFEST;
-      return await resp.json();
-    } catch {
-      return FALLBACK_MANIFEST;
-    }
-  }
 
   /* ------------------------------------------------------------------------
      Visitor Rating & Review (Play Store style -> FormSubmit)

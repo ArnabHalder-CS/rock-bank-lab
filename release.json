@@ -1,128 +1,25 @@
 {
-  "product": "BE A MASTERMIND \u2014 ROCK BANK LAB",
+  "product": "BE A MASTERMIND — ROCK BANK LAB",
   "version": "2.0.0",
-  "release_date": "2026-12-12",
-  "repository_url": "https://github.com/ArnabHalder-CS/rock-bank-lab",
-  "release_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/tag/v2.0.0",
-  "entry_point": "http://127.0.0.1:8080",
-  "platforms": {
-    "windows": {
-      "name": "Windows / Unified Lab Package",
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-windows.zip",
-      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-windows.zip",
-      "size_bytes": 127878,
-      "size_human": "124.9 KB",
-      "sha256": "28249f904f066b158db46b6da4f30a9324c4677a4882764d36a59dea740c5189",
-      "available": true,
-      "verified": true,
-      "status": "verified",
-      "status_label": "VERIFIED RELEASE",
-      "guide_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf"
-    },
-    "linux": {
-      "name": "Linux Native Package",
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-linux.tar.gz",
-      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-linux.tar.gz",
-      "size_bytes": 101404,
-      "size_human": "99.0 KB",
-      "sha256": "0d80d0edede33fb84f47f3903e4eaff7a7b959ccb724458913ee295b89e9e1a1",
-      "available": true,
-      "verified": false,
-      "status": "packaged",
-      "status_label": "RELEASE ARCHIVE READY",
-      "guide_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf"
-    },
-    "docker": {
-      "name": "Docker / Docker Compose",
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-docker.zip",
-      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-docker.zip",
-      "size_bytes": 128128,
-      "size_human": "125.1 KB",
-      "sha256": "474e0608af752ef58f277d190fad59f2cb050aa305ca0d327748a5c679008094",
-      "available": true,
-      "verified": false,
-      "status": "packaged",
-      "status_label": "RELEASE ARCHIVE READY",
-      "guide_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf"
-    },
-    "macos": {
-      "name": "macOS Package",
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-macos.zip",
-      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/ROCK-BANK-LAB-v2.0.0-macos.zip",
-      "size_bytes": 127063,
-      "size_human": "124.1 KB",
-      "sha256": "3c23a2ee68daf8cf1c09ee4ba5df2124b97c760eb40062fce9507dca994d471c",
-      "available": true,
-      "verified": false,
-      "status": "packaged",
-      "status_label": "RELEASE ARCHIVE READY",
-      "guide_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf"
-    }
+  "release_date": "2026-12-16",
+  "mode": "100% Online Cloud Cyber Range (Zero Installation)",
+  "author": {
+    "name": "Arnab Halder",
+    "github": "https://github.com/ArnabHalder-CS",
+    "repository_url": "https://github.com/ArnabHalder-CS/rock-bank-lab"
   },
-  "documentation": {
-    "installation_guide": {
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-Installation-Guide.pdf",
-      "download_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Installation-Guide.pdf",
-      "size_bytes": 67081,
-      "size_human": "65.5 KB",
-      "sha256": "230cf1fd5a8b73ae92e32c3356d6a5b953234e488c0e631e9f5d15e040d222a4",
-      "verified": true
-    },
-    "windows_guide": {
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf",
-      "download_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Windows-Setup-Guide.pdf",
-      "size_bytes": 76871,
-      "size_human": "75.1 KB",
-      "sha256": "60ace607d14946f3ed2e2353e03d71176b1e4a0e62bb1df1303c0d257ce0c40f",
-      "verified": true
-    },
-    "linux_guide": {
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf",
-      "download_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Linux-Setup-Guide.pdf",
-      "size_bytes": 69709,
-      "size_human": "68.1 KB",
-      "sha256": "7f2f113de2ca41794c73c87b7cba9eafdd72a5312bc9736b691b2bbfb6b6b29b",
-      "verified": true
-    },
-    "docker_guide": {
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf",
-      "download_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Docker-Setup-Guide.pdf",
-      "size_bytes": 68644,
-      "size_human": "67.0 KB",
-      "sha256": "1ca0e5f1a882771b28a5abeb3771ea70975bfb048f6cde678d9244e78067175d",
-      "verified": true
-    },
-    "macos_guide": {
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf",
-      "download_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-macOS-Setup-Guide.pdf",
-      "size_bytes": 80407,
-      "size_human": "78.5 KB",
-      "sha256": "070356ddf14f8ce344d8ffd59480cc0d7d24c0a2a8bd52b7aeab328f2fbf5759",
-      "verified": true
-    },
-    "commands_guide": {
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-Commands-Examples.pdf",
-      "download_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Commands-Examples.pdf",
-      "size_bytes": 60112,
-      "size_human": "58.7 KB",
-      "sha256": "7887d8121cee11166f30cfb81201f41d3eb31b21d7b3f1da08094227f9d88bb1",
-      "verified": true
-    },
-    "troubleshooting_guide": {
-      "asset_name": "ROCK-BANK-LAB-v2.0.0-Troubleshooting-Guide.pdf",
-      "download_url": "downloads/docs/ROCK-BANK-LAB-v2.0.0-Troubleshooting-Guide.pdf",
-      "size_bytes": 64331,
-      "size_human": "62.8 KB",
-      "sha256": "5561d7838037ab802b2c277f0b903e8e1f6b0a18609f5b46331592bdd0a27d30",
-      "verified": true
-    },
-    "checksums": {
-      "asset_name": "SHA256SUMS.txt",
-      "download_url": "https://github.com/ArnabHalder-CS/rock-bank-lab/releases/download/v2.0.0/SHA256SUMS.txt",
-      "size_bytes": 1335,
-      "size_human": "1.3 KB",
-      "sha256": "012a634bd554214a4b75521854c0a8158dfeb2b6d5628d3b7afddcb5dbe421d1",
-      "verified": true
-    }
-  }
+  "contact_email": "beamastermind.l4b@gmail.com",
+  "support_url": "https://be-a-mastermind.onrender.com/support.html",
+  "website_url": "https://be-a-mastermind.onrender.com/",
+  "academy_url": "https://rockbank-academy.onrender.com/",
+  "bank_target_url": "https://rockbank-academy.onrender.com/bank/",
+  "repository_url": "https://github.com/ArnabHalder-CS/rock-bank-lab",
+  "supported_platforms": [
+    "Windows 10/11 (Chrome, Edge, Firefox, Brave)",
+    "Kali Linux, Ubuntu, Debian & Parrot OS",
+    "macOS (Apple Silicon & Intel)",
+    "Android & iOS Mobile Browsers",
+    "Chromebooks & Managed Campus PCs",
+    "Cloud Docker Sandboxed Runtime"
+  ]
 }
