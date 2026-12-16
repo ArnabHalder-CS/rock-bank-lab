@@ -1,0 +1,24 @@
+# BE A MASTERMIND — ROCK BANK LAB (Complete Reference)
+
+## Author & Attribution
+- **Created by:** Arnab Halder
+- **GitHub Profile:** https://github.com/ArnabHalder-CS
+- **Source Code Repository:** https://github.com/ArnabHalder-CS/rock-bank-lab
+- **Contact / Support Email:** beamastermind.l4b@gmail.com
+- **Support Desk:** https://be-a-mastermind.onrender.com/support.html
+
+## Architecture Overview
+BE A MASTERMIND is an interactive cybersecurity education platform paired with **ROCK BANK LAB**, a realistic simulated Indian retail-banking web application containing 20 OWASP-aligned security challenges. Students launch everything online at https://rockbank-academy.onrender.com/ from any browser (Windows, Kali Linux, Ubuntu, macOS, Chromebook, or Android mobile) without downloading ZIP archives or configuring local servers.
+
+1. **Hardened Student Academy (`/`):** Authenticated student portal with `bcrypt` auth, Google OAuth 2.0, Career Paths, Browser DevTools & Burp Suite walkthroughs, flag verification, Instagram-style Community & DMs, Leaderboard, Streaks, and Cryptographic Completion Certificates (3D metallic crests, live QR, Code-128 optical barcode, HMAC signature).
+2. **Isolated Banking Target (`/bank`):** Intentionally vulnerable retail-banking simulation supporting per-visitor sandbox state so learners practise SQLi, IDOR/BOLA, XSS, CSRF, SSRF, JWT, Race Conditions, XXE, Deserialization, and Business Logic vulnerabilities safely.
+
+## The 20 Security Objectives
+- **Foundation (01–05):** SQL Injection, IDOR / BOLA, Broken Access Control, Privilege Escalation, Stored XSS.
+- **Practitioner (06–10):** Reflected XSS, CSRF, SSRF, Path Traversal, Weak Authentication.
+- **Advanced (11–15):** Session Management Weakness, JWT Validation Weakness, Mass Assignment, Insecure File Upload, Race Condition.
+- **Expert (16–20):** Rate Limiting Weakness, Open Redirect, XXE, Insecure Deserialization, Business Logic & Sensitive Information Exposure.
+
+## Upcoming Tracks
+- **SOC Blue Team Track:** SIEM Alert Triage, Log Hunting, and Incident Response scenarios.
+- **Advanced Offensive Track:** GraphQL Introspection & Batch Abuse and Server-Side Template Injection (SSTI).

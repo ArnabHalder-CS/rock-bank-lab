@@ -1,0 +1,25 @@
+# BE A MASTERMIND — ROCK BANK LAB
+
+> 100% online cloud cybersecurity training academy and ethical hacking cyber range created and maintained by **Arnab Halder**. Zero downloads or local installation required — runs directly in any browser on Windows, Kali Linux, Ubuntu, macOS, Chromebooks, and Android.
+
+## Quick Facts
+- **Project Name:** BE A MASTERMIND — ROCK BANK LAB (v2.0.0)
+- **Creator & Lead Developer:** Arnab Halder (https://github.com/ArnabHalder-CS)
+- **Public Showcase & Info Hub:** https://be-a-mastermind.onrender.com/
+- **Live Cloud Academy & Cyber Range:** https://rockbank-academy.onrender.com/
+- **Sandboxed Vulnerable Target:** https://rockbank-academy.onrender.com/bank/
+- **GitHub Repository:** https://github.com/ArnabHalder-CS/rock-bank-lab
+- **Support Email:** beamastermind.l4b@gmail.com
+- **Deployment Model:** 100% Online Cloud Platform (Zero downloads, zero local ports required)
+
+## Core Pages
+- [Home & 20-Objective Curriculum](https://be-a-mastermind.onrender.com/): Complete overview of all 20 OWASP-aligned web penetration testing labs, career paths, and live cloud access.
+- [Customer Service & Ticket Desk](https://be-a-mastermind.onrender.com/support.html): Automated ticket generator (`RBL-...`) and direct developer contact.
+- [Release Notes v2.0.0](https://be-a-mastermind.onrender.com/docs/release-notes.html): Live cloud features, certificate system, and upcoming SOC Blue Team track.
+- [Lab Safety Policy](https://be-a-mastermind.onrender.com/legal/lab-safety.html): Ethical rules of engagement and Academy vs `/bank` sandbox boundaries.
+- [Terms and Conditions](https://be-a-mastermind.onrender.com/legal/terms.html): Educational terms and credential verification scope.
+- [Privacy Policy](https://be-a-mastermind.onrender.com/legal/privacy.html): Data handling policy and zero real banking data policy.
+- [Educational Disclaimer](https://be-a-mastermind.onrender.com/legal/disclaimer.html): Clarifies ROCK BANK LAB is an educational simulation, not a real financial institution.
+
+## Full Specification
+- [Complete Documentation & All 20 Challenges](https://be-a-mastermind.onrender.com/llms-full.txt)
