@@ -4,45 +4,44 @@
 <div class="section-head" style="margin-bottom:16px">
   <div>
     <h1>Multi-Target Cyber Range</h1>
-    <div class="muted">Practice across realistic retail banking, online shopping (Amazon/Flipkart-style), corporate office intranet, and Splunk SIEM environments.</div>
+    <div class="muted">Four isolated environments with zero duplicate vulnerabilities: ROCK Bank (20 classic OWASP), CartKart Store (8 E-Commerce flaws), NexusCorp Portal (20 Enterprise/API/Cloud labs), and Mastermind Splunk SIEM (12 Blue Team labs).</div>
   </div>
-  <span class="badge badge-blue">Range Targets Solved: {{ t_done_count }} / {{ t_total_count }}</span>
+  <span class="badge badge-blue">CartKart + NexusCorp Solved: {{ t_done_count }} / {{ t_total_count }}</span>
 </div>
 
-<!-- 4 Target Environment Cards -->
 <section class="paths-grid" style="margin-bottom:24px">
   <article class="path-card" style="border-top:3px solid #F43F5E">
     <div class="path-top"><span class="badge badge-err">TARGET #1 · BANKING</span><span class="badge badge-ok">{{ stats.completed_count }}/20 Solved</span></div>
     <h3>ROCK Bank Retail Sandbox</h3>
-    <p>20 classic OWASP Web &amp; API vulnerabilities covering SQLi, IDOR, XSS, CSRF, SSRF, JWT, XXE, Deserialization, and Race Conditions.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-orange btn-sm" href="{{ url_for('labs') }}">Open 20 Bank Labs &rarr;</a></div>
+    <p>20 classic Web/Auth vulnerabilities (SQLi, IDOR, XSS, CSRF, SSRF, Path Traversal, JWT, XXE, Deserialization, Race Condition).</p>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('labs') }}">Open 20 Bank Labs &rarr;</a>
   </article>
 
   <article class="path-card" style="border-top:3px solid #F59E0B">
-    <div class="path-top"><span class="badge badge-warn">TARGET #2 · E-COMMERCE</span><span class="badge badge-blue">4 Live Labs</span></div>
+    <div class="path-top"><span class="badge badge-warn">TARGET #2 · E-COMMERCE</span><span class="badge badge-blue">{{ shop_labs|length }} Unique Labs</span></div>
     <h3>CartKart Online Shopping Store</h3>
-    <p>Amazon/Flipkart-inspired electronics storefront for Price/Qty Checkout Tampering, Order Invoice IDOR, Review Stored XSS, and Seller Webhook SSRF.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}">Launch CartKart Store &rarr;</a></div>
+    <p>Amazon/Flipkart-style storefront: Price Tampering, Coupon Stacking, GraphQL Introspection, NoSQL `$ne`, Prototype Pollution, Cache Poisoning, CORS &amp; CRLF.</p>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}">Launch CartKart Store &rarr;</a>
   </article>
 
   <article class="path-card" style="border-top:3px solid #8B5CF6">
-    <div class="path-top"><span class="badge badge-blue">TARGET #3 · ENTERPRISE OFFICE</span><span class="badge badge-blue">4 Live Labs</span></div>
+    <div class="path-top"><span class="badge badge-blue">TARGET #3 · ENTERPRISE OFFICE</span><span class="badge badge-blue">{{ corp_labs|length }} Unique Labs</span></div>
     <h3>NexusCorp Workplace Portal</h3>
-    <p>Corporate SSO, Employee JSON API, and IT Desk for Session Fixation, OWASP API1 BOLA, OWASP API5 BFLA, and HR Memo SSTI.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-orange btn-sm" href="{{ url_for('corp_home') }}">Launch NexusCorp Portal &rarr;</a></div>
+    <p>Corporate SSO &amp; IT Portal: Session Fixation, BOLA/BFLA/Batch APIs, OAuth2, SAML Comment Split, SSTI, XPath, CmdInj, Zip-Slip, YAML, JWT kid, MFA/OTP, CL.TE &amp; CI `.git`.</p>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('corp_home') }}">Launch NexusCorp Portal &rarr;</a>
   </article>
 
   <article class="path-card" style="border-top:3px solid #38BDF8">
-    <div class="path-top"><span class="badge badge-blue">TARGET #4 · BLUE TEAM SIEM</span><span class="badge badge-blue">6 Splunk Labs</span></div>
+    <div class="path-top"><span class="badge badge-blue">TARGET #4 · 100% BLUE TEAM</span><span class="badge badge-blue">12 Splunk &amp; SOC Labs</span></div>
     <h3>Mastermind Splunk SIEM</h3>
-    <p>In-built SPL log hunting workbench across firewall, authentication, mail gateway, and Sysmon EDR telemetry.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-orange btn-sm" href="{{ url_for('siem_index') }}">Launch Splunk SIEM &rarr;</a></div>
+    <p>Dedicated Defensive Operations workbench: Splunk SPL hunting, DNS tunneling, K8s container escapes, DMARC phishing headers, Sigma rule tuning &amp; IR containment.</p>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('siem_index') }}">Launch Splunk SIEM &rarr;</a>
   </article>
 </section>
 
 <div class="grid-2">
   <div class="panel">
-    <div class="section-head"><h2>CartKart E-Commerce Objectives</h2><a href="{{ url_for('shop_home') }}">Open Store &rarr;</a></div>
+    <div class="section-head"><h2>CartKart E-Commerce (8 Labs)</h2><a href="{{ url_for('shop_home') }}">Open Store &rarr;</a></div>
     <table>
       <thead><tr><th>Challenge</th><th>Difficulty</th><th>Pts</th><th>Status</th><th></th></tr></thead>
       <tbody>
@@ -60,7 +59,7 @@
   </div>
 
   <div class="panel">
-    <div class="section-head"><h2>NexusCorp Office &amp; API Objectives</h2><a href="{{ url_for('corp_home') }}">Open Portal &rarr;</a></div>
+    <div class="section-head"><h2>NexusCorp Enterprise Office (20 Labs)</h2><a href="{{ url_for('corp_home') }}">Open Portal &rarr;</a></div>
     <table>
       <thead><tr><th>Challenge</th><th>Difficulty</th><th>Pts</th><th>Status</th><th></th></tr></thead>
       <tbody>

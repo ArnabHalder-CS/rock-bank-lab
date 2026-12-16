@@ -5,14 +5,16 @@
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
       <strong style="font-size:19px;color:#A78BFA">NexusCorp Workplace</strong>
-      <span class="badge badge-blue">SANDBOX CORPORATE TARGET</span>
+      <span class="badge badge-blue">20 ENTERPRISE / API / CLOUD LABS</span>
       {% if corp_user %}<span class="badge badge-ok">{{ corp_user }} ({{ corp_role or 'employee' }})</span>{% endif %}
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_home') }}">Intranet Home</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_login') }}">Employee SSO</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_directory') }}">Staff Directory &amp; API</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_home') }}">Portal Home</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_login') }}">SSO Login</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_directory') }}">Directory &amp; API</a>
       <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_it_desk') }}">IT &amp; HR Desk</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_netops_ui') }}">NetOps</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_cloud_assets') }}">Cloud DNS</a>
       <a class="btn btn-orange btn-sm" href="{{ url_for('targets_hub') }}">&larr; Submit Flags</a>
     </div>
   </div>
@@ -21,23 +23,32 @@
 {% if page == 'home' %}
   <div class="panel" style="margin-bottom:16px">
     <h1>NexusCorp Internal Employee Portal</h1>
-    <p class="muted">Simulated enterprise office intranet featuring Single Sign-On (`?sid=` session flow), Employee REST API (`/corp/api/v1/employees/&lt;id&gt;`), IT Admin Role API, and HR Memo Generator.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
-      <a class="btn btn-orange btn-sm" href="{{ url_for('corp_login') }}">Open SSO Sign-In (Session Fixation)</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_directory') }}">Open Staff Directory (API BOLA)</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_it_desk') }}">Open IT &amp; HR Desk (BFLA + SSTI)</a>
+    <p class="muted">20 unique Enterprise, SSO, Identity, DevOps, Cryptography, Cloud &amp; OWASP API challenges &mdash; completely distinct from ROCK Bank and CartKart.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <a class="btn btn-orange btn-sm" href="{{ url_for('corp_login') }}">SSO Fixation</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_directory') }}">API BOLA</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_it_desk') }}">IT BFLA + SSTI</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_saml_ui') }}">SAML Comment</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_ad_lookup_ui') }}">XPath AD</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_netops_ui') }}">NetOps CmdInj</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_contracts_ui') }}">Zip-Slip</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_devops_ui') }}">YAML Deser</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_vault_v2_ui') }}">JWT kid/jku</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_mfa_ui') }}">MFA / OTP</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_cloud_assets') }}">Dangling CNAME</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_build_meta') }}">CI .git Leak</a>
     </div>
   </div>
 
 {% elif page == 'login' %}
   <div class="panel" style="max-width:560px">
     <h2>NexusCorp Employee Single Sign-On</h2>
-    <p class="muted">Demo employee credentials: <code>kiran.patel</code> / <code>Nexus@2026</code></p>
+    <p class="muted">Demo employee: <code>kiran.patel</code> / <code>Nexus@2026</code></p>
     {% if preset_sid %}<div class="badge badge-warn" style="margin-bottom:10px">Pre-auth sid detected: <code>{{ preset_sid }}</code></div>{% endif %}
     {% if error %}<div class="flash flash-err" style="margin-bottom:12px">{{ error }}</div>{% endif %}
     {% if login_msg %}<div class="flash flash-ok" style="margin-bottom:12px">{{ login_msg }}</div>{% endif %}
     {% if fixation_flag %}
-      <div class="flash flash-ok" style="margin-bottom:12px"><strong>Session Fixation Confirmed!</strong> Server reused fixed <code>corp_sid</code> after authentication. Flag: <code>{{ fixation_flag }}</code></div>
+      <div class="flash flash-ok" style="margin-bottom:12px"><strong>Session Fixation Confirmed!</strong> Flag: <code>{{ fixation_flag }}</code></div>
     {% endif %}
     <form method="post" action="{{ url_for('corp_login', sid=preset_sid) if preset_sid else url_for('corp_login') }}">
       <div class="field"><label>Corporate Username</label><input name="username" value="kiran.patel" required></div>
@@ -48,10 +59,10 @@
 
 {% elif page == 'directory' %}
   <div class="panel">
-    <h2>NexusCorp Staff Directory</h2>
-    <p class="muted">JSON backing API: <code>GET /corp/api/v1/employees/&lt;id&gt;</code> &mdash; inspect whether executive records or <code>?include=secrets</code> leak restricted data.</p>
+    <h2>NexusCorp Staff Directory (OWASP API1 BOLA)</h2>
+    <p class="muted">Inspect JSON endpoint <code>GET /corp/api/v1/employees/&lt;id&gt;</code> &mdash; test employee #1 with <code>?include=secrets</code>.</p>
     <table>
-      <thead><tr><th>ID</th><th>Name</th><th>Title</th><th>Department</th><th>JSON API</th></tr></thead>
+      <thead><tr><th>ID</th><th>Name</th><th>Title</th><th>Department</th><th>API</th></tr></thead>
       <tbody>
       {% for e in employees %}
         <tr>
@@ -69,10 +80,9 @@
 {% elif page == 'it_desk' %}
   <div class="grid-2">
     <div class="panel">
-      <h3>HR Onboarding Memo Preview (SSTI Target)</h3>
-      <p class="muted">Preview formatted HR welcome banners supporting template placeholders.</p>
+      <h3>HR Onboarding Memo Preview (SSTI)</h3>
       <form method="post" action="{{ url_for('corp_it_memo_preview') }}">
-        <div class="field"><label>Memo Template Body</label><textarea name="memo" rows="4" required placeholder="Welcome to NexusCorp, {{'{{7*7}}'}}">{{ memo_raw or '' }}</textarea></div>
+        <div class="field"><label>Memo Template Body</label><textarea name="memo" rows="4" required placeholder="Welcome, {{'{{7*7}}'}}">{{ memo_raw or '' }}</textarea></div>
         <button class="btn btn-orange btn-sm" type="submit">Render Memo Preview</button>
       </form>
       {% if memo_output %}
@@ -82,13 +92,22 @@
 
     <div class="panel">
       <h3>IT Admin Privilege API (OWASP API5 BFLA)</h3>
-      <p class="muted">Current role: <code>{{ corp_role }}</code>. Standard employees should not be able to invoke the IT Admin promotion API endpoint.</p>
       <form method="post" action="{{ url_for('corp_api_admin_promote') }}">
         <div class="field"><label>Target Username</label><input name="username" value="{{ corp_user or 'kiran.patel' }}" required></div>
         <div class="field"><label>Requested Role</label><input name="role" value="it_admin" required></div>
         <button class="btn btn-ghost btn-sm" type="submit">Invoke /corp/api/v1/admin/promote</button>
       </form>
     </div>
+  </div>
+
+{% elif page == 'tool' %}
+  <div class="panel" style="max-width:700px">
+    <h2>{{ tool_title }}</h2>
+    <p class="muted">Endpoint: <code>{{ action_url }}</code></p>
+    <form method="post" action="{{ action_url }}">
+      <div class="field"><label>{{ field_name }}</label><input name="{{ field_name }}" value="{{ default_val }}" style="font-family:var(--mono)" required></div>
+      <button class="btn btn-orange btn-sm" type="submit">Execute Request</button>
+    </form>
   </div>
 {% endif %}
 {% endblock %}
