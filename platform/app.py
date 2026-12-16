@@ -12,6 +12,7 @@ import io
 import os
 import re
 import hmac
+import gzip
 import json
 import time
 import hashlib
@@ -68,6 +69,7 @@ app.config.update(
     SESSION_COOKIE_SECURE=os.environ.get("PLATFORM_COOKIE_SECURE", "0") == "1",
     PERMANENT_SESSION_LIFETIME=28800,
     MAX_CONTENT_LENGTH=2 * 1024 * 1024,
+    SEND_FILE_MAX_AGE_DEFAULT=86400,
 )
 
 
@@ -749,6 +751,12 @@ def enforce_csrf():
             abort(400, description="Invalid or missing CSRF token.")
 
 
+_GZIP_MIMES = frozenset({
+    "text/html", "text/css", "application/javascript",
+    "text/javascript", "application/json", "image/svg+xml",
+})
+
+
 @app.after_request
 def add_security_headers(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
@@ -762,10 +770,29 @@ def add_security_headers(resp):
     )
     if request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https":
         resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
-    if session.get("sid"):
+    if request.path.startswith("/static/"):
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+    elif session.get("sid"):
         resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
         resp.headers["Pragma"] = "no-cache"
         resp.headers["Expires"] = "0"
+
+    if (
+        resp.status_code == 200
+        and not resp.direct_passthrough
+        and "Content-Encoding" not in resp.headers
+        and resp.mimetype in _GZIP_MIMES
+        and "gzip" in (request.headers.get("Accept-Encoding") or "").lower()
+    ):
+        raw = resp.get_data()
+        if len(raw) >= 512:
+            compressed = gzip.compress(raw, compresslevel=5)
+            resp.set_data(compressed)
+            resp.headers["Content-Encoding"] = "gzip"
+            resp.headers["Content-Length"] = str(len(compressed))
+            vary = resp.headers.get("Vary", "")
+            if "Accept-Encoding" not in vary:
+                resp.headers["Vary"] = f"{vary}, Accept-Encoding".strip(", ")
     return resp
 
 
@@ -1231,7 +1258,19 @@ def get_lab_status_map():
     return {r["slug"]: bool(r["is_active"]) for r in rows}
 
 
+_LEADERBOARD_CACHE = {"ts": 0.0, "rows": None}
+
+
 def get_leaderboard_rows(limit=None):
+    now_ts = time.time()
+    if (
+        not app.config.get("TESTING")
+        and _LEADERBOARD_CACHE["rows"] is not None
+        and (now_ts - _LEADERBOARD_CACHE["ts"]) < 15.0
+    ):
+        cached = _LEADERBOARD_CACHE["rows"]
+        return cached[:limit] if limit else cached
+
     c = get_db()
     rows = c.execute(
         """
@@ -1253,6 +1292,8 @@ def get_leaderboard_rows(limit=None):
         d = dict(r)
         d["rank"] = idx
         ranked.append(d)
+    _LEADERBOARD_CACHE["ts"] = now_ts
+    _LEADERBOARD_CACHE["rows"] = ranked
     if limit:
         return ranked[:limit]
     return ranked
@@ -2176,6 +2217,7 @@ def submit_flag(slug):
     )
     if is_correct:
         if awarded:
+            _LEADERBOARD_CACHE["ts"] = 0.0
             record_daily_activity(u["id"], is_login=False, actions=0, points=awarded)
         evaluate_achievements(u["id"])
     c.commit()

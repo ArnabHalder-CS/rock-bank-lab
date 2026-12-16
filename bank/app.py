@@ -105,6 +105,9 @@ def refresh_flags(salt: str = "") -> dict:
 def db():
     c = sqlite3.connect(DB, timeout=15, check_same_thread=False)
     c.row_factory = sqlite3.Row
+    c.execute("PRAGMA journal_mode = WAL")
+    c.execute("PRAGMA synchronous = NORMAL")
+    c.execute("PRAGMA busy_timeout = 5000")
     return c
 
 

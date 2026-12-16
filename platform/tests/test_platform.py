@@ -1103,9 +1103,12 @@ def test_l7_flood_shield_ops_monitor_and_pg_pool(pclient, monkeypatch):
     assert c.get("/login", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 429
     assert c.get("/login", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 429
     assert c.get("/login", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 403
-    # Exempt routes (/health & /static) still work cleanly for uptime monitoring
+    # Exempt routes (/health & /static) still work cleanly for uptime monitoring, with 24h static cache + gzip support
     assert c.get("/health", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 200
-    assert c.get("/static/bam-brand.png", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 200
+    r_static = c.get("/static/bam-brand.png", environ_base={"REMOTE_ADDR": "198.51.100.77"})
+    assert r_static.status_code == 200 and "max-age=86400" in (r_static.headers.get("Cache-Control") or "")
+    r_gz = c.get("/login", headers={"Accept-Encoding": "gzip"}, environ_base={"REMOTE_ADDR": "198.51.100.88"})
+    assert r_gz.status_code == 200 and r_gz.headers.get("Content-Encoding") == "gzip"
     # Security alert emails fire asynchronously once per alert kind (flood_throttle + flood_ban max)
     assert len(alert_posts) >= 1 and alert_posts[0][1]["alert_only"] is True
 
