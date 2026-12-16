@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ lab.title }} -- BE A MASTERMIND{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-bottom:14px">
+  <div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="badge badge-blue">{{ lab.app_name|upper }}</span>
+      <span class="badge {{ 'badge-ok' if solved else 'badge-warn' }}">{{ 'Solved (+' ~ lab.points ~ ' pts)' if solved else lab.difficulty ~ ' · +' ~ lab.points ~ ' pts' }}</span>
+    </div>
+    <h1 style="margin:6px 0 4px">{{ lab.title }}</h1>
+    <div class="muted">Target Route: <code>{{ lab.target_route }}</code> &middot; {{ lab.category }}</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn btn-orange btn-sm" href="{{ lab.launch_path }}" target="_blank" rel="noopener">Launch {{ lab.app_name }} &rarr;</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('targets_hub') }}">&larr; All Range Targets</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <h3>Mission Briefing</h3>
+    <p>{{ lab.summary }}</p>
+    <h4>Attack Steps</h4>
+    <ol style="padding-left:18px;line-height:1.65">
+      {% for step in lab.instructions %}<li>{{ step }}</li>{% endfor %}
+    </ol>
+    {% if lab.hints %}
+      <details style="margin-top:12px">
+        <summary style="cursor:pointer;font-weight:700;color:#FB923C">Reveal Investigation Hints</summary>
+        <ul style="margin-top:8px;padding-left:18px">
+          {% for h in lab.hints %}<li>{{ h }}</li>{% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h3>Submit Evidence Flag</h3>
+    <p class="muted">Exploit the live {{ lab.app_name }} sandbox target at <code>{{ lab.launch_path }}</code> and paste the captured <code>FLAG{...}</code> below.</p>
+    <form method="post" action="{{ url_for('target_lab_submit', slug=lab.slug) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field"><label>Evidence Flag</label><input name="flag" required placeholder="FLAG{bam_...}" style="font-family:var(--mono)"></div>
+      <button class="btn btn-orange" type="submit">Verify Flag &amp; Claim +{{ lab.points }} pts</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

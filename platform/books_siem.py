@@ -50,6 +50,16 @@ ACADEMY_BOOKS = [
             "insecure_deserialization",
         ],
         "siem_modules": [],
+        "target_modules": [
+            "shop_price_tamper",
+            "shop_order_idor",
+            "shop_stored_xss",
+            "shop_webhook_ssrf",
+            "corp_session_fixation",
+            "corp_api_bola",
+            "corp_api_bfla",
+            "corp_ssti_memo",
+        ],
     },
     {
         "slug": "soc-blue-team",

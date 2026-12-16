@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}CartKart -- Cyber Range Online Shopping Target{% endblock %}
+{% block content %}
+<div class="panel" style="padding:14px 18px;margin-bottom:16px;background:linear-gradient(120deg,#111827,#0F172A);border-top:3px solid #F59E0B">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      <strong style="font-size:20px;color:#FBBF24;letter-spacing:.03em">CartKart</strong>
+      <span class="badge badge-warn">SANDBOX E-COMMERCE TARGET</span>
+      <form method="get" action="{{ url_for('shop_home') }}" style="display:flex;gap:6px;margin:0">
+        <input name="q" value="{{ query or '' }}" placeholder="Search hardware, security keys, rigs..." style="width:240px">
+        <button class="btn btn-orange btn-sm" type="submit">Search</button>
+      </form>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_home') }}">Catalog</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_checkout') }}">Checkout</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_order_detail', order_id=1004) }}">My Order #1004</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_seller') }}">Seller Webhook Portal</a>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('targets_hub') }}">&larr; Submit Flags</a>
+    </div>
+  </div>
+</div>
+
+{% if page == 'home' %}
+  <div class="panel" style="margin-bottom:18px;border-left:3px solid #F59E0B;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+    <div>
+      <span class="badge badge-warn">FLAGSHIP DEAL</span>
+      <h1 style="margin:6px 0 4px">{{ featured.name }}</h1>
+      <div class="muted">{{ featured.desc }}</div>
+      <div style="margin-top:8px"><strong style="font-size:20px;color:#FBBF24">Rs. {{ featured.price }}</strong> <span class="muted" style="text-decoration:line-through">Rs. {{ featured.mrp }}</span></div>
+    </div>
+    <a class="btn btn-orange" href="{{ url_for('shop_checkout', product_id=featured.slug) }}">Buy Now / Test Checkout &rarr;</a>
+  </div>
+
+  <section class="paths-grid">
+    {% for p in products %}
+    <article class="path-card">
+      <div class="path-top">
+        <span class="badge badge-blue">{{ p.category }}</span>
+        <span class="badge badge-ok">{{ p.rating }} ★</span>
+      </div>
+      <h3>{{ p.name }}</h3>
+      <p>{{ p.desc }}</p>
+      <div style="font-size:17px;font-weight:800;color:#F8FAFC;margin:6px 0">Rs. {{ p.price }} <span class="muted" style="font-size:12px;text-decoration:line-through">Rs. {{ p.mrp }}</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-orange btn-sm" href="{{ url_for('shop_product', slug=p.slug) }}">Reviews &amp; Specs</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_checkout', product_id=p.slug) }}">Quick Checkout</a>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+
+{% elif page == 'product' %}
+  <div class="panel" style="margin-bottom:16px">
+    <span class="badge badge-blue">{{ product.category }}</span>
+    <h1 style="margin:6px 0 4px">{{ product.name }}</h1>
+    <p>{{ product.desc }}</p>
+    <div style="font-size:20px;font-weight:800;color:#FBBF24;margin-bottom:10px">Rs. {{ product.price }}</div>
+    {% if xss_flag %}
+      <div class="flash flash-ok" style="margin-top:10px"><strong>Stored XSS Triggered!</strong> Evidence Flag: <code>{{ xss_flag }}</code></div>
+    {% endif %}
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <h3>Customer Reviews</h3>
+      {% for rev in reviews %}
+        <div style="padding:10px;border-bottom:1px solid var(--border)">
+          <strong>{{ rev.author }}</strong> <span class="muted">({{ rev.rating }}★)</span>
+          <div style="margin-top:4px">{% if rev.raw_html %}{{ rev.body|safe }}{% else %}{{ rev.body }}{% endif %}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <div class="panel">
+      <h3>Post a Product Review</h3>
+      <form method="post" action="{{ url_for('shop_add_review', slug=product.slug) }}">
+        <div class="field"><label>Reviewer Name</label><input name="author" value="{{ u.username }}" required></div>
+        <div class="field"><label>Review Comment</label><textarea name="comment" rows="3" required placeholder="Share feedback on this item..."></textarea></div>
+        <button class="btn btn-orange" type="submit">Publish Review</button>
+      </form>
+    </div>
+  </div>
+
+{% elif page == 'checkout' %}
+  <div class="grid-2">
+    <div class="panel">
+      <h2>CartKart Express Checkout</h2>
+      <p class="muted">{{ product.name }} &mdash; Listed Price: <strong>Rs. {{ product.price }}</strong></p>
+      <form method="post" action="{{ url_for('shop_checkout') }}">
+        <input type="hidden" name="product_id" value="{{ product.slug }}">
+        <input type="hidden" name="unit_price" value="{{ product.price }}">
+        <div class="field"><label>Quantity</label><input name="qty" type="number" value="1"></div>
+        <button class="btn btn-orange" type="submit">Complete Purchase</button>
+      </form>
+      <p class="muted" style="font-size:12px;margin-top:10px">Inspect form parameters (`unit_price` or `qty`) to audit server-side pricing validation.</p>
+    </div>
+    <div class="panel">
+      <h3>Order Receipt</h3>
+      {% if receipt %}
+        <div><strong>Order Ref:</strong> <code>{{ receipt.order_ref }}</code></div>
+        <div><strong>Item:</strong> {{ receipt.product_name }}</div>
+        <div><strong>Qty &times; Unit Price:</strong> {{ receipt.qty }} &times; Rs. {{ receipt.unit_price }}</div>
+        <div><strong>Total Charged:</strong> <strong>Rs. {{ receipt.total }}</strong></div>
+        {% if receipt.tampered %}
+          <div class="flash flash-ok" style="margin-top:12px"><strong>Price / Quantity Tampering Verified!</strong> Flag: <code>{{ receipt.flag }}</code></div>
+        {% endif %}
+      {% else %}
+        <div class="muted">Submit the checkout form to generate a transaction receipt.</div>
+      {% endif %}
+    </div>
+  </div>
+
+{% elif page == 'order' %}
+  <div class="panel" style="max-width:700px">
+    <h2>GST Invoice #{{ order_id }}</h2>
+    {% if order %}
+      <p><strong>Buyer:</strong> {{ order.buyer }}</p>
+      <p><strong>Items:</strong> {{ order.item }}</p>
+      <p><strong>Invoice Total:</strong> {{ order.total }} &middot; <strong>GSTIN:</strong> <code>{{ order.gst }}</code></p>
+      <p><strong>Delivery Address:</strong> {{ order.address }}</p>
+      {% if flag %}
+        <div class="flash flash-ok" style="margin-top:12px"><strong>Unauthorized VIP Order Accessed (IDOR)!</strong> Flag: <code>{{ flag }}</code></div>
+      {% else %}
+        <div class="muted" style="margin-top:10px">Showing standard invoice. Test adjacent order IDs (e.g. `1001`..`1004`).</div>
+      {% endif %}
+    {% else %}
+      <div class="flash flash-err">Order #{{ order_id }} not found.</div>
+    {% endif %}
+  </div>
+
+{% elif page == 'seller' %}
+  <div class="panel" style="max-width:740px">
+    <h2>Seller Inventory Feed Webhook Sync</h2>
+    <p class="muted">Supply a partner inventory JSON/XML feed URL to synchronize warehouse stock in real time.</p>
+    <form method="post" action="{{ url_for('shop_seller_sync') }}" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <input name="feed_url" value="https://partner-feed.example.org/stock.json" style="flex:1;min-width:260px;font-family:var(--mono)" required>
+      <button class="btn btn-orange" type="submit">Sync Feed</button>
+    </form>
+    {% if ssrf_result %}
+      <pre style="padding:12px;background:#05070B;border:1px solid var(--border);border-radius:8px;overflow:auto;font:500 12.5px/1.45 var(--mono);color:#E2E8F0">{{ ssrf_result.body }}</pre>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}

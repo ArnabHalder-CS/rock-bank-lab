@@ -304,6 +304,15 @@ CREATE TABLE IF NOT EXISTS siem_completions (
     UNIQUE(user_id, lab_slug)
 );
 
+CREATE TABLE IF NOT EXISTS target_completions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    lab_slug TEXT NOT NULL,
+    score_awarded INTEGER NOT NULL DEFAULT 0,
+    completed_at TEXT NOT NULL,
+    UNIQUE(user_id, lab_slug)
+);
+
 CREATE TABLE IF NOT EXISTS exam_attempts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL REFERENCES platform_users(id),
@@ -930,6 +939,8 @@ def block_attack_tools_and_leaks():
         or raw_path.startswith("/api/siem/")
         or raw_path.startswith("/siem/")
         or raw_path.startswith("/api/exam/")
+        or raw_path.startswith("/shop")
+        or raw_path.startswith("/corp")
     )
     is_dot_probe = raw_path.startswith("/.")
     is_static_dir = raw_path in ("/static", "/static/")
@@ -1067,7 +1078,12 @@ def release_admission_slot(exc=None):
 
 @app.before_request
 def enforce_csrf():
-    if request.path.startswith("/api/support-tickets") or request.path.startswith("/exam-target/"):
+    if (
+        request.path.startswith("/api/support-tickets")
+        or request.path.startswith("/exam-target/")
+        or request.path.startswith("/shop")
+        or request.path.startswith("/corp")
+    ):
         return
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         ref = request.headers.get("Referer", "")
@@ -2859,7 +2875,7 @@ CERT_TRACK_SPECS = [
         "crest_sub": "BOOK COMPLETION",
         "title": "Red Team & Offensive VAPT Book",
         "headline": "Completion Certificate — Red Team Book",
-        "scope": "16 Offensive Exploitation Modules",
+        "scope": "24 Offensive Exploitation Modules (Bank + CartKart + NexusCorp)",
         "accent": "#F43F5E",
         "accent2": "#FB923C",
         "book_slug": "red-team",
@@ -2952,20 +2968,33 @@ def _evaluate_track_eligibility(spec: dict, stats: dict, user_id: int | None = N
             done, total, pct, score, max_score, eligible = 0, 4, 0, 0, 100, False
         skills = list(exam_meta["skills"])
     elif spec.get("book_slug"):
+        from targets_apps import TARGET_LABS_BY_SLUG
         book = BOOKS_BY_SLUG[spec["book_slug"]]
         uid = int(user_id or 0)
         siem_rows = get_db().execute("SELECT lab_slug, score_awarded FROM siem_completions WHERE user_id = ?", (uid,)).fetchall()
         siem_done_map = {r["lab_slug"]: r["score_awarded"] for r in siem_rows}
+        t_rows = get_db().execute("SELECT lab_slug, score_awarded FROM target_completions WHERE user_id = ?", (uid,)).fetchall()
+        t_done_map = {r["lab_slug"]: r["score_awarded"] for r in t_rows}
+        t_mods = book.get("target_modules", [])
         bank_done = [m for m in book["bank_modules"] if m in stats["completed_by_slug"]]
         siem_done = [m for m in book["siem_modules"] if m in siem_done_map]
-        done = len(bank_done) + len(siem_done)
-        total = len(book["bank_modules"]) + len(book["siem_modules"])
+        t_done = [m for m in t_mods if m in t_done_map]
+        done = len(bank_done) + len(siem_done) + len(t_done)
+        total = len(book["bank_modules"]) + len(book["siem_modules"]) + len(t_mods)
         pct = int((done * 100) / total) if total > 0 else 0
-        score = sum(OBJECTIVES_BY_SLUG[m]["points"] for m in bank_done) + sum(siem_done_map[m] for m in siem_done)
-        max_score = sum(OBJECTIVES_BY_SLUG[m]["points"] for m in book["bank_modules"]) + sum(
-            SIEM_LABS_BY_SLUG[m]["points"] for m in book["siem_modules"]
+        score = (
+            sum(OBJECTIVES_BY_SLUG[m]["points"] for m in bank_done)
+            + sum(siem_done_map[m] for m in siem_done)
+            + sum(t_done_map[m] for m in t_done)
         )
-        skills = [SIEM_LABS_BY_SLUG[m]["title"].split(":")[0] for m in book["siem_modules"][:3]] + [
+        max_score = (
+            sum(OBJECTIVES_BY_SLUG[m]["points"] for m in book["bank_modules"])
+            + sum(SIEM_LABS_BY_SLUG[m]["points"] for m in book["siem_modules"])
+            + sum(TARGET_LABS_BY_SLUG[m]["points"] for m in t_mods if m in TARGET_LABS_BY_SLUG)
+        )
+        skills = [SIEM_LABS_BY_SLUG[m]["title"].split(":")[0] for m in book["siem_modules"][:2]] + [
+            TARGET_LABS_BY_SLUG[m]["app_name"] for m in t_mods[:2] if m in TARGET_LABS_BY_SLUG
+        ] + [
             " ".join(OBJECTIVES_BY_SLUG[m]["title"].split(" ")[:2]) for m in book["bank_modules"][:3]
         ]
         skills = skills[:4]
@@ -4164,7 +4193,7 @@ def profile_delete_account():
         "student_completions", "submissions", "hint_unlocks", "lesson_views",
         "activity_logs", "student_achievements", "notifications", "daily_activity",
         "certificates", "platform_sessions", "password_reset_tokens",
-        "siem_completions", "exam_events", "exam_attempts",
+        "siem_completions", "target_completions", "exam_events", "exam_attempts",
     ):
         c.execute(f"DELETE FROM {tbl} WHERE user_id = ?", (uid,))
     c.execute("DELETE FROM reset_events WHERE reset_by_user_id = ? OR target_user_id = ?", (uid, uid))
@@ -4275,11 +4304,24 @@ def handle_500(err):
 
 
 from books_exam_routes import register_books_and_exams
+from targets_apps import register_target_apps
 
 
 def _get_books_and_exams_summary(user_id: int, stats: dict) -> dict:
     return app.extensions["get_books_and_exams_summary"](user_id, stats)
 
+
+register_target_apps(
+    app,
+    get_db=get_db,
+    current_user=current_user,
+    student_required=student_required,
+    get_student_stats=get_student_stats,
+    record_study_activity=record_study_activity,
+    create_notification=create_notification,
+    auto_issue_certs=_auto_issue_newly_completed,
+    utcnow=utcnow,
+)
 
 register_books_and_exams(
     app,

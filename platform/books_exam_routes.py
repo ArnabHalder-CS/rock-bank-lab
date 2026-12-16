@@ -30,6 +30,7 @@ from exams import (
     generate_attempt_payload,
 )
 from objectives import OBJECTIVES_BY_SLUG
+from targets_apps import TARGET_LABS_BY_SLUG
 
 
 def register_books_and_exams(
@@ -169,14 +170,19 @@ def register_books_and_exams(
         siem_total_pts = sum(siem_done_map.values())
         siem_max_pts = sum(lab["points"] for lab in SIEM_LABS)
 
+        t_fn = app.extensions.get("get_target_completions")
+        target_done_map = t_fn(user_id) if t_fn else {}
+
         exams_data = _sync_and_summarize_exams(user_id)
 
         books = []
         for b in ACADEMY_BOOKS:
+            t_mods = b.get("target_modules", [])
             bank_done = [m for m in b["bank_modules"] if m in stats["completed_by_slug"]]
             siem_done = [m for m in b["siem_modules"] if m in siem_done_map]
-            done = len(bank_done) + len(siem_done)
-            total = len(b["bank_modules"]) + len(b["siem_modules"])
+            target_done = [m for m in t_mods if m in target_done_map]
+            done = len(bank_done) + len(siem_done) + len(target_done)
+            total = len(b["bank_modules"]) + len(b["siem_modules"]) + len(t_mods)
             pct = int((done * 100) / total) if total > 0 else 0
             exam_info = exams_data["by_slug"].get(b["exam_slug"]) if b.get("exam_slug") else None
             books.append({
@@ -188,6 +194,8 @@ def register_books_and_exams(
                 "bank_total_count": len(b["bank_modules"]),
                 "siem_done_count": len(siem_done),
                 "siem_total_count": len(b["siem_modules"]),
+                "target_done_count": len(target_done),
+                "target_total_count": len(t_mods),
                 "exam": exam_info,
             })
 
@@ -196,6 +204,7 @@ def register_books_and_exams(
             "books_by_slug": {bk["slug"]: bk for bk in books},
             "exams": exams_data["list"],
             "exams_by_slug": exams_data["by_slug"],
+            "target_done_map": target_done_map,
             "siem": {
                 "done": len(siem_done_map),
                 "total": len(SIEM_LABS),
@@ -248,12 +257,18 @@ def register_books_and_exams(
             for m in book["siem_modules"]
             if m in SIEM_LABS_BY_SLUG
         ]
+        target_items = [
+            {**TARGET_LABS_BY_SLUG[m], "solved": m in hub["target_done_map"]}
+            for m in book.get("target_modules", [])
+            if m in TARGET_LABS_BY_SLUG
+        ]
         return render_template(
             "book_detail.html",
             stats=stats,
             book=book,
             bank_items=bank_items,
             siem_items=siem_items,
+            target_items=target_items,
             active_nav="books",
         )
 

@@ -53,6 +53,30 @@
 </section>
 {% endif %}
 
+{% if target_items %}
+<div class="section-head">
+  <h2>CartKart &amp; NexusCorp Multi-Target Labs ({{ book.target_done_count }} / {{ book.target_total_count }})</h2>
+  <a href="{{ url_for('targets_hub') }}">Open Targets Hub &rarr;</a>
+</div>
+<div class="panel" style="margin-bottom:22px">
+  <table>
+    <thead><tr><th>Module</th><th>Target App</th><th>Difficulty</th><th>Points</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for t in target_items %}
+      <tr>
+        <td><strong>{{ t.title }}</strong><div class="muted" style="font-size:12px">{{ t.target_route }}</div></td>
+        <td><span class="badge badge-blue">{{ t.app_name }}</span></td>
+        <td><span class="badge {{ 'badge-ok' if t.difficulty=='Beginner' else ('badge-warn' if t.difficulty=='Intermediate' else 'badge-err') }}">{{ t.difficulty }}</span></td>
+        <td>+{{ t.points }}</td>
+        <td>{% if t.solved %}<span class="badge badge-ok">Solved</span>{% else %}<span class="badge">Pending</span>{% endif %}</td>
+        <td><a class="btn btn-sm {{ 'btn-ghost' if t.solved else 'btn-orange' }}" href="{{ url_for('target_lab_detail', slug=t.slug) }}">{{ 'Review' if t.solved else 'Open Lab' }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
 {% if bank_items %}
 <div class="section-head">
   <h2>Hands-On Cyber Range Modules ({{ book.bank_done_count }} / {{ book.bank_total_count }})</h2>
