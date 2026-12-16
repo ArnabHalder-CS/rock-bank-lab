@@ -1186,6 +1186,73 @@ def test_virtual_waiting_room_queue_and_admission_pass(pclient, monkeypatch):
     assert app_mod._QUEUE_STATE["active"] == 0
 
 
+def test_bug_bounty_audit_xff_spoof_email_takeover_and_ux_fixes(pclient):
+    c, app_mod = pclient
+    app_mod._AUTH_FAILURES.clear()
+    app_mod._BANNED_IPS.clear()
+
+    # 1. Rotating spoofed X-Forwarded-For leftmost IPs cannot bypass brute-force (429) or password-spray ban (403)
+    for idx in range(14):
+        tok = extract_csrf(c.get("/login", environ_base={"REMOTE_ADDR": "10.0.0.5"}, headers={"X-Forwarded-For": f"1.2.3.{idx}, 203.0.113.50"}).data)
+        r_spray = c.post(
+            "/login",
+            data={"username": f"spray_user_{idx}", "password": f"WrongPass{idx}!", "csrf_token": tok},
+            environ_base={"REMOTE_ADDR": "10.0.0.5"},
+            headers={"X-Forwarded-For": f"1.2.3.{idx}, 203.0.113.50"},
+        )
+    assert r_spray.status_code == 403
+    r_banned = c.get("/login", environ_base={"REMOTE_ADDR": "10.0.0.5"}, headers={"X-Forwarded-For": "9.9.9.9, 203.0.113.50"})
+    assert r_banned.status_code == 403
+    app_mod._AUTH_FAILURES.clear()
+    app_mod._BANNED_IPS.clear()
+
+    # 2. Logged-out fetch on /social/like/1 returns 401 JSON cleanly instead of redirecting HTML
+    r_unauth_fetch = c.post("/social/like/1", headers={"X-Requested-With": "fetch", "X-CSRF-Token": app_mod.get_csrf_token() if False else ""})
+    # Without session cookie CSRF fails 400 or after getting login CSRF token returns 401 auth_required JSON
+    tok_anon = extract_csrf(c.get("/login").data)
+    r_401 = c.post("/social/like/1", headers={"X-Requested-With": "fetch", "X-CSRF-Token": tok_anon})
+    assert r_401.status_code == 401 and r_401.get_json()["error"] == "auth_required"
+
+    # 3. Registration rejects duplicate email and case-insensitive duplicate username
+    tok_reg = extract_csrf(c.get("/register").data)
+    r_dup_u = c.post("/register", data={
+        "username": "Student.Demo", "full_name": "Dup User",
+        "email": "fresh@example.edu", "password": "StrongPass@123", "csrf_token": tok_reg,
+    })
+    assert b"already registered" in r_dup_u.data
+    r_dup_e = c.post("/register", data={
+        "username": "alice_sec", "full_name": "Alice",
+        "email": "STUDENT.DEMO@rockbank.local", "password": "StrongPass@123", "csrf_token": tok_reg,
+    })
+    assert b"already exists" in r_dup_e.data
+
+    # Register valid second user Alice
+    r_ok = c.post("/register", data={
+        "username": "alice_sec", "full_name": "Alice Sec",
+        "email": "alice@example.edu", "password": "StrongPass@123", "csrf_token": tok_reg,
+    })
+    assert r_ok.status_code == 302
+
+    # 4. Login as Alice -> reject email takeover onto student.demo's email, reject weak password on change_password, case-insensitive /u/ & /messages/
+    assert login_student(c, username="alice_sec", password="StrongPass@123").status_code == 302
+    assert c.get("/u/Student.Demo").status_code == 200
+    assert c.get("/messages/Student.Demo").status_code == 200
+
+    p_tok = extract_csrf(c.get("/profile").data)
+    r_email_clash = c.post("/profile", data={
+        "action": "update_info", "full_name": "Alice Sec",
+        "email": "student.demo@rockbank.local", "csrf_token": p_tok,
+    }, follow_redirects=True)
+    assert b"already registered to another account" in r_email_clash.data
+
+    r_weak_pw = c.post("/profile", data={
+        "action": "change_password", "current_password": "StrongPass@123",
+        "new_password": "password", "csrf_token": p_tok,
+    }, follow_redirects=True)
+    assert b"too common" in r_weak_pw.data
+
+
+
 
 
 

@@ -405,48 +405,52 @@ def _migrate_existing_columns(c):
 def ensure_schema_and_seed():
     now = utcnow()
     with closing(db()) as c:
-        c.executescript(SCHEMA)
-        _migrate_existing_columns(c)
-        if c.execute("SELECT COUNT(*) n FROM cohorts").fetchone()["n"] == 0:
-            c.execute(
-                "INSERT INTO cohorts (name, code, description, created_at) VALUES (?, ?, ?, ?)",
-                ("Cohort 2026 -- Foundations", "ROCK2026", "Default cybersecurity lab cohort", now),
-            )
-        default_cohort = c.execute("SELECT id FROM cohorts ORDER BY id ASC LIMIT 1").fetchone()["id"]
+        try:
+            c.executescript(SCHEMA)
+            _migrate_existing_columns(c)
+            if c.execute("SELECT COUNT(*) n FROM cohorts").fetchone()["n"] == 0:
+                c.execute(
+                    "INSERT OR IGNORE INTO cohorts (name, code, description, created_at) VALUES (?, ?, ?, ?)",
+                    ("Cohort 2026 -- Foundations", "ROCK2026", "Default cybersecurity lab cohort", now),
+                )
+            default_cohort = c.execute("SELECT id FROM cohorts ORDER BY id ASC LIMIT 1").fetchone()["id"]
 
-        for obj in OBJECTIVES:
-            c.execute(
-                "INSERT OR IGNORE INTO lab_settings (slug, is_active, updated_at) VALUES (?, 1, ?)",
-                (obj["slug"], now),
-            )
+            for obj in OBJECTIVES:
+                c.execute(
+                    "INSERT OR IGNORE INTO lab_settings (slug, is_active, updated_at) VALUES (?, 1, ?)",
+                    (obj["slug"], now),
+                )
 
-        if c.execute("SELECT COUNT(*) n FROM platform_users WHERE role='student'").fetchone()["n"] == 0:
-            cur = c.execute(
-                "INSERT INTO platform_users (username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, created_at) "
-                "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?)",
-                ("student.demo", hash_password(DEFAULT_STUDENT_PASS), "Demo Student", "student.demo@rockbank.local", default_cohort, now),
-            )
-            c.execute(
-                "INSERT INTO notifications (user_id, title, body, level, is_read, created_at) VALUES (?, ?, ?, 'info', 0, ?)",
-                (cur.lastrowid, "Welcome to ROCK BANK LAB", "Start with Beginner objectives or explore a Career Path.", now),
-            )
-
-        if c.execute("SELECT COUNT(*) n FROM social_posts").fetchone()["n"] == 0:
-            demo_row = c.execute("SELECT id FROM platform_users WHERE role='student' ORDER BY id ASC LIMIT 1").fetchone()
-            if demo_row:
-                did = demo_row["id"]
-                starter_items = [
-                    ("story", "Streak", "Live on BE A MASTERMIND", "Starting my 20-challenge banking cyber range streak today!", "crimson", ""),
-                    ("post", "Achievement", "Inside the ROCK BANK Cyber Range", "Unlocked my first Foundation badge! Practising SQLi, IDOR, JWT tampering, and SSRF inside the sandboxed banking lab.", "obsidian", "sql_injection"),
-                    ("post", "Lab Tip", "Browser DevTools > F12 Pro Tip", "Inspect Cookies, hidden inputs, and Network headers directly in Chrome DevTools to spot Mass Assignment & Session issues fast.", "blue", "mass_assignment"),
-                ]
-                for kind, cat, title, caption, theme, slug in starter_items:
+            if c.execute("SELECT COUNT(*) n FROM platform_users WHERE role='student'").fetchone()["n"] == 0:
+                cur = c.execute(
+                    "INSERT OR IGNORE INTO platform_users (username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, created_at) "
+                    "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?)",
+                    ("student.demo", hash_password(DEFAULT_STUDENT_PASS), "Demo Student", "student.demo@rockbank.local", default_cohort, now),
+                )
+                if cur.lastrowid:
                     c.execute(
-                        "INSERT INTO social_posts (user_id, kind, category, title, caption, card_theme, lab_slug, created_at) "
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                        (did, kind, cat, title, caption, theme, slug, now),
+                        "INSERT INTO notifications (user_id, title, body, level, is_read, created_at) VALUES (?, ?, ?, 'info', 0, ?)",
+                        (cur.lastrowid, "Welcome to ROCK BANK LAB", "Start with Beginner objectives or explore a Career Path.", now),
                     )
-        c.commit()
+
+            if c.execute("SELECT COUNT(*) n FROM social_posts").fetchone()["n"] == 0:
+                demo_row = c.execute("SELECT id FROM platform_users WHERE role='student' ORDER BY id ASC LIMIT 1").fetchone()
+                if demo_row:
+                    did = demo_row["id"]
+                    starter_items = [
+                        ("story", "Streak", "Live on BE A MASTERMIND", "Starting my 20-challenge banking cyber range streak today!", "crimson", ""),
+                        ("post", "Achievement", "Inside the ROCK BANK Cyber Range", "Unlocked my first Foundation badge! Practising SQLi, IDOR, JWT tampering, and SSRF inside the sandboxed banking lab.", "obsidian", "sql_injection"),
+                        ("post", "Lab Tip", "Browser DevTools > F12 Pro Tip", "Inspect Cookies, hidden inputs, and Network headers directly in Chrome DevTools to spot Mass Assignment & Session issues fast.", "blue", "mass_assignment"),
+                    ]
+                    for kind, cat, title, caption, theme, slug in starter_items:
+                        c.execute(
+                            "INSERT INTO social_posts (user_id, kind, category, title, caption, card_theme, lab_slug, created_at) "
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                            (did, kind, cat, title, caption, theme, slug, now),
+                        )
+            c.commit()
+        except INTEGRITY_ERRORS:
+            c.rollback()
 
 
 def reset_platform_db():
@@ -636,10 +640,9 @@ def _ban_ip(ip: str, seconds: int = SCAN_BAN_SECONDS):
 
 
 def _client_ip() -> str:
-    xff = request.headers.get("X-Forwarded-For", "")
-    if xff:
-        return xff.split(",")[0].strip() or "unknown"
-    return request.remote_addr or "unknown"
+    # ProxyFix(x_for=1) already unwraps the single trusted Render proxy hop cleanly into remote_addr.
+    # Never read raw X-Forwarded-For leftmost header (client-spoofable rate-limit/ban bypass).
+    return (request.remote_addr or "").strip() or "unknown"
 
 
 def _prune_window(bucket: dict, key, window_sec: int) -> list:
@@ -1343,6 +1346,8 @@ def login_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if not current_user():
+            if request.headers.get("X-Requested-With") == "fetch":
+                return {"ok": False, "error": "auth_required", "redirect": url_for("login")}, 401
             return redirect(url_for("login"))
         return fn(*args, **kwargs)
     return wrapper
@@ -1353,6 +1358,8 @@ def student_required(fn):
     def wrapper(*args, **kwargs):
         u = current_user()
         if not u:
+            if request.headers.get("X-Requested-With") == "fetch":
+                return {"ok": False, "error": "auth_required", "redirect": url_for("login")}, 401
             return redirect(url_for("login"))
         return fn(*args, **kwargs)
     return wrapper
@@ -1682,9 +1689,9 @@ def register():
             ), 429
         _record_window(_REG_ATTEMPTS, ip, 600)
 
-        username = request.form.get("username", "").strip()
-        full_name = request.form.get("full_name", "").strip()
-        email = request.form.get("email", "").strip().lower()
+        username = request.form.get("username", "").strip()[:32]
+        full_name = request.form.get("full_name", "").strip()[:80]
+        email = request.form.get("email", "").strip().lower()[:120]
         password = request.form.get("password", "")
         cohort_code = request.form.get("cohort_code", "").strip()
 
@@ -1698,6 +1705,10 @@ def register():
             error = "Password must be at least 8 characters."
         elif password.lower() in _COMMON_WEAK_PASSWORDS:
             error = "That password is too common. Choose a stronger password."
+        elif c.execute("SELECT 1 FROM platform_users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone():
+            error = "That username is already registered."
+        elif c.execute("SELECT 1 FROM platform_users WHERE LOWER(email) = ?", (email,)).fetchone():
+            error = "An account with that email address already exists."
         else:
             cohort = None
             if cohort_code:
@@ -2340,8 +2351,8 @@ def profile():
     if request.method == "POST":
         action = request.form.get("action", "update_info")
         if action == "update_info":
-            full_name = request.form.get("full_name", "").strip()
-            email = request.form.get("email", "").strip().lower()
+            full_name = request.form.get("full_name", "").strip()[:80]
+            email = request.form.get("email", "").strip().lower()[:120]
             bio = request.form.get("bio", "").strip()[:400]
             raw_langs = request.form.get("languages", "")
             languages = ", ".join(p.strip()[:24] for p in raw_langs.split(",") if p.strip())[:160]
@@ -2349,13 +2360,25 @@ def profile():
             github_url = _safe_social_url(request.form.get("github_url", ""), "github.com")
             linkedin_url = _safe_social_url(request.form.get("linkedin_url", ""), "linkedin.com/in")
             instagram_url = _safe_social_url(request.form.get("instagram_url", ""), "instagram.com")
-            if not full_name or "@" not in email:
+            email_changed = email != (u["email"] or "").lower()
+            if not full_name or "@" not in email or "." not in email:
                 flash("Valid full name and email are required.", "err")
+            elif email_changed and u["password_hash"] == GOOGLE_OAUTH_ONLY_SENTINEL:
+                flash("Set a local password under Account Security before changing your Google-linked email.", "err")
+            elif email_changed and c.execute("SELECT 1 FROM platform_users WHERE LOWER(email) = ? AND id != ?", (email, u["id"])).fetchone():
+                flash("That email address is already registered to another account.", "err")
             else:
-                c.execute(
-                    "UPDATE platform_users SET full_name = ?, email = ?, bio = ?, languages = ?, avatar_url = ?, github_url = ?, linkedin_url = ?, instagram_url = ? WHERE id = ?",
-                    (full_name, email, bio, languages, avatar_url, github_url, linkedin_url, instagram_url, u["id"]),
-                )
+                if email_changed and u["google_sub"]:
+                    c.execute(
+                        "UPDATE platform_users SET full_name = ?, email = ?, google_sub = NULL, auth_provider = 'local', "
+                        "bio = ?, languages = ?, avatar_url = ?, github_url = ?, linkedin_url = ?, instagram_url = ? WHERE id = ?",
+                        (full_name, email, bio, languages, avatar_url, github_url, linkedin_url, instagram_url, u["id"]),
+                    )
+                else:
+                    c.execute(
+                        "UPDATE platform_users SET full_name = ?, email = ?, bio = ?, languages = ?, avatar_url = ?, github_url = ?, linkedin_url = ?, instagram_url = ? WHERE id = ?",
+                        (full_name, email, bio, languages, avatar_url, github_url, linkedin_url, instagram_url, u["id"]),
+                    )
                 c.commit()
                 flash("Profile updated! Your TryHackMe completeness score & bonus XP are synced.", "ok")
         elif action == "change_password":
@@ -2366,6 +2389,8 @@ def profile():
                 flash("Current password is incorrect.", "err")
             elif len(new_pw) < 8:
                 flash("New password must be at least 8 characters.", "err")
+            elif new_pw.lower() in _COMMON_WEAK_PASSWORDS:
+                flash("That password is too common. Choose a stronger password.", "err")
             else:
                 new_prov = "linked" if u["google_sub"] else "local"
                 c.execute(
@@ -2961,7 +2986,7 @@ def api_create_support_ticket():
     if request.method == "OPTIONS":
         return _apply_support_cors(Response("", status=204))
 
-    ip = (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "unknown")
+    ip = _client_ip()
     now_ts = time.time()
     recent = [ts for ts in _SUPPORT_RATE.get(ip, []) if now_ts - ts < 600]
     if len(recent) >= 6:
@@ -3326,7 +3351,7 @@ def public_profile(username):
     c = get_db()
     target = c.execute(
         "SELECT id, username, full_name, avatar_url, bio, github_url, linkedin_url, instagram_url, cohort_id, created_at "
-        "FROM platform_users WHERE username = ? AND role = 'student' AND is_active = 1",
+        "FROM platform_users WHERE LOWER(username) = LOWER(?) AND role = 'student' AND is_active = 1",
         (username.strip(),),
     ).fetchone()
     if not target:
@@ -3428,7 +3453,7 @@ def messages_chat(username):
     c = get_db()
     peer = c.execute(
         "SELECT id, username, full_name, avatar_url, bio FROM platform_users "
-        "WHERE username = ? AND role = 'student' AND is_active = 1",
+        "WHERE LOWER(username) = LOWER(?) AND role = 'student' AND is_active = 1",
         (username.strip(),),
     ).fetchone()
     if not peer or peer["id"] == u["id"]:

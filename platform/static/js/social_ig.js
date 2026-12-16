@@ -15,13 +15,16 @@
           "X-Requested-With": "fetch"
         }
       })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (!data || !data.ok) return;
-          btn.classList.toggle("is-liked", !!data.liked);
-          var cnt = document.getElementById("like-count-" + pid);
-          if (cnt) cnt.textContent = String(data.count);
-        });
+      .then(function (r) {
+        if (r.status === 401) { window.location.href = "/login"; return null; }
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || !data.ok) return;
+        btn.classList.toggle("is-liked", !!data.liked);
+        var cnt = document.getElementById("like-count-" + pid);
+        if (cnt) cnt.textContent = String(data.count);
+      });
     });
   });
 
@@ -35,11 +38,14 @@
           "X-Requested-With": "fetch"
         }
       })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (!data || !data.ok) return;
-          btn.classList.toggle("is-saved", !!data.saved);
-        });
+      .then(function (r) {
+        if (r.status === 401) { window.location.href = "/login"; return null; }
+        return r.json();
+      })
+      .then(function (data) {
+        if (!data || !data.ok) return;
+        btn.classList.toggle("is-saved", !!data.saved);
+      });
     });
   });
 
