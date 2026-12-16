@@ -4,7 +4,7 @@
 
 ## Quick Facts
 - **Project Name:** BE A MASTERMIND — ROCK BANK LAB (v2.0.0)
-- **Creator & Lead Developer:** Arnab Halder (https://github.com/ArnabHalder-CS)
+- **Creator & Lead Developer:** Arnab Halder (Portfolio: https://arnabhalder-cs.github.io/ | LinkedIn: https://www.linkedin.com/in/arnabhalder04 | GitHub: https://github.com/ArnabHalder-CS)
 - **Public Showcase & Info Hub:** https://be-a-mastermind.onrender.com/
 - **Live Cloud Academy & Cyber Range:** https://rockbank-academy.onrender.com/
 - **Sandboxed Vulnerable Target:** https://rockbank-academy.onrender.com/bank/

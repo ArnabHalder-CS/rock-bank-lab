@@ -1,7 +1,8 @@
 # BE A MASTERMIND — ROCK BANK LAB (Complete Reference)
 
 ## Author & Attribution
-- **Created by:** Arnab Halder
+- **Created by:** Arnab Halder (Portfolio: https://arnabhalder-cs.github.io/)
+- **LinkedIn Profile:** https://www.linkedin.com/in/arnabhalder04
 - **GitHub Profile:** https://github.com/ArnabHalder-CS
 - **Source Code Repository:** https://github.com/ArnabHalder-CS/rock-bank-lab
 - **Contact / Support Email:** beamastermind.l4b@gmail.com
