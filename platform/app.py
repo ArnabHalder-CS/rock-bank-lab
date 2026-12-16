@@ -736,7 +736,12 @@ def block_attack_tools_and_leaks():
     with _OPS_LOCK:
         _OPS_STATS["requests_total"] += 1
 
-    if request.path == "/health" or request.path.startswith("/static/") or request.path.startswith("/api/queue/"):
+    if (
+        request.path == "/health"
+        or request.path.startswith("/static/")
+        or request.path.startswith("/api/queue/")
+        or _is_benign_wellknown_or_asset(request.path)
+    ):
         return
 
     ip = _client_ip()
@@ -789,9 +794,6 @@ def block_attack_tools_and_leaks():
         ), 403
 
     raw_path = (request.path or "/").lower()
-    if _is_benign_wellknown_or_asset(raw_path):
-        return
-
     is_dot_probe = raw_path.startswith("/.")
     is_static_dir = raw_path in ("/static", "/static/")
     is_traversal = "/../" in raw_path or raw_path.endswith("/..")
