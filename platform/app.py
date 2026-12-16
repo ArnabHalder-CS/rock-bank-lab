@@ -16,6 +16,7 @@ import gzip
 import json
 import time
 import hashlib
+import ipaddress
 import secrets
 import smtplib
 import sqlite3
@@ -483,9 +484,21 @@ _OPS_STATS = {
     "flood_blocks": 0,
     "recent_events": deque(maxlen=40),
 }
-SCAN_BAN_SECONDS = 3600
+SCAN_BAN_SECONDS = int(os.environ.get("SCAN_BAN_SECONDS", "900"))
 MAX_TRACKED_IPS = 5000
 OPS_ALERT_COOLDOWN_SEC = 900
+
+_CLOUDFLARE_NETS = tuple(
+    ipaddress.ip_network(cidr)
+    for cidr in (
+        "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+        "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+        "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+        "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22",
+        "2400:cb00::/32", "2606:4700::/32", "2803:f800::/32", "2405:b500::/32",
+        "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32",
+    )
+)
 _QUEUE_LOCK = threading.Lock()
 _QUEUE_STATE = {"active": 0, "admitted_total": 0, "queued_served": 0}
 _QUEUE_TICKETS = OrderedDict()
@@ -634,15 +647,69 @@ def _notify_ops_alert(kind: str, ip: str, path: str, detail: str):
         threading.Thread(target=_send_alert_email, args=(subject, body), daemon=True).start()
 
 
+_CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+_BENIGN_ASSET_PATHS = frozenset({
+    "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
+    "/robots.txt", "/sitemap.xml", "/manifest.json", "/site.webmanifest", "/browserconfig.xml",
+})
+
+
+def _is_benign_wellknown_or_asset(raw_path: str) -> bool:
+    p = (raw_path or "/").lower()
+    return p.startswith("/.well-known/") or p in _BENIGN_ASSET_PATHS
+
+
+def _parse_ip_obj(raw: str):
+    try:
+        return ipaddress.ip_address((raw or "").strip())
+    except ValueError:
+        return None
+
+
+def _is_cloudflare_ip(ip_str: str) -> bool:
+    ip_obj = _parse_ip_obj(ip_str)
+    if ip_obj is None:
+        return False
+    return any(ip_obj in net for net in _CLOUDFLARE_NETS)
+
+
+def _is_internal_proxy_ip(ip_obj) -> bool:
+    return ip_obj is not None and (ip_obj.is_private or ip_obj in _CGNAT_NET) and not ip_obj.is_loopback
+
+
 def _ban_ip(ip: str, seconds: int = SCAN_BAN_SECONDS):
+    # Never ban shared CDN edge proxies (would lock out all visitors behind a Cloudflare PoP).
+    if not ip or ip == "unknown" or _is_cloudflare_ip(ip):
+        return
     _prune_ip_bucket(_BANNED_IPS)
     _BANNED_IPS[ip] = time.time() + seconds
 
 
 def _client_ip() -> str:
-    # ProxyFix(x_for=1) already unwraps the single trusted Render proxy hop cleanly into remote_addr.
-    # Never read raw X-Forwarded-For leftmost header (client-spoofable rate-limit/ban bypass).
-    return (request.remote_addr or "").strip() or "unknown"
+    # ProxyFix(x_for=1) unwraps Render's direct edge proxy hop into remote_addr.
+    # Behind Cloudflare + Render (2+ hops), remote_addr becomes the Cloudflare PoP IP (or an internal RFC1918/CGNAT proxy).
+    # Only trust CF-Connecting-IP / True-Client-IP when the peer IP actually verifies as Cloudflare (or internal proxy with CF-RAY + CF hop in XFF).
+    remote = (request.remote_addr or "").strip()
+    if remote:
+        cf_ray = (request.headers.get("CF-RAY") or "").strip()
+        xff_parts = [p.strip() for p in (request.headers.get("X-Forwarded-For") or "").split(",") if p.strip()]
+        is_cf_hop = _is_cloudflare_ip(remote)
+        is_internal_behind_cf = False
+        if not is_cf_hop and cf_ray:
+            rem_obj = _parse_ip_obj(remote)
+            if _is_internal_proxy_ip(rem_obj):
+                is_internal_behind_cf = any(_is_cloudflare_ip(p) for p in xff_parts)
+        if is_cf_hop or is_internal_behind_cf:
+            for hdr in ("CF-Connecting-IP", "True-Client-IP"):
+                cand_obj = _parse_ip_obj(request.headers.get(hdr) or "")
+                if cand_obj is not None and not _is_cloudflare_ip(str(cand_obj)):
+                    return str(cand_obj)
+            # Fallback: walk X-Forwarded-For right-to-left skipping trusted Cloudflare/internal proxies
+            for hop in reversed(xff_parts):
+                hop_obj = _parse_ip_obj(hop)
+                if hop_obj is not None and not _is_cloudflare_ip(str(hop_obj)) and not _is_internal_proxy_ip(hop_obj):
+                    return str(hop_obj)
+    return remote or "unknown"
 
 
 def _prune_window(bucket: dict, key, window_sec: int) -> list:
@@ -720,12 +787,10 @@ def block_attack_tools_and_leaks():
         ), 403
 
     raw_path = (request.path or "/").lower()
-    if raw_path.startswith("/.well-known/") or raw_path in (
-        "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
-    ):
+    if _is_benign_wellknown_or_asset(raw_path):
         return
 
-    is_dot_probe = raw_path.startswith("/.") or ("/." in raw_path and not raw_path.startswith(("/u/", "/messages/")))
+    is_dot_probe = raw_path.startswith("/.")
     is_static_dir = raw_path in ("/static", "/static/")
     is_traversal = "/../" in raw_path or raw_path.endswith("/..")
     is_sensitive_hit = (
@@ -744,7 +809,7 @@ def block_attack_tools_and_leaks():
 
     qs_raw = (request.query_string or b"").decode("utf-8", errors="ignore")
     qs_low = unquote_plus(qs_raw).lower()
-    if request.path not in ("/solutions", "/search", "/labs") and any(sig in qs_low for sig in _EXPLOIT_PAYLOAD_PATTERNS):
+    if request.path not in ("/solutions", "/search", "/labs", "/community", "/messages") and any(sig in qs_low for sig in _EXPLOIT_PAYLOAD_PATTERNS):
         _ban_ip(ip)
         _record_security_event("waf_payload", ip, request.path, "Blocked exploit signature in query string")
         return render_template(
@@ -3621,9 +3686,7 @@ def academy_robots():
 def handle_404(err):
     ip = _client_ip()
     raw_path = (request.path or "/").lower()
-    if not raw_path.startswith("/.well-known/") and raw_path not in (
-        "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
-    ):
+    if not _is_benign_wellknown_or_asset(raw_path):
         _record_window(_SCAN_404, ip, 60)
         if len(_SCAN_404.get(ip, [])) >= 20:
             _ban_ip(ip)

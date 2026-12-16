@@ -1264,6 +1264,9 @@ def test_bug_bounty_audit_xff_spoof_email_takeover_and_ux_fixes(pclient):
     for _ in range(8):
         assert c.get("/.well-known/appspecific/com.chrome.devtools.json").status_code == 404
     assert c.get("/search?q=<script>union+select").status_code == 200
+    assert c.get("/community?q=<script>").status_code == 200
+    assert c.get("/messages?q=<script>").status_code == 200
+    assert c.get("/certificate").status_code == 200
     assert c.get("/dashboard").status_code == 200
     assert "TryHackMe" not in app_mod.profile.__doc__ if app_mod.profile.__doc__ else True
     r_upd = c.post("/profile", data={
@@ -1271,6 +1274,53 @@ def test_bug_bounty_audit_xff_spoof_email_takeover_and_ux_fixes(pclient):
         "email": "alice@example.edu", "bio": "Cyber Range Pro", "csrf_token": p_tok,
     }, follow_redirects=True)
     assert b"TryHackMe" not in r_upd.data
+
+    # 7. Cloudflare + Render multi-hop proxy unwrapping: banning a scanner behind Cloudflare BOM PoP must NEVER ban legitimate visitors sharing that PoP
+    app_mod._BANNED_IPS.clear()
+    app_mod._SCAN_PROBES.clear()
+    c_bot = app_mod.app.test_client()
+    r_bot = c_bot.get(
+        "/login",
+        environ_base={"REMOTE_ADDR": "10.0.0.5"},
+        headers={
+            "X-Forwarded-For": "198.51.100.77, 172.71.0.5",
+            "CF-Connecting-IP": "198.51.100.77",
+            "CF-RAY": "deadbeef1234-BOM",
+            "User-Agent": "python-requests/2.31.0",
+        },
+    )
+    assert r_bot.status_code == 403
+    assert "198.51.100.77" in app_mod._BANNED_IPS and "172.71.0.5" not in app_mod._BANNED_IPS
+    r_legit_same_pop = c.get(
+        "/certificate",
+        environ_base={"REMOTE_ADDR": "10.0.0.5"},
+        headers={
+            "X-Forwarded-For": "203.0.113.88, 172.71.0.5",
+            "CF-Connecting-IP": "203.0.113.88",
+            "CF-RAY": "deadbeef5678-BOM",
+        },
+    )
+    assert r_legit_same_pop.status_code == 200
+
+    # Spoofed CF-Connecting-IP from a non-Cloudflare client IP is ignored (cannot evade ban)
+    app_mod._BANNED_IPS.clear()
+    r_direct_scan = c.get(
+        "/login",
+        environ_base={"REMOTE_ADDR": "10.0.0.5"},
+        headers={
+            "X-Forwarded-For": "203.0.113.50",
+            "CF-Connecting-IP": "1.2.3.4",
+            "CF-RAY": "fake-ray",
+            "User-Agent": "sqlmap/1.8",
+        },
+    )
+    assert r_direct_scan.status_code == 403 and "203.0.113.50" in app_mod._BANNED_IPS
+    r_direct_evade = c.get(
+        "/login",
+        environ_base={"REMOTE_ADDR": "10.0.0.5"},
+        headers={"X-Forwarded-For": "203.0.113.50", "CF-Connecting-IP": "9.9.9.9", "CF-RAY": "fake-ray"},
+    )
+    assert r_direct_evade.status_code == 403
 
 
 
