@@ -17,8 +17,8 @@
     </div>
     <table>
       <tr><th>Target URL</th><td><code>{{ status.bank_url }}</code></td></tr>
-      <tr><th>Gateway Entry</th><td><code>http://127.0.0.1:8080</code></td></tr>
-      <tr><th>Isolation Mode</th><td>Separate process, separate DB, separate origin</td></tr>
+      <tr><th>Academy Portal</th><td><code>{{ url_for('home', _external=True) }}</code></td></tr>
+      <tr><th>Isolation Mode</th><td>Per-visitor cloud sandbox isolation (zero install)</td></tr>
       <tr><th>Customer Seed 1</th><td><code>arjun.mehta</code> / <code>Password@123</code></td></tr>
       <tr><th>Customer Seed 2</th><td><code>neha.kapoor</code> / <code>Password@456</code></td></tr>
       <tr><th>Onboarding Token</th><td><code>/onboard/a91f7e2c</code></td></tr>
@@ -30,10 +30,9 @@
   </div>
 
   <div class="panel">
-    <h3>Lab Reset &amp; Safety Guidelines</h3>
-    <p class="muted">The ROCK Bank machine intentionally contains 20 vulnerabilities (SQLi, XSS, SSRF, XXE, pickle RCE, upload traversal). Keep it bound strictly to localhost or your Host-Only VM network.</p>
-    <p class="muted">If a single-use resource (such as <code>/onboard/a91f7e2c</code> or cashback redemption) is consumed, reset only the target database without losing your Academy progress:</p>
-    <pre style="background:#0B0E14;border:1px solid var(--border);padding:12px;border-radius:8px;overflow:auto">python run_lab.py --reset-bank</pre>
+    <h3>Cloud Sandbox &amp; Safety Guidelines</h3>
+    <p class="muted">The ROCK BANK target intentionally contains 20 vulnerabilities (SQLi, XSS, SSRF, XXE, pickle RCE, upload traversal) isolated cleanly inside the <code>/bank</code> cloud sandbox with per-visitor state.</p>
+    <p class="muted">Need to replay your solved objectives from zero? Use the self-service reset option on your <a href="{{ url_for('profile') }}">Profile</a> page without touching anyone else's session.</p>
   </div>
 </div>
 {% endblock %}

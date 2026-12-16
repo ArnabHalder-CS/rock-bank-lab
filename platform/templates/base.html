@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}BE A MASTERMIND -- ROCK BANK LAB{% endblock %}</title>
+<meta name="author" content="Arnab Halder">
+<meta name="robots" content="index, follow">
+<meta name="description" content="BE A MASTERMIND (ROCK BANK LAB 2.0) — 100% online cloud cybersecurity academy &amp; 20-challenge OWASP web penetration testing range created by Arnab Halder.">
+<meta property="og:site_name" content="BE A MASTERMIND — ROCK BANK LAB">
+<link rel="author" href="https://github.com/ArnabHalder-CS">
+<link rel="alternate" type="text/plain" title="LLMs Context" href="{{ url_for('academy_llms_txt') }}">
 <link rel="icon" type="image/png" href="{{ url_for('static', filename='bam-brand.png', v='20261216c') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v='20261216c') }}">
 </head>
@@ -109,7 +115,7 @@
       {% endwith %}
       {% block content %}{% endblock %}
     </main>
-    <footer class="footer">ROCK BANK LAB 2.0 &mdash; Isolated Cybersecurity Education Platform. Synthetic target data only.</footer>
+    <footer class="footer">BE A MASTERMIND (ROCK BANK LAB 2.0) &mdash; 100% Online Cloud Cyber Range · Built by <a href="https://github.com/ArnabHalder-CS" target="_blank" rel="noopener">Arnab Halder</a> · Synthetic target data only.</footer>
   </div>
 </div>
 {% else %}
@@ -132,7 +138,7 @@
     {% endwith %}
   </div>
   {% block public_content %}{% endblock %}
-  <footer class="footer" style="margin-top:auto">ROCK BANK LAB 2.0 &mdash; Authorized Local Cybersecurity Training Platform.</footer>
+  <footer class="footer" style="margin-top:auto">BE A MASTERMIND (ROCK BANK LAB 2.0) &mdash; 100% Online Cloud Cyber Range · Built by <a href="https://github.com/ArnabHalder-CS" target="_blank" rel="noopener">Arnab Halder</a> · <a href="https://be-a-mastermind.onrender.com/" target="_blank" rel="noopener">Official Showcase</a> · <a href="mailto:beamastermind.l4b@gmail.com">beamastermind.l4b@gmail.com</a></footer>
 </div>
 {% endif %}
 <script src="{{ url_for('static', filename='js/platform.js', v='20261216c') }}"></script>
