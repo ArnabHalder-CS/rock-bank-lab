@@ -1251,6 +1251,12 @@ def test_bug_bounty_audit_xff_spoof_email_takeover_and_ux_fixes(pclient):
     }, follow_redirects=True)
     assert b"too common" in r_weak_pw.data
 
+    # 5. Self-hosted Cyber Masala .woff2 font bundle serves cleanly under /static/fonts/ (strict CSP safe)
+    r_css = c.get("/static/css/platform.css")
+    assert r_css.status_code == 200 and b"/static/fonts/philosopher-700-i.woff2" in r_css.data
+    for fname in ("audiowide-400.woff2", "chakra-petch-700-i.woff2", "cormorant-garamond-700-i.woff2", "oxanium-800.woff2", "sora-400.woff2"):
+        assert c.get(f"/static/fonts/{fname}").status_code == 200
+
 
 
 
