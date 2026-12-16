@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Founder Ops Monitor -- BE A MASTERMIND{% endblock %}
+{% macro ops_body() %}
+<div style="max-width:1040px;margin:28px auto;padding:0 18px">
+  <div class="section-head">
+    <div>
+      <h1>Founder Operations &amp; Security Monitor</h1>
+      <div class="muted">Real-time database latency, connection pooling, Layer-7 Flood Shield, and cloud dashboard bookmarks.</div>
+    </div>
+    <span class="badge {{ 'badge-ok' if health.status == 'ok' else 'badge-err' }}">{{ health.status|upper }} &middot; {{ health.db|upper }}</span>
+  </div>
+
+  <div class="grid-4" style="margin-bottom:18px">
+    <div class="panel"><div class="muted" style="font-size:12px">DB LATENCY</div><div style="font-size:26px;font-weight:800;color:#fff">{{ health.db_latency_ms }} ms</div><div class="muted" style="font-size:12px">Pool idle: {{ health.pool.pooled_idle }} / {{ health.pool.pool_max }}</div></div>
+    <div class="panel"><div class="muted" style="font-size:12px">STUDENTS / CERTS</div><div style="font-size:26px;font-weight:800;color:#fff">{{ counts.users }} / {{ counts.certificates }}</div><div class="muted" style="font-size:12px">{{ counts.completions }} lab solves &middot; {{ counts.tickets }} tickets</div></div>
+    <div class="panel"><div class="muted" style="font-size:12px">FLOOD / WAF BLOCKS</div><div style="font-size:26px;font-weight:800;color:#F43F5E">{{ health.flood_blocks }} / {{ health.waf_blocks }}</div><div class="muted" style="font-size:12px">{{ health.active_bans }} active IP bans</div></div>
+    <div class="panel"><div class="muted" style="font-size:12px">UPTIME / TRAFFIC</div><div style="font-size:26px;font-weight:800;color:#38BDF8">{{ health.uptime_seconds }}s</div><div class="muted" style="font-size:12px">{{ health.requests_total }} total requests</div></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:18px">
+    <h2 style="margin-top:0;font-size:17px">Your Cloud Infrastructure Consoles</h2>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-orange btn-sm" href="https://dashboard.render.com/" target="_blank" rel="noopener">Render Servers (Academy &amp; Site)</a>
+      <a class="btn btn-ghost btn-sm" href="https://console.neon.tech/" target="_blank" rel="noopener">Neon PostgreSQL Database</a>
+      <a class="btn btn-ghost btn-sm" href="https://uptimerobot.com/dashboard" target="_blank" rel="noopener">UptimeRobot 24/7 Alerts</a>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/ArnabHalder-CS/rock-bank-lab" target="_blank" rel="noopener">GitHub Source Repo</a>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 style="margin-top:0;font-size:17px">Recent Flood Shield &amp; WAF Security Events</h2>
+    {% if recent_events %}
+      <table>
+        <thead><tr><th>UTC Time</th><th>Event</th><th>Source IP</th><th>Path</th><th>Detail</th></tr></thead>
+        <tbody>
+          {% for ev in recent_events %}
+          <tr><td><code>{{ ev.ts[:19] }}</code></td><td><span class="badge badge-err">{{ ev.kind }}</span></td><td><code>{{ ev.ip }}</code></td><td><code>{{ ev.path }}</code></td><td class="muted">{{ ev.detail }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="muted">No flood or scanner attack events recorded since last worker start.</div>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}
+{% block content %}{{ ops_body() }}{% endblock %}
+{% block public_content %}{{ ops_body() }}{% endblock %}

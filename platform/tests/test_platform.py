@@ -1062,6 +1062,94 @@ def test_instagram_posts_stories_friend_search_and_messages(pclient):
     assert r_dm.status_code == 200 and "Hey Maya, nice streak!" in dm_after and "You: Hey Maya, nice streak!" in dm_after
 
 
+def test_l7_flood_shield_ops_monitor_and_pg_pool(pclient, monkeypatch):
+    import types
+    import db_compat
+
+    c, app_mod = pclient
+
+    # 1. /health reports latency & pool stats safely; /ops fails closed without valid OPS_MONITOR_TOKEN
+    r_h = c.get("/health")
+    assert r_h.status_code == 200
+    h_json = r_h.get_json()
+    assert h_json["status"] == "ok" and "db_latency_ms" in h_json and "pool" in h_json
+    assert c.get("/ops").status_code == 403
+
+    monkeypatch.setenv("OPS_MONITOR_TOKEN", "ops-secret-token-2026")
+    assert c.get("/ops?token=wrong").status_code == 403
+    r_ops_html = c.get("/ops?token=ops-secret-token-2026")
+    assert r_ops_html.status_code == 200 and "Founder Operations" in r_ops_html.data.decode("utf-8")
+    r_ops_json = c.get("/ops?format=json", headers={"X-Ops-Token": "ops-secret-token-2026"})
+    assert r_ops_json.status_code == 200 and r_ops_json.get_json()["counts"]["users"] >= 1
+
+    # 2. Layer-7 HTTP Flood Shield throttles bursts (429), keeps /health & /static exempt, auto-bans on repeat & sends 1 cooldown alert
+    alert_posts = []
+    monkeypatch.setenv("HTTP_FLOOD_10S_MAX", "4")
+    monkeypatch.setenv("OPS_ALERTS_IN_TESTS", "1")
+    monkeypatch.setenv("OPS_ALERTS_SYNC", "1")
+    monkeypatch.setenv("MAIL_WEBHOOK_URL", "https://script.google.com/macros/s/fake/exec")
+
+    def fake_post(url, json=None, timeout=10, allow_redirects=True):
+        alert_posts.append((url, json))
+        return types.SimpleNamespace(status_code=200)
+
+    monkeypatch.setattr(app_mod.http_client, "post", fake_post)
+
+    # First 4 dynamic requests succeed; 5th, 6th throttle 429; 7th (3rd strike) triggers auto-ban 429 then subsequent hits return 403
+    for _ in range(4):
+        assert c.get("/login", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 200
+    r_429_1 = c.get("/login", environ_base={"REMOTE_ADDR": "198.51.100.77"})
+    assert r_429_1.status_code == 429 and r_429_1.headers.get("Retry-After") == "60"
+    assert c.get("/login", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 429
+    assert c.get("/login", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 429
+    assert c.get("/login", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 403
+    # Exempt routes (/health & /static) still work cleanly for uptime monitoring
+    assert c.get("/health", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 200
+    assert c.get("/static/bam-brand.png", environ_base={"REMOTE_ADDR": "198.51.100.77"}).status_code == 200
+    # Security alert emails fire asynchronously once per alert kind (flood_throttle + flood_ban max)
+    assert len(alert_posts) >= 1 and alert_posts[0][1]["alert_only"] is True
+
+    # 3. Verify PgCompatConnection reuses idle pooled connections across teardown close() calls
+    created_raw = []
+
+    class FakeRawPg:
+        closed = False
+        broken = False
+        rollbacks = 0
+
+        def execute(self, sql, params=()):
+            return types.SimpleNamespace(fetchone=lambda: {"id": 1}, fetchall=lambda: [], close=lambda: None)
+
+        def commit(self):
+            pass
+
+        def rollback(self):
+            self.rollbacks += 1
+
+        def close(self):
+            self.closed = True
+
+    fake_psycopg = types.SimpleNamespace(
+        connect=lambda dsn, row_factory=None, connect_timeout=5, options=None: created_raw.append(FakeRawPg()) or created_raw[-1],
+        IntegrityError=RuntimeError,
+    )
+    fake_rows = types.SimpleNamespace(dict_row=object())
+    monkeypatch.setitem(sys.modules, "psycopg", fake_psycopg)
+    monkeypatch.setitem(sys.modules, "psycopg.rows", fake_rows)
+    db_compat._PG_POOLS.clear()
+    before_stats = db_compat.get_pool_stats()
+
+    conn1 = db_compat.PgCompatConnection("postgresql://u:p@db.example.com/app")
+    conn1.close()
+    conn2 = db_compat.PgCompatConnection("postgresql://u:p@db.example.com/app")
+    conn2.close()
+    after_stats = db_compat.get_pool_stats()
+    assert len(created_raw) == 1
+    assert after_stats["reused"] >= before_stats["reused"] + 1
+    assert created_raw[0].rollbacks >= 2
+
+
+
 
 
 

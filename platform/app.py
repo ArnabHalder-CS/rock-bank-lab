@@ -18,6 +18,8 @@ import hashlib
 import secrets
 import smtplib
 import sqlite3
+import threading
+from collections import deque
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -29,7 +31,7 @@ import requests as http_client
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from cert_codes import encode_code128b, encode_qr_matrix
-from db_compat import INTEGRITY_ERRORS, is_postgres_enabled, open_platform_connection
+from db_compat import INTEGRITY_ERRORS, get_pool_stats, is_postgres_enabled, open_platform_connection
 from flask import (
     Flask,
     Response,
@@ -463,7 +465,20 @@ _REG_ATTEMPTS = {}
 _BANNED_IPS = {}
 _SCAN_PROBES = {}
 _SCAN_404 = {}
+_HTTP_FLOOD_WINDOW = {}
+_FLOOD_STRIKES = {}
+_ALERT_COOLDOWN = {}
+_OPS_LOCK = threading.Lock()
+_OPS_STATS = {
+    "started_at": time.time(),
+    "requests_total": 0,
+    "waf_blocks": 0,
+    "flood_blocks": 0,
+    "recent_events": deque(maxlen=40),
+}
 SCAN_BAN_SECONDS = 3600
+MAX_TRACKED_IPS = 5000
+OPS_ALERT_COOLDOWN_SEC = 900
 
 _ATTACK_TOOL_UA_TOKENS = (
     "hydra", "thc-hydra", "medusa", "ncrack", "patator",
@@ -505,7 +520,109 @@ def _is_ip_banned(ip: str) -> bool:
     return True
 
 
+def _prune_ip_bucket(bucket: dict):
+    """Bound per-IP tracking tables against memory-exhaustion botnets using spoofed IPs."""
+    if len(bucket) > MAX_TRACKED_IPS:
+        drop_n = len(bucket) - MAX_TRACKED_IPS + 250
+        for old_key in list(bucket.keys())[:drop_n]:
+            bucket.pop(old_key, None)
+
+
+def _record_security_event(kind: str, ip: str, path: str, detail: str):
+    with _OPS_LOCK:
+        if kind.startswith("flood"):
+            _OPS_STATS["flood_blocks"] += 1
+        else:
+            _OPS_STATS["waf_blocks"] += 1
+        _OPS_STATS["recent_events"].appendleft({
+            "ts": utcnow(),
+            "kind": kind,
+            "ip": ip,
+            "path": path[:120],
+            "detail": detail[:160],
+        })
+    _notify_ops_alert(kind, ip, path, detail)
+
+
+def _send_alert_email(subject: str, body: str) -> bool:
+    inbox = _clean_header_val(os.environ.get("SUPPORT_INBOX_EMAIL", "beamastermind.l4b@gmail.com"), 120)
+    webhook_url = os.environ.get("MAIL_WEBHOOK_URL", "").strip()
+    if webhook_url:
+        try:
+            r = http_client.post(
+                webhook_url,
+                json={
+                    "secret": os.environ.get("MAIL_WEBHOOK_SECRET", "").strip(),
+                    "admin_email": inbox,
+                    "admin_subject": subject,
+                    "admin_body": body,
+                    "alert_only": True,
+                },
+                timeout=10,
+                allow_redirects=True,
+            )
+            return r.status_code == 200
+        except Exception:
+            return False
+
+    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "465"))
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+    if not smtp_user or not smtp_pass:
+        return False
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = smtp_user
+    msg["To"] = inbox
+    msg.set_content(body)
+    try:
+        if smtp_port == 587:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=8) as s:
+                s.starttls()
+                s.login(smtp_user, smtp_pass)
+                s.send_message(msg)
+        else:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=8) as s:
+                s.login(smtp_user, smtp_pass)
+                s.send_message(msg)
+        return True
+    except Exception:
+        return False
+
+
+def _notify_ops_alert(kind: str, ip: str, path: str, detail: str):
+    if app.config.get("TESTING") and os.environ.get("OPS_ALERTS_IN_TESTS") != "1":
+        return
+    now_ts = time.time()
+    with _OPS_LOCK:
+        last_ts = _ALERT_COOLDOWN.get(kind, 0.0)
+        if now_ts - last_ts < OPS_ALERT_COOLDOWN_SEC:
+            return
+        _ALERT_COOLDOWN[kind] = now_ts
+        stats_snap = dict(_OPS_STATS)
+    subject = f"[SECURITY ALERT] BE A MASTERMIND: {kind.upper()} from {ip}"
+    body = (
+        f"Automated Security Shield Alert\n"
+        f"===============================\n"
+        f"Event Type    : {kind}\n"
+        f"Source IP     : {ip}\n"
+        f"Target Path   : {path}\n"
+        f"Detail        : {detail}\n"
+        f"Timestamp UTC : {utcnow()}\n"
+        f"Total Floods  : {stats_snap['flood_blocks']}\n"
+        f"Total WAF Hits: {stats_snap['waf_blocks']}\n"
+        f"Active Bans   : {len(_BANNED_IPS)}\n\n"
+        f"Check live health anytime at: https://rockbank-academy.onrender.com/health\n"
+    )
+    if os.environ.get("OPS_ALERTS_SYNC") == "1":
+        _send_alert_email(subject, body)
+    else:
+        threading.Thread(target=_send_alert_email, args=(subject, body), daemon=True).start()
+
+
 def _ban_ip(ip: str, seconds: int = SCAN_BAN_SECONDS):
+    _prune_ip_bucket(_BANNED_IPS)
     _BANNED_IPS[ip] = time.time() + seconds
 
 
@@ -527,6 +644,7 @@ def _prune_window(bucket: dict, key, window_sec: int) -> list:
 
 
 def _record_window(bucket: dict, key, window_sec: int):
+    _prune_ip_bucket(bucket)
     recent = _prune_window(bucket, key, window_sec)
     recent.append(time.time())
     bucket[key] = recent
@@ -534,7 +652,10 @@ def _record_window(bucket: dict, key, window_sec: int):
 
 @app.before_request
 def block_attack_tools_and_leaks():
-    if request.path == "/health":
+    with _OPS_LOCK:
+        _OPS_STATS["requests_total"] += 1
+
+    if request.path == "/health" or request.path.startswith("/static/"):
         return
 
     ip = _client_ip()
@@ -545,9 +666,41 @@ def block_attack_tools_and_leaks():
             message="Access temporarily blocked due to automated attack or scan activity.",
         ), 403
 
+    # Layer-7 HTTP Flood Shield: drops request bursts before touching Postgres/SQLite
+    _record_window(_HTTP_FLOOD_WINDOW, ip, 60)
+    win_60 = _HTTP_FLOOD_WINDOW.get(ip, [])
+    now_ts = time.time()
+    burst_10 = sum(1 for ts in win_60 if now_ts - ts < 10)
+    limit_10 = int(os.environ.get("HTTP_FLOOD_10S_MAX", "90"))
+    limit_60 = int(os.environ.get("HTTP_FLOOD_60S_MAX", "240"))
+    if burst_10 > limit_10 or len(win_60) > limit_60:
+        _record_window(_FLOOD_STRIKES, ip, 600)
+        strikes = len(_FLOOD_STRIKES.get(ip, []))
+        if strikes >= 3:
+            _ban_ip(ip)
+            _record_security_event(
+                "flood_ban",
+                ip,
+                request.path,
+                f"Auto-banned after {strikes} flood bursts ({burst_10}/10s, {len(win_60)}/60s)",
+            )
+        else:
+            _record_security_event(
+                "flood_throttle",
+                ip,
+                request.path,
+                f"Throttled HTTP burst ({burst_10}/10s, {len(win_60)}/60s)",
+            )
+        return Response(
+            "Too many requests. Layer-7 Flood Shield throttled this connection.",
+            status=429,
+            headers={"Retry-After": "60", "Content-Type": "text/plain"},
+        )
+
     ua_low = (request.headers.get("User-Agent") or "").lower()
     if ua_low and any(tok in ua_low for tok in _ATTACK_TOOL_UA_TOKENS):
         _ban_ip(ip)
+        _record_security_event("waf_tool_ua", ip, request.path, f"Blocked scanner UA: {ua_low[:60]}")
         return render_template(
             "error.html",
             code=403,
@@ -567,12 +720,14 @@ def block_attack_tools_and_leaks():
         _record_window(_SCAN_PROBES, ip, 300)
         if len(_SCAN_PROBES.get(ip, [])) >= 4:
             _ban_ip(ip)
+            _record_security_event("waf_probe_ban", ip, request.path, "Banned after repeated sensitive path probes")
         return render_template("error.html", code=404, message="Page not found."), 404
 
     qs_raw = (request.query_string or b"").decode("utf-8", errors="ignore")
     qs_low = unquote_plus(qs_raw).lower()
     if request.path != "/solutions" and any(sig in qs_low for sig in _EXPLOIT_PAYLOAD_PATTERNS):
         _ban_ip(ip)
+        _record_security_event("waf_payload", ip, request.path, "Blocked exploit signature in query string")
         return render_template(
             "error.html",
             code=403,
@@ -2413,16 +2568,65 @@ def _safe_next_url(raw: str, fallback: str) -> str:
 @app.route("/health")
 def health():
     db_ok = True
+    t0 = time.perf_counter()
     try:
         get_db().execute("SELECT 1").fetchone()
     except Exception:
         db_ok = False
+    db_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    now_ts = time.time()
+    active_bans = sum(1 for exp in _BANNED_IPS.values() if exp > now_ts)
+    with _OPS_LOCK:
+        req_total = _OPS_STATS["requests_total"]
+        waf_blocks = _OPS_STATS["waf_blocks"]
+        flood_blocks = _OPS_STATS["flood_blocks"]
+        uptime_sec = int(now_ts - _OPS_STATS["started_at"])
     code = 200 if db_ok else 503
     return {
         "status": "ok" if db_ok else "degraded",
         "db": "postgres" if is_postgres_enabled() else "sqlite",
+        "db_latency_ms": db_ms,
+        "uptime_seconds": uptime_sec,
+        "requests_total": req_total,
+        "waf_blocks": waf_blocks,
+        "flood_blocks": flood_blocks,
+        "active_bans": active_bans,
+        "pool": get_pool_stats(),
         "cloud_sandbox": os.environ.get("ROCKBANK_CLOUD_SANDBOX", "0") == "1",
     }, code
+
+
+@app.route("/ops")
+def ops_monitor():
+    expected = os.environ.get("OPS_MONITOR_TOKEN", "").strip()
+    sent = (request.headers.get("X-Ops-Token") or request.args.get("token") or "").strip()
+    if not expected or not sent or not hmac.compare_digest(sent, expected):
+        return render_template(
+            "error.html",
+            code=403,
+            message="Founder Operations telemetry requires a valid OPS_MONITOR_TOKEN.",
+        ), 403
+
+    health_data, status_code = health()
+    c = get_db()
+    counts = {
+        "users": c.execute("SELECT COUNT(*) n FROM platform_users").fetchone()["n"],
+        "completions": c.execute("SELECT COUNT(*) n FROM student_completions").fetchone()["n"],
+        "certificates": c.execute("SELECT COUNT(*) n FROM certificates").fetchone()["n"],
+        "tickets": c.execute("SELECT COUNT(*) n FROM support_tickets").fetchone()["n"],
+    }
+    with _OPS_LOCK:
+        recent_events = list(_OPS_STATS["recent_events"])
+
+    if request.args.get("format") == "json":
+        return {"health": health_data, "counts": counts, "recent_events": recent_events}, status_code
+
+    return render_template(
+        "ops.html",
+        health=health_data,
+        counts=counts,
+        recent_events=recent_events,
+    ), status_code
 
 
 # ================================================================ Customer Service Ticket API

@@ -5,8 +5,15 @@ Dual-database compatibility adapter for ROCK BANK LAB Platform.
 - Online / cloud deployment: PostgreSQL (`DATABASE_URL`, e.g. Neon Always-Free PostgreSQL).
 """
 import os
+import queue
 import re
 import sqlite3
+import threading
+
+_PG_POOLS = {}
+_PG_POOL_LOCK = threading.Lock()
+_PG_POOL_MAX = int(os.environ.get("PG_POOL_MAX", "12"))
+_POOL_STATS = {"created": 0, "reused": 0, "discarded": 0}
 
 try:
     import psycopg
@@ -85,14 +92,72 @@ class PgCursor:
         self._cur.close()
 
 
+def _normalize_dsn(dsn: str) -> str:
+    if dsn.startswith("postgres://"):
+        return "postgresql://" + dsn[len("postgres://"):]
+    return dsn
+
+
+def _get_pg_pool(dsn: str) -> queue.LifoQueue:
+    with _PG_POOL_LOCK:
+        pool = _PG_POOLS.get(dsn)
+        if pool is None:
+            pool = queue.LifoQueue(maxsize=_PG_POOL_MAX)
+            _PG_POOLS[dsn] = pool
+        return pool
+
+
+def _open_raw_pg(dsn: str):
+    import psycopg
+    from psycopg.rows import dict_row
+
+    conn = psycopg.connect(
+        dsn,
+        row_factory=dict_row,
+        connect_timeout=5,
+        options="-c statement_timeout=8000",
+    )
+    _POOL_STATS["created"] += 1
+    return conn
+
+
+def get_pool_stats() -> dict:
+    idle = sum(q.qsize() for q in _PG_POOLS.values())
+    return {
+        "backend": "postgres" if is_postgres_enabled() else "sqlite",
+        "pool_max": _PG_POOL_MAX,
+        "pooled_idle": idle,
+        "created": _POOL_STATS["created"],
+        "reused": _POOL_STATS["reused"],
+        "discarded": _POOL_STATS["discarded"],
+    }
+
+
 class PgCompatConnection:
     def __init__(self, dsn: str):
-        import psycopg
-        from psycopg.rows import dict_row
-
-        if dsn.startswith("postgres://"):
-            dsn = "postgresql://" + dsn[len("postgres://"):]
-        self._conn = psycopg.connect(dsn, row_factory=dict_row)
+        self._dsn = _normalize_dsn(dsn)
+        self._pool = _get_pg_pool(self._dsn)
+        self._conn = None
+        while not self._pool.empty():
+            try:
+                cand = self._pool.get_nowait()
+            except queue.Empty:
+                break
+            if not getattr(cand, "closed", False) and not getattr(cand, "broken", False):
+                try:
+                    cand.rollback()
+                    self._conn = cand
+                    _POOL_STATS["reused"] += 1
+                    break
+                except Exception:
+                    pass
+            _POOL_STATS["discarded"] += 1
+            try:
+                cand.close()
+            except Exception:
+                pass
+        if self._conn is None:
+            self._conn = _open_raw_pg(self._dsn)
 
     def execute(self, sql: str, params=()):
         s = sql.strip()
@@ -124,7 +189,20 @@ class PgCompatConnection:
             s_pg = s_pg.rstrip(";") + " RETURNING id"
             want_id = True
 
-        cur = self._conn.execute(s_pg, tuple(params) if params is not None else ())
+        try:
+            cur = self._conn.execute(s_pg, tuple(params) if params is not None else ())
+        except Exception:
+            # Recycle dropped idle Neon sockets cleanly on read/idempotent query start
+            if getattr(self._conn, "closed", False) or getattr(self._conn, "broken", False):
+                _POOL_STATS["discarded"] += 1
+                try:
+                    self._conn.close()
+                except Exception:
+                    pass
+                self._conn = _open_raw_pg(self._dsn)
+                cur = self._conn.execute(s_pg, tuple(params) if params is not None else ())
+            else:
+                raise
         lastrowid = None
         if want_id:
             row = cur.fetchone()
@@ -151,7 +229,23 @@ class PgCompatConnection:
         self._conn.rollback()
 
     def close(self):
-        self._conn.close()
+        if self._conn is None:
+            return
+        conn = self._conn
+        self._conn = None
+        try:
+            if not getattr(conn, "closed", False) and not getattr(conn, "broken", False):
+                conn.rollback()
+                self._pool.put_nowait(conn)
+                return
+        except queue.Full:
+            pass
+        except Exception:
+            _POOL_STATS["discarded"] += 1
+        try:
+            conn.close()
+        except Exception:
+            pass
 
 
 class _DummyResult:
@@ -171,6 +265,8 @@ def open_platform_connection(sqlite_path: str):
         return PgCompatConnection(dsn)
     conn = sqlite3.connect(sqlite_path, timeout=15, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA synchronous = NORMAL")
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
