@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} -- Academy Book | BE A MASTERMIND{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-bottom:14px">
+  <div>
+    <span class="badge" style="color:{{ book.accent }};border-color:{{ book.accent }}66">{{ book.badge }} &middot; {{ book.level }}</span>
+    <h1 style="margin:8px 0 4px">{{ book.title }}</h1>
+    <div class="muted">{{ book.description }}</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('books_hub') }}">&larr; All Books</a>
+    {% if book.completion_cert_slug %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('certificate', track_slug=book.completion_cert_slug) }}">Book Completion Cert</a>
+    {% endif %}
+    {% if book.exam_slug %}
+      <a class="btn btn-orange btn-sm" href="{{ url_for('exam_room', exam_slug=book.exam_slug) }}">Role Certification Exam &rarr;</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel" style="margin-bottom:20px">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px">
+    <div>
+      <strong>Book Progress: {{ book.done }} / {{ book.total }} Labs Completed ({{ book.percent }}%)</strong>
+      <div class="muted" style="font-size:12.5px">Complete all labs in this book to unlock your Book Completion Certificate automatically (no exam required).</div>
+    </div>
+    {% if book.exam %}
+      <span class="badge badge-blue">Optional Role Exam: {{ book.exam.track_badge }}</span>
+    {% endif %}
+  </div>
+  <div class="bar"><div class="bar-fill" style="width:{{ book.percent }}%;background:linear-gradient(90deg,{{ book.accent }},{{ book.accent2 }})"></div></div>
+</div>
+
+{% if siem_items %}
+<div class="section-head">
+  <h2>In-Built Splunk SIEM &amp; SOC Investigation Labs ({{ book.siem_done_count }} / {{ book.siem_total_count }})</h2>
+  <a href="{{ url_for('siem_index') }}">Open SIEM Workbench &rarr;</a>
+</div>
+<section class="paths-grid" style="margin-bottom:24px">
+  {% for slab in siem_items %}
+  <article class="path-card" style="border-left:3px solid {{ '#22C55E' if slab.solved else '#38BDF8' }}">
+    <div class="path-top">
+      <span class="badge {{ 'badge-ok' if slab.solved else 'badge-blue' }}">{{ 'Solved' if slab.solved else slab.difficulty }}</span>
+      <span class="muted" style="font-size:12px">+{{ slab.points }} SOC pts</span>
+    </div>
+    <h3>{{ slab.title }}</h3>
+    <p>{{ slab.scenario }}</p>
+    <a class="btn {{ 'btn-ghost' if slab.solved else 'btn-orange' }} btn-sm" href="{{ url_for('siem_lab_detail', lab_slug=slab.slug) }}">
+      {{ 'Review in Splunk SIEM' if slab.solved else 'Investigate in Splunk SIEM →' }}
+    </a>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if bank_items %}
+<div class="section-head">
+  <h2>Hands-On Cyber Range Modules ({{ book.bank_done_count }} / {{ book.bank_total_count }})</h2>
+  <a href="{{ url_for('labs') }}">All 20 Bank Labs &rarr;</a>
+</div>
+<div class="panel">
+  <table>
+    <thead><tr><th>Module</th><th>Difficulty</th><th>Category</th><th>Points</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for item in bank_items %}
+      <tr>
+        <td><strong>{{ item.title }}</strong><div class="muted" style="font-size:12px">{{ item.target_route }}</div></td>
+        <td><span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span></td>
+        <td class="muted">{{ item.category }}</td>
+        <td>+{{ item.points }}</td>
+        <td>{% if item.solved %}<span class="badge badge-ok">Solved</span>{% else %}<span class="badge">Pending</span>{% endif %}</td>
+        <td><a class="btn btn-sm {{ 'btn-ghost' if item.solved else 'btn-orange' }}" href="{{ url_for('lab_detail', slug=item.slug) }}">{{ 'Review' if item.solved else 'Open Lab' }}</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

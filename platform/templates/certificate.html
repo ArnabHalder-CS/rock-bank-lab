@@ -149,6 +149,53 @@
   {% endfor %}
 </section>
 
+<!-- Highest Prestige Level: Official Role Certification Exams -->
+<div class="cc-section-head">
+  <h2>Official Role Certification Exams (Highest Prestige Level)</h2>
+  <div class="muted" style="font-size:12.5px">Optional 60-minute proctored practical examinations declaring your verified industry role &mdash; distinct identity, seal &amp; visual design for Offensive vs. SOC Defense.</div>
+</div>
+
+<section class="cc-grid-2" aria-label="Role Certification Exam Credentials">
+  {% for tr in exam_tracks %}
+  <div class="cc-track-card {{ 'is-active' if active_track.slug == tr.slug }}" style="border-top:2.5px solid {{ tr.accent }}">
+    <div>
+      <div class="cc-card-top">
+        <div>
+          <span class="badge" style="color:{{ tr.accent }};border-color:{{ tr.accent }}66">{{ tr.track_badge }} &middot; ROLE EXAM</span>
+          <h3 class="cc-card-title">{{ tr.title }}</h3>
+          <div class="muted" style="font-size:12px">Role Declared: <strong>{{ tr.role_declared }}</strong></div>
+        </div>
+        <img class="cc-crest-badge" src="{{ url_for('static', filename='badges/' ~ tr.crest ~ '.png') }}" alt="{{ tr.track_badge }}">
+      </div>
+
+      <div class="cc-checklist" style="margin-top:14px">
+        <div class="cc-check-row">
+          <span>60-Min Practical Proctored Exam ({{ tr.score if tr.eligible else 0 }}% Score)</span>
+          <span class="cc-status-icon {{ 'ok' if tr.eligible else 'todo' }}">{{ '✓' if tr.eligible else '!' }}</span>
+        </div>
+        <div class="cc-check-row">
+          <span>{{ tr.proctored_badge or 'Fullscreen + Camera Integrity Verified' }}</span>
+          <span class="cc-status-icon {{ 'ok' if tr.eligible else 'todo' }}">{{ '✓' if tr.eligible else '!' }}</span>
+        </div>
+        <div class="cc-check-row">
+          <span>Credential ID ({{ tr.cert_code if tr.eligible else 'Unlocks After Passing Exam' }})</span>
+          <span class="cc-status-icon {{ 'ok' if tr.eligible else 'todo' }}">{{ '✓' if tr.eligible else '!' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      {% if tr.eligible %}
+        <a class="btn btn-generate-ready" style="flex:1;text-align:center" href="{{ url_for('certificate', track_slug=tr.slug) }}#cert-stage">Open Role Certificate</a>
+      {% else %}
+        <a class="btn btn-orange btn-sm" style="flex:1;text-align:center" href="{{ url_for('exam_room', exam_slug=tr.slug) }}">Take 60-Min Exam &rarr;</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('certificate', track_slug=tr.slug, preview='1') }}#cert-stage">Preview Style</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
 <div id="cert-stage"></div>
 {% if eligible or preview_mode %}
 <div class="cert-toolbar">
@@ -194,6 +241,10 @@
   "trackSlug": active_track.slug,
   "trackBadge": active_track.track_badge,
   "trackTitle": active_track.title,
+  "certStyle": active_track.cert_style or "standard",
+  "isExamCert": active_track.is_exam_cert or False,
+  "roleDeclared": active_track.role_declared or "",
+  "proctoredBadge": active_track.proctored_badge or "",
   "scope": active_track.scope,
   "crest": active_track.crest,
   "crestTop": active_track.crest_top,

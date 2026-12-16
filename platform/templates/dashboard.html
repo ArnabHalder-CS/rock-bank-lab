@@ -172,6 +172,72 @@
 </div>
 
 <div class="section-head">
+  <div>
+    <h2>Academy Books Hub</h2>
+    <div class="muted" style="font-size:12.5px">Pick your specialization book &mdash; finish labs for a Book Completion Certificate, or challenge the optional Proctored Exam below.</div>
+  </div>
+  <a href="{{ url_for('books_hub') }}">Open All Books &rarr;</a>
+</div>
+<section class="paths-grid" style="margin-bottom:22px">
+  {% for bk in books %}
+  <article class="path-card" style="border-top:2px solid {{ bk.accent }}">
+    <div class="path-top">
+      <span class="badge" style="color:{{ bk.accent }};border-color:{{ bk.accent }}55">{{ bk.badge }}</span>
+      <span class="badge {{ 'badge-ok' if bk.status == 'active' else 'badge-blue' }}">{{ 'Active Track' if bk.status == 'active' else 'Roadmap' }}</span>
+    </div>
+    <h3>{{ bk.title }}</h3>
+    <p>{{ bk.description }}</p>
+    {% if bk.status == 'active' %}
+      <div class="muted">{{ bk.done }} / {{ bk.total }} labs completed ({{ bk.percent }}%){% if bk.siem_total_count %} &middot; Includes {{ bk.siem_total_count }} Splunk SIEM labs{% endif %}</div>
+      <div class="bar"><div class="bar-fill" style="width:{{ bk.percent }}%;background:linear-gradient(90deg,{{ bk.accent }},{{ bk.accent2 }})"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-orange btn-sm" href="{{ url_for('book_detail', book_slug=bk.slug) }}">Open Book &rarr;</a>
+        {% if bk.siem_total_count %}<a class="btn btn-ghost btn-sm" href="{{ url_for('siem_index') }}">Splunk SIEM</a>{% endif %}
+      </div>
+    {% else %}
+      <div class="muted">{{ bk.level }} &middot; Target Credential: <strong>{{ bk.exam_title }}</strong></div>
+      <button class="btn btn-ghost btn-sm" type="button" disabled>Upcoming Release</button>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<div class="section-head">
+  <div>
+    <h2>Official Role Certification Exams</h2>
+    <div class="muted" style="font-size:12.5px">Optional Highest-Prestige Tier &mdash; 60-min live practical exam under Plan-B Proctoring (2 lifetime chances, 7-day retry cooldown). Lab Completion Certificates require no exam.</div>
+  </div>
+  <a href="{{ url_for('exams_hub') }}">Exam Rules &amp; History &rarr;</a>
+</div>
+<section class="paths-grid" style="margin-bottom:22px">
+  {% for ex in exams %}
+  <article class="path-card" style="border-left:3px solid {{ ex.accent }}">
+    <div class="path-top">
+      <span class="badge" style="color:{{ ex.accent }};border-color:{{ ex.accent }}66">{{ ex.track_badge }} &middot; EXAM</span>
+      {% if ex.state == 'PASSED' %}<span class="badge badge-ok">Certified ({{ ex.score_pct }}%)</span>
+      {% elif ex.state == 'ACTIVE' %}<span class="badge badge-warn">In Progress</span>
+      {% elif ex.state == 'COOLDOWN' %}<span class="badge badge-warn">Cooldown ({{ ex.cooldown_days }}d)</span>
+      {% elif ex.state == 'LOCKED_PERMANENT' %}<span class="badge badge-err">Locked (0/2 Left)</span>
+      {% else %}<span class="badge badge-blue">{{ ex.attempts_left }} / 2 Attempts Left</span>{% endif %}
+    </div>
+    <h3>{{ ex.title }}</h3>
+    <p>{{ ex.summary }}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+      {% if ex.state == 'PASSED' %}
+        <a class="btn btn-orange btn-sm" href="{{ url_for('certificate', track_slug=ex.slug) }}">View Role Certificate</a>
+      {% elif ex.state == 'ACTIVE' %}
+        <a class="btn btn-orange btn-sm" href="{{ url_for('exam_room', exam_slug=ex.slug) }}">Resume Exam &rarr;</a>
+      {% elif ex.state in ('COOLDOWN', 'LOCKED_PERMANENT') %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('exam_room', exam_slug=ex.slug) }}">View Attempt Status</a>
+      {% else %}
+        <a class="btn btn-orange btn-sm" href="{{ url_for('exam_room', exam_slug=ex.slug) }}">Launch Practical Exam &rarr;</a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="section-head">
   <h2>Career Paths</h2>
   <a href="{{ url_for('career_paths') }}">View all paths &rarr;</a>
 </div>

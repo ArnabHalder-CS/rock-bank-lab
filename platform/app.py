@@ -60,6 +60,23 @@ from objectives import (
     OBJECTIVES,
     OBJECTIVES_BY_SLUG,
 )
+from books_siem import (
+    ACADEMY_BOOKS,
+    BOOKS_BY_SLUG,
+    SIEM_LABS,
+    SIEM_LABS_BY_SLUG,
+    run_spl_query,
+)
+from exams import (
+    EXAM_SPECS,
+    EXAMS_BY_SLUG,
+    EXAM_DURATION_SECONDS,
+    RETRY_COOLDOWN_SECONDS,
+    MAX_ATTEMPTS,
+    PASS_PERCENT,
+    generate_attempt_payload,
+    evaluate_attempt_state,
+)
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
@@ -267,6 +284,8 @@ CREATE TABLE IF NOT EXISTS certificates (
     credential_title TEXT NOT NULL DEFAULT '',
     track_badge TEXT NOT NULL DEFAULT 'BAM-VAPT',
     sig_hmac TEXT NOT NULL DEFAULT '',
+    cert_style TEXT NOT NULL DEFAULT 'standard',
+    proctored_badge TEXT NOT NULL DEFAULT '',
     full_name TEXT NOT NULL,
     username TEXT NOT NULL,
     cohort_name TEXT NOT NULL DEFAULT 'Independent',
@@ -274,6 +293,46 @@ CREATE TABLE IF NOT EXISTS certificates (
     max_score INTEGER NOT NULL,
     completed_count INTEGER NOT NULL,
     issued_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS siem_completions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    lab_slug TEXT NOT NULL,
+    score_awarded INTEGER NOT NULL DEFAULT 0,
+    completed_at TEXT NOT NULL,
+    UNIQUE(user_id, lab_slug)
+);
+
+CREATE TABLE IF NOT EXISTS exam_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    exam_slug TEXT NOT NULL,
+    attempt_number INTEGER NOT NULL DEFAULT 1,
+    attempt_seed TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    solved_stages_json TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'ACTIVE',
+    fail_reason TEXT NOT NULL DEFAULT '',
+    score_pct INTEGER NOT NULL DEFAULT 0,
+    proctored_mode TEXT NOT NULL DEFAULT 'plan-b',
+    strikes_json TEXT NOT NULL DEFAULT '{}',
+    camera_verified INTEGER NOT NULL DEFAULT 0,
+    started_ts INTEGER NOT NULL,
+    expires_ts INTEGER NOT NULL,
+    completed_ts INTEGER NOT NULL DEFAULT 0,
+    retry_after_ts INTEGER NOT NULL DEFAULT 0,
+    locked_permanent INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS exam_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    attempt_id INTEGER NOT NULL REFERENCES exam_attempts(id),
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    event_type TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS platform_sessions (
@@ -413,6 +472,8 @@ def _migrate_existing_columns(c):
         ("credential_title", "TEXT NOT NULL DEFAULT ''"),
         ("track_badge", "TEXT NOT NULL DEFAULT 'BAM-VAPT'"),
         ("sig_hmac", "TEXT NOT NULL DEFAULT ''"),
+        ("cert_style", "TEXT NOT NULL DEFAULT 'standard'"),
+        ("proctored_badge", "TEXT NOT NULL DEFAULT ''"),
     ):
         if col not in cert_cols:
             c.execute(f"ALTER TABLE certificates ADD COLUMN {col} {sql_def}")
@@ -864,15 +925,24 @@ def block_attack_tools_and_leaks():
         ), 403
 
     raw_path = (request.path or "/").lower()
+    in_lab_sandbox = (
+        raw_path.startswith("/exam-target/")
+        or raw_path.startswith("/api/siem/")
+        or raw_path.startswith("/siem/")
+        or raw_path.startswith("/api/exam/")
+    )
     is_dot_probe = raw_path.startswith("/.")
     is_static_dir = raw_path in ("/static", "/static/")
     is_traversal = "/../" in raw_path or raw_path.endswith("/..")
     is_sensitive_hit = (
-        is_dot_probe
-        or is_static_dir
-        or is_traversal
-        or any(frag in raw_path for frag in _SENSITIVE_PATH_FRAGMENTS)
-        or raw_path.endswith(_SENSITIVE_EXTENSIONS)
+        not in_lab_sandbox
+        and (
+            is_dot_probe
+            or is_static_dir
+            or is_traversal
+            or any(frag in raw_path for frag in _SENSITIVE_PATH_FRAGMENTS)
+            or raw_path.endswith(_SENSITIVE_EXTENSIONS)
+        )
     )
     if is_sensitive_hit:
         _record_window(_SCAN_PROBES, ip, 300)
@@ -883,7 +953,11 @@ def block_attack_tools_and_leaks():
 
     qs_raw = (request.query_string or b"").decode("utf-8", errors="ignore")
     qs_low = unquote_plus(qs_raw).lower()
-    if request.path not in ("/solutions", "/search", "/labs", "/community", "/messages") and any(sig in qs_low for sig in _EXPLOIT_PAYLOAD_PATTERNS):
+    if (
+        not in_lab_sandbox
+        and request.path not in ("/solutions", "/search", "/labs", "/community", "/messages")
+        and any(sig in qs_low for sig in _EXPLOIT_PAYLOAD_PATTERNS)
+    ):
         _ban_ip(ip)
         _record_security_event("waf_payload", ip, request.path, "Blocked exploit signature in query string")
         return render_template(
@@ -993,7 +1067,7 @@ def release_admission_slot(exc=None):
 
 @app.before_request
 def enforce_csrf():
-    if request.path.startswith("/api/support-tickets"):
+    if request.path.startswith("/api/support-tickets") or request.path.startswith("/exam-target/"):
         return
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         ref = request.headers.get("Referer", "")
@@ -1016,11 +1090,15 @@ def add_security_headers(resp):
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "SAMEORIGIN"
     resp.headers["Referrer-Policy"] = "same-origin"
-    resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    if (request.path or "").startswith("/exam"):
+        resp.headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()"
+    else:
+        resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
     resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-        "font-src 'self'; img-src 'self' data: https:; base-uri 'self'; frame-ancestors 'self'; object-src 'none';"
+        "font-src 'self'; img-src 'self' data: https:; media-src 'self' blob: mediastream:; "
+        "base-uri 'self'; frame-ancestors 'self'; object-src 'none';"
     )
     if request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https":
         resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
@@ -2276,6 +2354,7 @@ def dashboard():
     u = current_user()
     record_study_activity(u["id"], "dashboard_view")
     stats = get_student_stats(u["id"])
+    hub = _get_books_and_exams_summary(u["id"], stats)
     recent = get_db().execute(
         "SELECT slug, submitted_value, is_correct, points_awarded, submitted_at "
         "FROM submissions WHERE user_id = ? AND is_archived = 0 ORDER BY id DESC LIMIT 6",
@@ -2284,6 +2363,9 @@ def dashboard():
     return render_template(
         "dashboard.html",
         stats=stats,
+        books=hub["books"],
+        exams=hub["exams"],
+        siem_stats=hub["siem"],
         objectives=OBJECTIVES,
         recent=recent,
         by_slug=OBJECTIVES_BY_SLUG,
@@ -2765,6 +2847,72 @@ CERT_TRACK_SPECS = [
         "scope": "JWT, SSRF, XXE, Deserialization & Concurrency",
         "accent": "#8B5CF6",
         "accent2": "#38BDF8",
+        "cert_style": "standard",
+        "is_exam_cert": False,
+    },
+    {
+        "slug": "book-red-team",
+        "code_prefix": "BAM-RTBK",
+        "track_badge": "BAM-RTBK",
+        "crest": "jpt",
+        "crest_top": "RED",
+        "crest_sub": "BOOK COMPLETION",
+        "title": "Red Team & Offensive VAPT Book",
+        "headline": "Completion Certificate — Red Team Book",
+        "scope": "16 Offensive Exploitation Modules",
+        "accent": "#F43F5E",
+        "accent2": "#FB923C",
+        "book_slug": "red-team",
+        "cert_style": "standard",
+        "is_exam_cert": False,
+    },
+    {
+        "slug": "book-soc-blue-team",
+        "code_prefix": "BAM-SOCBK",
+        "track_badge": "BAM-SOCBK",
+        "crest": "soc",
+        "crest_top": "SOC",
+        "crest_sub": "BOOK COMPLETION",
+        "title": "SOC Blue Team & Splunk SIEM Book",
+        "headline": "Completion Certificate — SOC & SIEM Book",
+        "scope": "6 Splunk SIEM Investigations + 6 Defense Labs",
+        "accent": "#38BDF8",
+        "accent2": "#2563EB",
+        "book_slug": "soc-blue-team",
+        "cert_style": "standard",
+        "is_exam_cert": False,
+    },
+    {
+        "slug": "cpt",
+        "code_prefix": "BAM-CPT",
+        "track_badge": "BAM-CPT",
+        "crest": "jpt",
+        "crest_top": "CPT",
+        "crest_sub": "CERTIFIED PENTESTER",
+        "title": "Certified Web & API Penetration Tester",
+        "headline": "Official Role Certification — Certified Penetration Tester",
+        "scope": "60-Min Proctored Black-Box VAPT Exam",
+        "role_declared": "Certified Web & API Penetration Tester",
+        "accent": "#E11D48",
+        "accent2": "#F59E0B",
+        "cert_style": "exam-crimson",
+        "is_exam_cert": True,
+    },
+    {
+        "slug": "csoc",
+        "code_prefix": "BAM-CSOC",
+        "track_badge": "BAM-CSOC",
+        "crest": "soc",
+        "crest_top": "CSOC",
+        "crest_sub": "CERTIFIED SOC ANALYST",
+        "title": "Certified SOC Analyst & SIEM Responder",
+        "headline": "Official Role Certification — Certified SOC Analyst",
+        "scope": "60-Min Proctored Splunk Incident Response Exam",
+        "role_declared": "Certified SOC Analyst & SIEM Responder",
+        "accent": "#0EA5E9",
+        "accent2": "#22D3EE",
+        "cert_style": "exam-azure",
+        "is_exam_cert": True,
     },
 ]
 CERT_TRACKS_BY_SLUG = {spec["slug"]: spec for spec in CERT_TRACK_SPECS}
@@ -2776,15 +2924,60 @@ def _cert_hmac(cert_code: str, user_id: int, track_slug: str, completed_count: i
     return hmac.new(secret, msg, hashlib.sha256).hexdigest()[:16].upper()
 
 
-def _evaluate_track_eligibility(spec: dict, stats: dict) -> dict:
+def _evaluate_track_eligibility(spec: dict, stats: dict, user_id: int | None = None) -> dict:
     slug = spec["slug"]
-    if slug == "master":
+    proctored_badge = ""
+    if spec.get("is_exam_cert"):
+        uid = int(user_id or 0)
+        passed = get_db().execute(
+            "SELECT score_pct, camera_verified, solved_stages_json FROM exam_attempts "
+            "WHERE user_id = ? AND exam_slug = ? AND status = 'PASSED' ORDER BY id DESC LIMIT 1",
+            (uid, slug),
+        ).fetchone()
+        exam_meta = EXAMS_BY_SLUG[slug]
+        if passed:
+            solved_cnt = len(json.loads(passed["solved_stages_json"] or "[]"))
+            done = solved_cnt
+            total = 4
+            pct = int(passed["score_pct"] or 100)
+            score = pct
+            max_score = 100
+            eligible = True
+            proctored_badge = (
+                "PROCTORED // FULLSCREEN + CAMERA VERIFIED"
+                if passed["camera_verified"]
+                else "PROCTORED // FULLSCREEN SANDBOX VERIFIED"
+            )
+        else:
+            done, total, pct, score, max_score, eligible = 0, 4, 0, 0, 100, False
+        skills = list(exam_meta["skills"])
+    elif spec.get("book_slug"):
+        book = BOOKS_BY_SLUG[spec["book_slug"]]
+        uid = int(user_id or 0)
+        siem_rows = get_db().execute("SELECT lab_slug, score_awarded FROM siem_completions WHERE user_id = ?", (uid,)).fetchall()
+        siem_done_map = {r["lab_slug"]: r["score_awarded"] for r in siem_rows}
+        bank_done = [m for m in book["bank_modules"] if m in stats["completed_by_slug"]]
+        siem_done = [m for m in book["siem_modules"] if m in siem_done_map]
+        done = len(bank_done) + len(siem_done)
+        total = len(book["bank_modules"]) + len(book["siem_modules"])
+        pct = int((done * 100) / total) if total > 0 else 0
+        score = sum(OBJECTIVES_BY_SLUG[m]["points"] for m in bank_done) + sum(siem_done_map[m] for m in siem_done)
+        max_score = sum(OBJECTIVES_BY_SLUG[m]["points"] for m in book["bank_modules"]) + sum(
+            SIEM_LABS_BY_SLUG[m]["points"] for m in book["siem_modules"]
+        )
+        skills = [SIEM_LABS_BY_SLUG[m]["title"].split(":")[0] for m in book["siem_modules"][:3]] + [
+            " ".join(OBJECTIVES_BY_SLUG[m]["title"].split(" ")[:2]) for m in book["bank_modules"][:3]
+        ]
+        skills = skills[:4]
+        eligible = total > 0 and done >= total
+    elif slug == "master":
         done = stats["completed_count"]
         total = stats["total_active"]
         pct = stats["percent"]
         score = stats["total_score"]
         max_score = stats["max_score"]
         skills = list(CATEGORIES)
+        eligible = total > 0 and done >= total
     else:
         cp = CAREER_PATHS_BY_SLUG[slug]
         cp_stat = next((c for c in stats["career_paths"] if c["slug"] == slug), None)
@@ -2796,8 +2989,12 @@ def _evaluate_track_eligibility(spec: dict, stats: dict) -> dict:
         max_score = sum(OBJECTIVES_BY_SLUG[m]["points"] for m in cp["modules"])
         skills = [OBJECTIVES_BY_SLUG[m]["title"].split(" ")[0:3] for m in cp["modules"][:5]]
         skills = [" ".join(s) for s in skills]
-    eligible = total > 0 and done >= total
+        eligible = total > 0 and done >= total
+
     return {
+        "cert_style": spec.get("cert_style", "standard"),
+        "is_exam_cert": bool(spec.get("is_exam_cert")),
+        "role_declared": spec.get("role_declared", ""),
         **spec,
         "done": done,
         "total": total,
@@ -2806,6 +3003,7 @@ def _evaluate_track_eligibility(spec: dict, stats: dict) -> dict:
         "max_score": max_score,
         "skills": skills,
         "eligible": eligible,
+        "proctored_badge": proctored_badge,
     }
 
 
@@ -2816,26 +3014,32 @@ def _issue_or_fetch_certificate(u, track_eval: dict):
     digest = hashlib.sha256(seed_str.encode()).hexdigest()[:digest_len].upper()
     cert_code = f"{track_eval['code_prefix']}-{digest}"
     sig_hmac = _cert_hmac(cert_code, u["id"], slug, track_eval["done"])
+    cert_style = track_eval.get("cert_style", "standard")
+    proctored_badge = track_eval.get("proctored_badge", "")
     c = get_db()
     existing = c.execute(
-        "SELECT issued_at, sig_hmac FROM certificates WHERE cert_code = ?",
+        "SELECT issued_at, sig_hmac, cert_style, proctored_badge FROM certificates WHERE cert_code = ?",
         (cert_code,),
     ).fetchone()
     if existing:
         issued_date = existing["issued_at"]
-        if not existing["sig_hmac"]:
+        if (
+            not existing["sig_hmac"]
+            or (existing["cert_style"] or "standard") != cert_style
+            or (existing["proctored_badge"] or "") != proctored_badge
+        ):
             c.execute(
-                "UPDATE certificates SET track_slug = ?, credential_title = ?, track_badge = ?, sig_hmac = ? WHERE cert_code = ?",
-                (slug, track_eval["title"], track_eval["track_badge"], sig_hmac, cert_code),
+                "UPDATE certificates SET track_slug = ?, credential_title = ?, track_badge = ?, sig_hmac = ?, cert_style = ?, proctored_badge = ? WHERE cert_code = ?",
+                (slug, track_eval["title"], track_eval["track_badge"], sig_hmac, cert_style, proctored_badge, cert_code),
             )
             c.commit()
     else:
         issued_date = utcnow()
         c.execute(
             "INSERT OR IGNORE INTO certificates "
-            "(cert_code, user_id, track_slug, credential_title, track_badge, sig_hmac, "
+            "(cert_code, user_id, track_slug, credential_title, track_badge, sig_hmac, cert_style, proctored_badge, "
             "full_name, username, cohort_name, total_score, max_score, completed_count, issued_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 cert_code,
                 u["id"],
@@ -2843,6 +3047,8 @@ def _issue_or_fetch_certificate(u, track_eval: dict):
                 track_eval["title"],
                 track_eval["track_badge"],
                 sig_hmac,
+                cert_style,
+                proctored_badge,
                 u["full_name"],
                 u["username"],
                 u["cohort_name"] or "Independent",
@@ -2857,11 +3063,11 @@ def _issue_or_fetch_certificate(u, track_eval: dict):
 
 
 def _auto_issue_newly_completed(u):
-    """Automatically mint and register completion credentials the moment any track or all 20 labs hit 100%."""
+    """Automatically mint and register completion credentials the moment any track, book, exam, or all 20 labs qualify."""
     stats = get_student_stats(u["id"])
     c = get_db()
     for spec in CERT_TRACK_SPECS:
-        tr = _evaluate_track_eligibility(spec, stats)
+        tr = _evaluate_track_eligibility(spec, stats, u["id"])
         if not tr["eligible"]:
             continue
         seed_str = f"{u['id']}:{u['username']}:{tr['slug']}:{tr['done']}"
@@ -2891,12 +3097,12 @@ def generate_certificate(track_slug):
         return render_template("error.html", code=404, message="Certificate track not found."), 404
     u = current_user()
     stats = get_student_stats(u["id"])
-    tr = _evaluate_track_eligibility(spec, stats)
+    tr = _evaluate_track_eligibility(spec, stats, u["id"])
     if not tr["eligible"]:
-        flash(f"Complete all {tr['total']} labs in {tr['title']} ({tr['done']}/{tr['total']} done) before generating this credential.", "err")
+        flash(f"Complete all requirements for {tr['title']} ({tr['done']}/{tr['total']} done) before generating this credential.", "err")
         return redirect(url_for("certificate", track_slug=req_slug))
     code, _, _ = _issue_or_fetch_certificate(u, tr)
-    flash(f"Completion Certificate generated and registered in public registry ({code}).", "ok")
+    flash(f"Certificate generated and registered in public registry ({code}).", "ok")
     return redirect(url_for("certificate", track_slug=req_slug) + "#cert-stage")
 
 
@@ -2906,7 +3112,7 @@ def generate_certificate(track_slug):
 def certificate(track_slug=None):
     u = current_user()
     stats = get_student_stats(u["id"])
-    tracks_summary = [_evaluate_track_eligibility(spec, stats) for spec in CERT_TRACK_SPECS]
+    tracks_summary = [_evaluate_track_eligibility(spec, stats, u["id"]) for spec in CERT_TRACK_SPECS]
     req_slug = (track_slug or request.args.get("track") or "").strip().lower()
     preview_mode = (request.args.get("preview") or "").strip() == "1"
 
@@ -2950,12 +3156,16 @@ def certificate(track_slug=None):
             custom_cert_bg = url_for("static", filename=rel_path)
             break
 
+    completion_tracks = [t for t in tracks_summary[1:] if not t.get("is_exam_cert")]
+    exam_tracks = [t for t in tracks_summary if t.get("is_exam_cert")]
+
     return render_template(
         "certificate.html",
         stats=stats,
         tracks_summary=tracks_summary,
         master_track=tracks_summary[0],
-        path_tracks=tracks_summary[1:],
+        path_tracks=completion_tracks,
+        exam_tracks=exam_tracks,
         active_track=active_eval,
         eligible=eligible,
         preview_mode=preview_mode and not eligible,
@@ -3954,6 +4164,7 @@ def profile_delete_account():
         "student_completions", "submissions", "hint_unlocks", "lesson_views",
         "activity_logs", "student_achievements", "notifications", "daily_activity",
         "certificates", "platform_sessions", "password_reset_tokens",
+        "siem_completions", "exam_events", "exam_attempts",
     ):
         c.execute(f"DELETE FROM {tbl} WHERE user_id = ?", (uid,))
     c.execute("DELETE FROM reset_events WHERE reset_by_user_id = ? OR target_user_id = ?", (uid, uid))
@@ -4027,7 +4238,7 @@ def academy_indexnow_key():
 def handle_404(err):
     ip = _client_ip()
     raw_path = (request.path or "/").lower()
-    if not _is_benign_wellknown_or_asset(raw_path):
+    if not _is_benign_wellknown_or_asset(raw_path) and not raw_path.startswith("/exam-target/"):
         _record_window(_SCAN_404, ip, 60)
         if len(_SCAN_404.get(ip, [])) >= 20:
             _ban_ip(ip)
@@ -4062,6 +4273,25 @@ def handle_500(err):
         pass
     return render_template("error.html", code=500, message="An unexpected error occurred."), 500
 
+
+from books_exam_routes import register_books_and_exams
+
+
+def _get_books_and_exams_summary(user_id: int, stats: dict) -> dict:
+    return app.extensions["get_books_and_exams_summary"](user_id, stats)
+
+
+register_books_and_exams(
+    app,
+    get_db=get_db,
+    current_user=current_user,
+    student_required=student_required,
+    get_student_stats=get_student_stats,
+    record_study_activity=record_study_activity,
+    create_notification=create_notification,
+    auto_issue_certs=_auto_issue_newly_completed,
+    utcnow=utcnow,
+)
 
 ensure_schema_and_seed()
 

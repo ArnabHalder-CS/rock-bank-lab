@@ -28,7 +28,12 @@
           <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
             <img src="{{ url_for('static', filename='badges/' ~ track_spec.crest ~ '.png') }}" alt="{{ track_spec.track_badge }}" width="78" height="78" style="object-fit:contain;flex-shrink:0">
             <div>
-              <span class="badge badge-blue" style="margin-bottom:8px">{{ track_spec.track_badge }} &middot; Completion Certificate</span>
+              <span class="badge badge-blue" style="margin-bottom:8px">
+                {{ track_spec.track_badge }} &middot; {{ 'Official Proctored Role Certification' if track_spec.is_exam_cert else 'Completion Certificate' }}
+              </span>
+              {% if cert.proctored_badge %}
+              <div><span class="badge badge-ok" style="margin-bottom:6px">{{ cert.proctored_badge }}</span></div>
+              {% endif %}
               <div style="font-size:25px;font-weight:800;color:#fff;margin-top:2px">{{ cert.full_name }}</div>
               <div class="muted">@{{ cert.username }} &middot; {{ cert.cohort_name }}</div>
               <div style="margin-top:8px;font-size:14px;color:#E2E8F0"><strong>Track:</strong> {{ track_spec.title }}</div>

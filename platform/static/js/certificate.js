@@ -308,48 +308,103 @@
     }
 
     var isDark = theme === "obsidian";
-    var bgMain = isDark ? "#07080D" : "#F8FAFC";
+    var styleKind = certData.certStyle || "standard";
+    var isExam = Boolean(certData.isExamCert);
+    var bgMain = styleKind === "exam-azure"
+      ? (isDark ? "#050B16" : "#F0F9FF")
+      : (styleKind === "exam-crimson"
+          ? (isDark ? "#090408" : "#FFF1F2")
+          : (isDark ? "#07080D" : "#F8FAFC"));
     var textMain = isDark ? "#F8FAFC" : "#0F172A";
     var textMuted = isDark ? "#94A3B8" : "#475569";
     var accent = certData.accent || "#F43F5E";
     var hairline = isDark ? "rgba(255,255,255,0.10)" : "rgba(15,23,42,0.12)";
 
-    // Pure edge-to-edge matte backdrop with track-tinted subtle corner atmosphere (Cyberspace C-SOC inspired)
+    // Backdrop + style-specific security art
     ctx.fillStyle = bgMain;
     ctx.fillRect(0, 0, W, H);
 
     var ambientLeft = ctx.createRadialGradient(W * 0.18, H * 0.25, 20, W * 0.18, H * 0.25, 580);
-    ambientLeft.addColorStop(0, accent + (isDark ? "1A" : "0C"));
+    ambientLeft.addColorStop(0, accent + (isDark ? "22" : "0E"));
     ambientLeft.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = ambientLeft;
     ctx.fillRect(0, 0, W, H);
 
     var spot = ctx.createRadialGradient(W * 0.77, H * 0.46, 30, W * 0.77, H * 0.46, 560);
-    spot.addColorStop(0, (certData.accent2 || accent) + (isDark ? "22" : "10"));
+    spot.addColorStop(0, (certData.accent2 || accent) + (isDark ? "26" : "12"));
     spot.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = spot;
     ctx.fillRect(0, 0, W, H);
 
-    drawTopographicMesh(isDark);
+    if (styleKind === "exam-azure") {
+      // Tactical Defense Radar Sonar Rings + Blueprint Grid (Distinct CSOC Identity)
+      ctx.save();
+      ctx.strokeStyle = isDark ? "rgba(34,211,238,0.06)" : "rgba(14,165,233,0.08)";
+      ctx.lineWidth = 1;
+      for (var gx = 60; gx < W; gx += 60) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (var gy = 60; gy < H; gy += 60) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+      for (var rr = 140; rr <= 560; rr += 90) {
+        ctx.beginPath();
+        ctx.arc(1225, 445, rr, 0, Math.PI * 2);
+        ctx.strokeStyle = isDark ? "rgba(56,189,248,0.09)" : "rgba(2,132,199,0.09)";
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (styleKind === "exam-crimson") {
+      // Precision Offensive Crosshair Lattice & Ember Diagonal Beam (Distinct CPT Identity)
+      ctx.save();
+      ctx.strokeStyle = isDark ? "rgba(225,29,72,0.08)" : "rgba(225,29,72,0.07)";
+      ctx.lineWidth = 1.4;
+      for (var d = -H; d < W + H; d += 72) {
+        ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d - H * 0.45, H); ctx.stroke();
+      }
+      ctx.strokeStyle = isDark ? "rgba(245,158,11,0.22)" : "rgba(217,119,6,0.22)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28, 28, W - 56, H - 56);
+      ctx.strokeStyle = isDark ? "rgba(225,29,72,0.45)" : "rgba(225,29,72,0.35)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(40, 40, W - 80, H - 80);
+      ctx.restore();
+    } else {
+      drawTopographicMesh(isDark);
+    }
+
+    if (styleKind === "exam-azure") {
+      ctx.save();
+      roundRect(ctx, 30, 30, W - 60, H - 60, 18);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isDark ? "rgba(34,211,238,0.38)" : "rgba(14,165,233,0.38)";
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Top-left sleek pill badge
-    roundRect(ctx, 96, 68, 340, 42, 21);
-    ctx.fillStyle = isDark ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.06)";
+    roundRect(ctx, 96, 68, isExam ? 440 : 340, 42, 21);
+    ctx.fillStyle = isExam
+      ? (accent + (isDark ? "22" : "18"))
+      : (isDark ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.06)");
     ctx.fill();
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = hairline;
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = isExam ? accent : hairline;
     ctx.stroke();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = isDark ? "#E2E8F0" : "#1E293B";
+    ctx.fillStyle = isDark ? "#F8FAFC" : "#0F172A";
     ctx.font = "700 13.5px ui-monospace, Consolas, monospace";
-    ctx.fillText("CERTIFICATE OF COMPLETION", 96 + 170, 89);
+    var topPillLabel = isExam
+      ? "OFFICIAL ROLE CERTIFICATION  \u00b7  PROCTORED EXAM"
+      : "CERTIFICATE OF COMPLETION";
+    ctx.fillText(topPillLabel, 96 + (isExam ? 220 : 170), 89);
 
     // Top-right wordmark
     drawBrandMarkTopRight(W - 96, 89, isDark);
 
-    // Left Column Content (Bold Gradient Track Title Lockup like C-SOC)
+    // Left Column Content (Bold Gradient Track Title Lockup)
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     var badgeGrad = ctx.createLinearGradient(96, 200, 420, 260);
@@ -361,11 +416,18 @@
 
     ctx.fillStyle = textMuted;
     ctx.font = "700 15.5px ui-monospace, Consolas, monospace";
-    ctx.fillText("COURSE / TRACK  //  " + certData.trackTitle.toUpperCase(), 96, 282, 820);
+    ctx.fillText(
+      (isExam ? "DECLARED ROLE  //  " : "COURSE / TRACK  //  ") +
+        (certData.roleDeclared || certData.trackTitle).toUpperCase(),
+      96, 282, 820
+    );
 
     ctx.fillStyle = accent;
     ctx.font = "700 12.5px ui-monospace, Consolas, monospace";
-    ctx.fillText("THIS CREDENTIAL IS PROUDLY AWARDED TO", 96, 326, 820);
+    ctx.fillText(
+      isExam ? "THIS OFFICIAL INDUSTRY CREDENTIAL CERTIFIES THAT" : "THIS CREDENTIAL IS PROUDLY AWARDED TO",
+      96, 326, 820
+    );
 
     ctx.fillStyle = textMain;
     ctx.font = "800 62px system-ui, -apple-system, sans-serif";
@@ -374,20 +436,25 @@
     ctx.fillStyle = textMuted;
     ctx.font = "500 20px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      "for successfully completing all " + certData.solved + " / " + certData.totalActive +
-      " hands-on practical modules in",
+      isExam
+        ? ("has passed the 60-minute proctored practical assessment (" + certData.score + "%) as")
+        : ("for successfully completing all " + certData.solved + " / " + certData.totalActive + " hands-on practical modules in"),
       96, 438, 820
     );
     ctx.fillStyle = isDark ? "#E2E8F0" : "#1E293B";
     ctx.font = "700 21px system-ui, -apple-system, sans-serif";
     ctx.fillText(
-      certData.trackTitle + " \u2014 BE A MASTERMIND Cybersecurity Academy",
+      isExam
+        ? (certData.trackTitle + " \u2014 BE A MASTERMIND Examining Board")
+        : (certData.trackTitle + " \u2014 BE A MASTERMIND Cybersecurity Academy"),
       96, 470, 820
     );
-    ctx.fillStyle = textMuted;
+    ctx.fillStyle = isExam ? accent : textMuted;
     ctx.font = "600 14.5px ui-monospace, Consolas, monospace";
     ctx.fillText(
-      "VERIFIED SCORE: " + certData.score + " / " + certData.maxScore + " PTS  \u00b7  ROCK BANK LAB 2.0",
+      isExam
+        ? ((certData.proctoredBadge || "PROCTORED // FULLSCREEN + CAMERA VERIFIED") + "  \u00b7  SCORE: " + certData.score + "%")
+        : ("VERIFIED SCORE: " + certData.score + " / " + certData.maxScore + " PTS  \u00b7  ROCK BANK LAB 2.0"),
       96, 502, 820
     );
 

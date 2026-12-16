@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Certification Exams -- BE A MASTERMIND{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-bottom:14px">
+  <div>
+    <h1>Official Role Certification Exams</h1>
+    <div class="muted">Highest Prestige Credentials &mdash; optional 60-minute hands-on practical exams under Plan-B Proctoring. Normal Book &amp; Course Completion Certificates remain 100% unlocked automatically without taking an exam.</div>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('certificate') }}">View All Certificates &rarr;</a>
+</div>
+
+<div class="panel" style="margin-bottom:20px;border-left:3px solid #F59E0B">
+  <h3 style="margin-bottom:6px">Proctoring &amp; Attempt Policy (Strict Enforcement)</h3>
+  <ul style="margin:0;padding-left:18px;font-size:13.5px;color:#CBD5E1;line-height:1.65">
+    <li><strong>Unique Dynamic Target per Attempt:</strong> Every exam spawns randomized keys, IPs, endpoints, and flags &mdash; external writeups or AI cannot solve it.</li>
+    <li><strong>60-Minute Hard Clock:</strong> At <code>00:00</code>, the server automatically calculates your final score from solved stages (<code>&ge; 75%</code> passes immediately).</li>
+    <li><strong>Max 2 Lifetime Chances + 7-Day Cooldown:</strong> If Attempt #1 fails or triggers a rule violation, Attempt #2 unlocks strictly after <strong>7 days</strong>. Failing Attempt #2 permanently locks that certification.</li>
+    <li><strong>Plan-B Proctoring:</strong> Single-tab Fullscreen Split-Screen + local camera continuity/presence monitor (no video is ever uploaded to servers).</li>
+  </ul>
+</div>
+
+<section class="paths-grid">
+  {% for ex in exams %}
+  <article class="path-card" style="border-top:3px solid {{ ex.accent }}">
+    <div class="path-top">
+      <span class="badge" style="color:{{ ex.accent }};border-color:{{ ex.accent }}66">{{ ex.track_badge }} &middot; ROLE CERT</span>
+      {% if ex.state == 'PASSED' %}<span class="badge badge-ok">Certified ({{ ex.score_pct }}%)</span>
+      {% elif ex.state == 'ACTIVE' %}<span class="badge badge-warn">Active Exam Running</span>
+      {% elif ex.state == 'COOLDOWN' %}<span class="badge badge-warn">7-Day Cooldown ({{ ex.cooldown_days }}d left)</span>
+      {% elif ex.state == 'LOCKED_PERMANENT' %}<span class="badge badge-err">Permanently Locked (0/2 Left)</span>
+      {% else %}<span class="badge badge-blue">{{ ex.attempts_left }} / 2 Attempts Left</span>{% endif %}
+    </div>
+    <h2 style="margin:8px 0 4px">{{ ex.title }}</h2>
+    <div class="muted" style="font-size:12.5px;margin-bottom:8px">Role Declared: <strong>{{ ex.role_declared }}</strong></div>
+    <p>{{ ex.summary }}</p>
+
+    {% if ex.fail_reason and ex.state != 'PASSED' %}
+      <div class="flash flash-err" style="font-size:12px;padding:8px 10px;margin:8px 0">{{ ex.fail_reason }}</div>
+    {% endif %}
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      {% if ex.state == 'PASSED' %}
+        <a class="btn btn-orange btn-sm" href="{{ url_for('certificate', track_slug=ex.slug) }}">Download Role Certificate &rarr;</a>
+      {% elif ex.state == 'ACTIVE' %}
+        <a class="btn btn-orange btn-sm" href="{{ url_for('exam_room', exam_slug=ex.slug) }}">Resume Active Exam &rarr;</a>
+      {% elif ex.state in ('COOLDOWN', 'LOCKED_PERMANENT') %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('exam_room', exam_slug=ex.slug) }}">Inspect Attempt Audit</a>
+      {% else %}
+        <a class="btn btn-orange btn-sm" href="{{ url_for('exam_room', exam_slug=ex.slug) }}">Pre-Flight &amp; Start Exam &rarr;</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('certificate', track_slug=ex.slug, preview='1') }}#cert-stage">Preview Certificate</a>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1498,6 +1498,235 @@ def test_forgot_password_report_export_and_delete_account(pclient, monkeypatch):
         assert conn.execute("SELECT COUNT(*) FROM platform_users WHERE username='resetuser'").fetchone()[0] == 0
 
 
+def test_books_splunk_siem_and_proctored_practical_exams(pclient):
+    import json as json_mod
+
+    c, app_mod = pclient
+    assert login_student(c, app_mod=app_mod).status_code == 302
+
+    # 1. Dashboard shows Books Hub & Role Certification Exams without breaking 20-lab counters
+    r_dash = c.get("/dashboard")
+    assert r_dash.status_code == 200
+    assert b"Academy Books Hub" in r_dash.data
+    assert b"Official Role Certification Exams" in r_dash.data
+    assert b"0 / 20" in r_dash.data
+
+    # 2. Books Hub & Book Detail pages render cleanly
+    for path, needle in (
+        ("/books", b"Red Team &amp; Offensive VAPT"),
+        ("/books/red-team", b"BAM-CPT"),
+        ("/books/soc-blue-team", b"Splunk 01: Brute-Force"),
+    ):
+        r = c.get(path)
+        assert r.status_code == 200 and needle in r.data
+        assert not re.search(rb"<script(?![^>]*\bsrc=)", r.data, re.I)
+
+    # 3. In-Built Splunk SIEM Workbench executes SPL queries (including WAF-sensitive SQLi logs)
+    r_siem_hub = c.get("/siem")
+    assert r_siem_hub.status_code == 200 and b"Mastermind SIEM" in r_siem_hub.data
+    r_siem_lab = c.get("/siem/splunk-brute-force")
+    assert r_siem_lab.status_code == 200 and b"Interesting Fields" in r_siem_lab.data or b"INTERESTING FIELDS" in r_siem_lab.data
+    csrf_tok = extract_csrf(r_siem_lab.data)
+
+    r_spl = c.post(
+        "/api/siem/splunk-brute-force/query",
+        json={"query": "index=web_auth | stats count by src_ip, status | sort -count"},
+        headers={"X-CSRF-Token": csrf_tok},
+    )
+    assert r_spl.status_code == 200
+    spl_json = r_spl.get_json()
+    assert spl_json["mode"] == "table" and spl_json["total_matched"] >= 5
+    assert any(row.get("src_ip") == "185.220.101.47" for row in spl_json["rows"])
+
+    # Also test SPL query containing UNION keyword on WAF lab does NOT trigger Academy WAF 403
+    r_spl_waf = c.post(
+        "/api/siem/splunk-sqli-exfil/query",
+        json={"query": "index=waf_logs UNION | table src_ip, status, bytes_out"},
+        headers={"X-CSRF-Token": csrf_tok},
+    )
+    assert r_spl_waf.status_code == 200 and r_spl_waf.get_json()["total_matched"] >= 1
+
+    # Submit wrong answers -> rejected; valid investigation answers -> solved (+120 pts)
+    r_bad_siem = c.post(
+        "/siem/splunk-brute-force/submit",
+        data={
+            "csrf_token": csrf_tok,
+            "ans_q1": "1.2.3.4",
+            "ans_q2": "wrong",
+            "ans_q3": "wrong",
+            "ans_q4": "wrong",
+        },
+        follow_redirects=True,
+    )
+    assert b"Investigation incomplete" in r_bad_siem.data
+
+    r_ok_siem = c.post(
+        "/siem/splunk-brute-force/submit",
+        data={
+            "csrf_token": extract_csrf(r_bad_siem.data),
+            "ans_q1": "185.220.101.47",
+            "ans_q2": "priya.nair",
+            "ans_q3": "Hydra/9.5",
+            "ans_q4": "2026-12-16T02:14:33Z",
+        },
+        follow_redirects=True,
+    )
+    assert r_ok_siem.status_code == 200 and b"Investigation Verified" in r_ok_siem.data
+
+    # 4. Certification Exams Hub + Plan-B Proctored 60-Min Practical Exam (`cpt`)
+    r_exams = c.get("/exams")
+    assert r_exams.status_code == 200 and b"BAM-CPT" in r_exams.data and b"BAM-CSOC" in r_exams.data
+    r_room = c.get("/exam/cpt")
+    assert r_room.status_code == 200
+    assert "camera=(self)" in (r_room.headers.get("Permissions-Policy") or "")
+
+    # Pre-flight hardware check is mandatory
+    r_no_cam = c.post(
+        "/exam/cpt/start",
+        data={"csrf_token": extract_csrf(r_room.data), "rules_accepted": "1", "camera_ready": "0"},
+        follow_redirects=True,
+    )
+    assert b"Pre-flight hardware check" in r_no_cam.data
+
+    # Launch Attempt #1
+    r_start1 = c.post(
+        "/exam/cpt/start",
+        data={"csrf_token": extract_csrf(r_no_cam.data), "rules_accepted": "1", "camera_ready": "1"},
+        follow_redirects=True,
+    )
+    assert r_start1.status_code == 200 and b"ATTEMPT #1/2" in r_start1.data
+    assert not re.search(rb"<script(?![^>]*\bsrc=)", r_start1.data, re.I)
+
+    # Trigger Plan-B Proctoring Violation: Strike 1 warns, Strike 2 auto-dismisses & starts 7-day cooldown
+    csrf_exam = extract_csrf(r_start1.data)
+    r_strike1 = c.post(
+        "/api/exam/cpt/proctor",
+        json={"event": "tab_blur", "detail": "test blur 1"},
+        headers={"X-CSRF-Token": csrf_exam},
+    ).get_json()
+    assert r_strike1["terminated"] is False and "WARNING (1/2)" in r_strike1["warning"]
+
+    r_strike2 = c.post(
+        "/api/exam/cpt/proctor",
+        json={"event": "tab_blur", "detail": "test blur 2"},
+        headers={"X-CSRF-Token": csrf_exam},
+    ).get_json()
+    assert r_strike2["terminated"] is True and r_strike2["status"] == "DISMISSED"
+
+    # During 7-day cooldown, starting Attempt #2 is blocked cleanly
+    r_cool = c.get("/exam/cpt")
+    assert r_cool.status_code == 200 and b"7-Day Mandatory Retake Cooldown Active" in r_cool.data
+    r_blocked_start = c.post(
+        "/exam/cpt/start",
+        data={"csrf_token": extract_csrf(r_cool.data), "rules_accepted": "1", "camera_ready": "1"},
+        follow_redirects=True,
+    )
+    assert b"7-day retake cooldown active" in r_blocked_start.data
+
+    # Simulate 7 days elapsed -> Attempt #2 (Final Chance) opens!
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        conn.execute("UPDATE exam_attempts SET retry_after_ts = ? WHERE exam_slug = 'cpt'", (int(time.time()) - 10,))
+        conn.commit()
+
+    r_ready2 = c.get("/exam/cpt")
+    assert b"Attempt #2 of 2" in r_ready2.data
+    r_start2 = c.post(
+        "/exam/cpt/start",
+        data={"csrf_token": extract_csrf(r_ready2.data), "rules_accepted": "1", "camera_ready": "1"},
+        follow_redirects=True,
+    )
+    assert r_start2.status_code == 200 and b"ATTEMPT #2/2" in r_start2.data
+
+    # Grab Attempt #2 ID and exploit live dynamic /exam-target/<aid>/ endpoints to earn 3/4 stages (75% pass)
+    m_aid = re.search(r"/exam-target/(\d+)/", r_start2.data.decode("utf-8"))
+    assert m_aid
+    aid = int(m_aid.group(1))
+
+    # Stage 1: robots.txt -> dynamic OpenAPI doc_path -> Stage 1 Flag + sso_key
+    r_rob = c.get(f"/exam-target/{aid}/robots.txt")
+    assert r_rob.status_code == 200
+    m_doc = re.search(rf"/exam-target/{aid}(/api-docs-[a-f0-9]+)", r_rob.data.decode("utf-8"))
+    assert m_doc
+    doc_json = c.get(f"/exam-target/{aid}{m_doc.group(1)}").get_json()
+    f1, sso_key = doc_json["stage1_flag"], doc_json["sso_diag_key"]
+
+    # Stage 2: Session Fixation + X-Internal-Key -> Stage 2 Flag + admin_oid
+    sso_json = c.post(
+        f"/exam-target/{aid}/sso/fixate",
+        data={"sid": "fixed123", "role": "analyst"},
+        headers={"X-Internal-Key": sso_key},
+    ).get_json()
+    f2 = sso_json["stage2_flag"]
+    m_oid = re.search(r"/api/v3/records/(\d+)", sso_json["next_hint"])
+    assert m_oid
+    admin_oid = m_oid.group(1)
+
+    # Stage 3: BOLA + Mass Assignment tier=executive -> Stage 3 Flag
+    rec_json = c.post(
+        f"/exam-target/{aid}/api/v3/records/{admin_oid}",
+        data={"tier": "executive"},
+    ).get_json()
+    f3 = rec_json["stage3_flag"]
+
+    # Submit Stages 1, 2, 3 (75%) and click Finish & Grade Exam -> PASSES & auto-issues BAM-CPT Role Cert!
+    csrf_s = extract_csrf(r_start2.data)
+    for sid_val, flag_val in (("stage1", f1), ("stage2", f2), ("stage3", f3)):
+        r_sub = c.post(
+            "/exam/cpt/submit-stage",
+            data={"csrf_token": csrf_s, "stage_id": sid_val, "answer": flag_val},
+            follow_redirects=True,
+        )
+        assert r_sub.status_code == 200 and b"Verified" in r_sub.data
+        csrf_s = extract_csrf(r_sub.data)
+
+    r_fin = c.post("/exam/cpt/finish", data={"csrf_token": csrf_s}, follow_redirects=True)
+    assert r_fin.status_code == 200 and b"BAM-CPT-" in r_fin.data
+    m_cert = re.search(r"(BAM-CPT-[A-F0-9]+)", r_fin.data.decode("utf-8"))
+    assert m_cert
+    cert_code = m_cert.group(1)
+
+    # Verify page shows Official Proctored Role Certification & Proctoring seal
+    r_ver = c.get(f"/verify/{cert_code}")
+    assert r_ver.status_code == 200
+    assert b"Official Proctored Role Certification" in r_ver.data
+    assert b"PROCTORED // FULLSCREEN + CAMERA VERIFIED" in r_ver.data
+
+    # 5. Permanent Lockout after failing Attempt #2 (`csoc` SIEM Exam)
+    r_csoc_room = c.get("/exam/csoc")
+    r_c1 = c.post(
+        "/exam/csoc/start",
+        data={"csrf_token": extract_csrf(r_csoc_room.data), "rules_accepted": "1", "camera_ready": "1"},
+        follow_redirects=True,
+    )
+    assert r_c1.status_code == 200 and b"Live Randomized Multi-Index Splunk SIEM" in r_c1.data
+    # Verify randomized CSOC SIEM query endpoint works
+    r_csoc_q = c.post(
+        "/api/exam/csoc/siem-query",
+        json={"query": "index=waf_logs status=200"},
+        headers={"X-CSRF-Token": extract_csrf(r_c1.data)},
+    )
+    assert r_csoc_q.status_code == 200 and r_csoc_q.get_json()["total_matched"] == 1
+
+    # Finish Attempt #1 with 0% -> Cooldown
+    r_c1_fin = c.post("/exam/csoc/finish", data={"csrf_token": extract_csrf(r_c1.data)}, follow_redirects=True)
+    assert b"7-Day Mandatory Retake Cooldown Active" in r_c1_fin.data
+
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        conn.execute("UPDATE exam_attempts SET retry_after_ts = ? WHERE exam_slug = 'csoc'", (int(time.time()) - 10,))
+        conn.commit()
+
+    # Attempt #2 fails with 0% -> PERMANENTLY_LOCKED
+    r_c2 = c.post(
+        "/exam/csoc/start",
+        data={"csrf_token": extract_csrf(c.get("/exam/csoc").data), "rules_accepted": "1", "camera_ready": "1"},
+        follow_redirects=True,
+    )
+    r_c2_fin = c.post("/exam/csoc/finish", data={"csrf_token": extract_csrf(r_c2.data)}, follow_redirects=True)
+    assert b"Certification Permanently Locked (2 / 2 Attempts Used)" in r_c2_fin.data
+    assert json_mod  # keep import used cleanly
+
+
+
 
 
 

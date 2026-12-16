@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}In-Built Splunk SIEM Workbench -- BE A MASTERMIND{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-bottom:16px">
+  <div>
+    <h1>Mastermind SIEM &mdash; In-Built Splunk Lab Workbench</h1>
+    <div class="muted">Investigate real multi-index security logs using Splunk-style SPL queries (`index=`, `sourcetype=`, `| stats`, `| top`, `| table`, `| sort`) &mdash; 100% browser-based with zero setup.</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="badge badge-blue">Solved: {{ siem_stats.done }} / {{ siem_stats.total }}</span>
+    <span class="badge badge-ok">SOC Score: {{ siem_stats.score }} / {{ siem_stats.max_score }} pts</span>
+  </div>
+</div>
+
+<section class="paths-grid">
+  {% for slab in siem_labs %}
+  <article class="path-card" style="border-top:2.5px solid {{ '#22C55E' if slab.solved else '#38BDF8' }}">
+    <div class="path-top">
+      <span class="badge {{ 'badge-ok' if slab.solved else 'badge-blue' }}">{{ 'Verified' if slab.solved else slab.difficulty }}</span>
+      <span class="muted" style="font-size:12px">+{{ slab.points }} pts &middot; ~{{ slab.estimated_mins }} min</span>
+    </div>
+    <h3>{{ slab.title }}</h3>
+    <p>{{ slab.scenario }}</p>
+    <div class="muted" style="font-size:11.5px;font-family:var(--mono);margin:6px 0">{{ slab.default_query }}</div>
+    <a class="btn {{ 'btn-ghost' if slab.solved else 'btn-orange' }} btn-sm" href="{{ url_for('siem_lab_detail', lab_slug=slab.slug) }}">
+      {{ 'Re-open Splunk Console' if slab.solved else 'Launch Splunk Console →' }}
+    </a>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

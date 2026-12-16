@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Academy Books Hub -- BE A MASTERMIND{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-bottom:16px">
+  <div>
+    <h1>Academy Books Hub</h1>
+    <div class="muted">Specialized learning tracks from beginner fundamentals to expert real-world operations. Complete a Book to auto-unlock its Completion Certificate &mdash; no exam required.</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('siem_index') }}">Open Splunk SIEM ({{ siem_stats.done }}/{{ siem_stats.total }})</a>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('exams_hub') }}">Role Certification Exams &rarr;</a>
+  </div>
+</div>
+
+<section class="paths-grid" style="margin-bottom:26px">
+  {% for bk in books %}
+  <article class="path-card" style="border-top:3px solid {{ bk.accent }}">
+    <div class="path-top">
+      <span class="badge" style="color:{{ bk.accent }};border-color:{{ bk.accent }}66">{{ bk.badge }}</span>
+      <span class="badge {{ 'badge-ok' if bk.status == 'active' else 'badge-blue' }}">{{ bk.level }}</span>
+    </div>
+    <h3>{{ bk.title }}</h3>
+    <div class="muted" style="font-size:12.5px;margin-bottom:6px">{{ bk.subtitle }}</div>
+    <p>{{ bk.description }}</p>
+
+    {% if bk.status == 'active' %}
+      <div class="muted" style="font-size:12.5px;margin-top:8px">
+        Progress: <strong>{{ bk.done }} / {{ bk.total }}</strong> modules ({{ bk.percent }}%)
+        {% if bk.siem_total_count %} &middot; {{ bk.siem_done_count }}/{{ bk.siem_total_count }} SIEM labs{% endif %}
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:{{ bk.percent }}%;background:linear-gradient(90deg,{{ bk.accent }},{{ bk.accent2 }})"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <a class="btn btn-orange btn-sm" href="{{ url_for('book_detail', book_slug=bk.slug) }}">Open Book Modules &rarr;</a>
+        {% if bk.completion_cert_slug %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('certificate', track_slug=bk.completion_cert_slug) }}">Completion Cert</a>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="muted" style="font-size:12px;margin-top:10px">Target Exam Credential: <strong>{{ bk.exam_title }}</strong></div>
+      <div style="margin-top:12px"><button class="btn btn-ghost btn-sm" type="button" disabled>Upcoming Release</button></div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}

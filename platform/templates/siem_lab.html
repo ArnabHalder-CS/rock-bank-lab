@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ lab.title }} -- Mastermind Splunk SIEM{% endblock %}
+{% block content %}
+<div class="section-head" style="margin-bottom:12px">
+  <div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="badge badge-blue">SPLUNK SIEM WORKBENCH</span>
+      <span class="badge {{ 'badge-ok' if solved else 'badge-warn' }}">{{ 'Solved (+' ~ lab.points ~ ' pts)' if solved else lab.difficulty ~ ' · +' ~ lab.points ~ ' pts' }}</span>
+    </div>
+    <h1 style="margin:6px 0 4px">{{ lab.title }}</h1>
+    <div class="muted">{{ lab.scenario }}</div>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('siem_index') }}">&larr; All SIEM Labs</a>
+</div>
+
+<div id="siem-workbench" data-query-url="{{ url_for('api_siem_query', lab_slug=lab.slug) }}" data-csrf="{{ csrf_token() }}">
+  <!-- Splunk-Style Search Bar -->
+  <div class="panel" style="margin-bottom:16px;padding:16px">
+    <form id="spl-query-form" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <input id="spl-query-input" name="query" value="{{ lab.default_query }}" style="flex:1;min-width:260px;font-family:var(--mono);font-size:13px" placeholder="index=* | stats count by src_ip | sort -count">
+      <button class="btn btn-orange btn-sm" type="submit">Run SPL Search</button>
+      <span id="siem-mode-badge" class="badge badge-blue">{{ init_res.mode|upper }}</span>
+      <span id="siem-match-count" class="muted" style="font-size:12px">{{ init_res.total_matched }} events</span>
+    </form>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center">
+      <span class="muted" style="font-size:11.5px">Quick SPL:</span>
+      {% for pq in lab.sample_queries %}
+        <button class="btn btn-ghost btn-sm" type="button" data-spl-preset="{{ pq }}" style="font-family:var(--mono);font-size:11px;padding:4px 8px">{{ pq }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Split View: Left Interesting Fields + Main Results Table -->
+  <div style="display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;margin-bottom:18px">
+    <aside class="panel" style="padding:14px;max-height:460px;overflow:auto">
+      <div style="font:700 11.5px/1 var(--mono);color:var(--muted);margin-bottom:10px">INTERESTING FIELDS</div>
+      <div id="siem-fields-list">
+        {% for f in init_res.fields %}
+          <div style="margin-bottom:10px">
+            <div style="font:700 12px/1.3 var(--mono);color:#38BDF8">{{ f.name }} ({{ f.unique }})</div>
+            {% for pair in f.top %}
+              <button type="button" class="btn btn-ghost btn-sm" data-spl-preset="{{ f.name }}={{ pair[0] }}" style="width:100%;justify-content:space-between;margin-top:4px;font-size:11px;padding:4px 8px">{{ pair[0][:20] }} ({{ pair[1] }})</button>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </aside>
+
+    <section class="panel" style="padding:14px;overflow:auto;max-height:460px">
+      <table>
+        <thead id="siem-table-head">
+          <tr>{% for col in init_res.columns %}<th>{{ col }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody id="siem-table-body">
+          {% for row in init_res.rows %}
+            <tr>
+              {% for col in init_res.columns %}
+                <td style="font-family:var(--mono);font-size:12px">{{ row[col] }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <!-- SOC Investigation Answers Submission -->
+  <div class="panel">
+    <h2 style="margin-bottom:6px">Submit SOC Investigation Findings</h2>
+    <div class="muted" style="font-size:12.5px;margin-bottom:14px">Answer every indicator below using exact values from your SPL telemetry results.</div>
+    <form method="post" action="{{ url_for('siem_lab_submit', lab_slug=lab.slug) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:14px">
+        {% for q in lab.questions %}
+          <div class="field" style="margin:0">
+            <label>{{ loop.index }}. {{ q.prompt }}</label>
+            <input name="ans_{{ q.id }}" required placeholder="{{ q.placeholder }}" style="font-family:var(--mono)">
+          </div>
+        {% endfor %}
+      </div>
+      <button class="btn btn-orange" type="submit">Verify SOC Investigation &amp; Claim +{{ lab.points }} pts</button>
+    </form>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/siem.js') }}"></script>
+{% endblock %}
