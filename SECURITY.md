@@ -10,4 +10,4 @@
 4. **Protect secrets & student data:** Never commit `.env`, `.platform_secret`, `*.db`, or OAuth client secrets to version control.
 
 ## Reporting Unintended Security Issues
-If you discover an unintended vulnerability inside the **hardened Student Academy (`platform/`)**, **Unified Gateway (`gateway.py`)**, or **Release Packaging**, please report it via your project contact channel (`security-lab@rockbanklab.example` placeholder) rather than exploiting it outside authorized lab scope.
+If you discover an unintended vulnerability inside the **hardened Student Academy (`platform/`)**, **Unified Gateway (`gateway.py`)**, or cloud deployment, please report it via `beamastermind.l4b@gmail.com` or [GitHub Issues](https://github.com/ArnabHalder-CS/rock-bank-lab/issues) rather than exploiting it outside authorized lab scope.
