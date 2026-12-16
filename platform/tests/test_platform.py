@@ -1257,6 +1257,21 @@ def test_bug_bounty_audit_xff_spoof_email_takeover_and_ux_fixes(pclient):
     for fname in ("audiowide-400.woff2", "chakra-petch-700-i.woff2", "cormorant-garamond-700-i.woff2", "oxanium-800.woff2", "sora-400.woff2"):
         assert c.get(f"/static/fonts/{fname}").status_code == 200
 
+    # 6. Chrome DevTools /.well-known probes and /search XSS queries must NEVER false-ban legitimate students
+    app_mod._BANNED_IPS.clear()
+    app_mod._SCAN_PROBES.clear()
+    app_mod._SCAN_404.clear()
+    for _ in range(8):
+        assert c.get("/.well-known/appspecific/com.chrome.devtools.json").status_code == 404
+    assert c.get("/search?q=<script>union+select").status_code == 200
+    assert c.get("/dashboard").status_code == 200
+    assert "TryHackMe" not in app_mod.profile.__doc__ if app_mod.profile.__doc__ else True
+    r_upd = c.post("/profile", data={
+        "action": "update_info", "full_name": "Alice Sec",
+        "email": "alice@example.edu", "bio": "Cyber Range Pro", "csrf_token": p_tok,
+    }, follow_redirects=True)
+    assert b"TryHackMe" not in r_upd.data
+
 
 
 

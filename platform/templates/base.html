@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}BE A MASTERMIND -- ROCK BANK LAB{% endblock %}</title>
-<link rel="icon" type="image/png" href="{{ url_for('static', filename='bam-brand.png') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='bam-brand.png', v='20261216c') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v='20261216c') }}">
 </head>
 <body>
 {% if u %}
@@ -135,6 +135,6 @@
   <footer class="footer" style="margin-top:auto">ROCK BANK LAB 2.0 &mdash; Authorized Local Cybersecurity Training Platform.</footer>
 </div>
 {% endif %}
-<script src="{{ url_for('static', filename='js/platform.js') }}"></script>
+<script src="{{ url_for('static', filename='js/platform.js', v='20261216c') }}"></script>
 </body>
 </html>

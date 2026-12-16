@@ -515,7 +515,7 @@ _COMMON_WEAK_PASSWORDS = {
 _SENSITIVE_PATH_FRAGMENTS = (
     "/.env", "/.git", "/.platform_secret", "/.htaccess", "/.htpasswd",
     "/.ssh", "/.aws", "/wp-login", "/wp-admin", "/phpmyadmin",
-    "/adminer", "/server-status", "/actuator", "/etc/passwd", "/proc/", "..",
+    "/adminer", "/server-status", "/actuator", "/etc/passwd", "/proc/", "/../",
 )
 _SENSITIVE_EXTENSIONS = (
     ".db", ".sqlite", ".sqlite3", ".sql", ".bak", ".old",
@@ -720,11 +720,18 @@ def block_attack_tools_and_leaks():
         ), 403
 
     raw_path = (request.path or "/").lower()
-    is_dot_probe = raw_path.startswith("/.") or "/." in raw_path
+    if raw_path.startswith("/.well-known/") or raw_path in (
+        "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
+    ):
+        return
+
+    is_dot_probe = raw_path.startswith("/.") or ("/." in raw_path and not raw_path.startswith(("/u/", "/messages/")))
     is_static_dir = raw_path in ("/static", "/static/")
+    is_traversal = "/../" in raw_path or raw_path.endswith("/..")
     is_sensitive_hit = (
         is_dot_probe
         or is_static_dir
+        or is_traversal
         or any(frag in raw_path for frag in _SENSITIVE_PATH_FRAGMENTS)
         or raw_path.endswith(_SENSITIVE_EXTENSIONS)
     )
@@ -737,7 +744,7 @@ def block_attack_tools_and_leaks():
 
     qs_raw = (request.query_string or b"").decode("utf-8", errors="ignore")
     qs_low = unquote_plus(qs_raw).lower()
-    if request.path != "/solutions" and any(sig in qs_low for sig in _EXPLOIT_PAYLOAD_PATTERNS):
+    if request.path not in ("/solutions", "/search", "/labs") and any(sig in qs_low for sig in _EXPLOIT_PAYLOAD_PATTERNS):
         _ban_ip(ip)
         _record_security_event("waf_payload", ip, request.path, "Blocked exploit signature in query string")
         return render_template(
@@ -874,7 +881,7 @@ def add_security_headers(resp):
     resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     resp.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-        "img-src 'self' data: https:; base-uri 'self'; frame-ancestors 'self'; object-src 'none';"
+        "font-src 'self'; img-src 'self' data: https:; base-uri 'self'; frame-ancestors 'self'; object-src 'none';"
     )
     if request.is_secure or request.headers.get("X-Forwarded-Proto", "").lower() == "https":
         resp.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
@@ -2380,7 +2387,7 @@ def profile():
                         (full_name, email, bio, languages, avatar_url, github_url, linkedin_url, instagram_url, u["id"]),
                     )
                 c.commit()
-                flash("Profile updated! Your TryHackMe completeness score & bonus XP are synced.", "ok")
+                flash("Profile updated! Your completeness score & bonus XP are synced.", "ok")
         elif action == "change_password":
             cur_pw = request.form.get("current_password", "")
             new_pw = request.form.get("new_password", "")
@@ -3613,7 +3620,10 @@ def academy_robots():
 @app.errorhandler(404)
 def handle_404(err):
     ip = _client_ip()
-    if request.path != "/favicon.ico":
+    raw_path = (request.path or "/").lower()
+    if not raw_path.startswith("/.well-known/") and raw_path not in (
+        "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
+    ):
         _record_window(_SCAN_404, ip, 60)
         if len(_SCAN_404.get(ip, [])) >= 20:
             _ban_ip(ip)

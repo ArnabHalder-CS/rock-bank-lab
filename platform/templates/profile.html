@@ -3,7 +3,7 @@
 {% block content %}
 {% set pc = stats.profile_completion %}
 
-<!-- TryHackMe-style Hero Header with Top "Update Profile" Controls -->
+<!-- BE A MASTERMIND Hero Header with Top "Update Profile" Controls -->
 <section class="thm-hero">
   <div class="thm-identity">
     <div class="thm-avatar">
@@ -78,7 +78,7 @@
   </div>
 </section>
 
-<!-- Top Collapsible "Update Profile" Drawer (Opens right at top like TryHackMe) -->
+<!-- Top Collapsible "Update Profile" Drawer -->
 <section class="panel thm-drawer" id="profile-edit-panel" hidden>
   <div class="thm-card-head">
     <div>
@@ -186,7 +186,7 @@
   </div>
 </section>
 
-<!-- TryHackMe-style 5-Step Profile Completeness (+1% & +20 pts per item) -->
+<!-- 5-Step Profile Completeness (+1% & +20 pts per item) -->
 <section class="panel thm-completeness-card">
   <div class="thm-card-head">
     <div>
@@ -280,7 +280,7 @@
   </section>
 </div>
 
-<!-- TryHackMe-style Solved Vulnerabilities (only solved items shown) -->
+<!-- Solved Vulnerabilities (only solved items shown) -->
 {% set solved_items = [] %}
 {% for o in objectives %}
   {% if stats.completed_by_slug.get(o.slug) %}
