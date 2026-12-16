@@ -3716,7 +3716,7 @@ def academy_llms_txt():
         "# BE A MASTERMIND -- ROCK BANK LAB (Cloud Academy)\n\n"
         "> Interactive cybersecurity academy and 20-challenge OWASP web pentesting range built by Arnab Halder.\n"
         "> 100% online across Windows, Kali Linux, macOS, Chromebooks, and Android.\n\n"
-        "- **Creator & Lead Developer:** Arnab Halder (https://github.com/ArnabHalder-CS)\n"
+        "- **Creator & Lead Developer:** Arnab Halder (Portfolio: https://arnabhalder-cs.github.io/ | LinkedIn: https://www.linkedin.com/in/arnabhalder04 | GitHub: https://github.com/ArnabHalder-CS)\n"
         "- **Academy App:** https://rockbank-academy.onrender.com/\n"
         "- **Public Showcase & Docs:** https://be-a-mastermind.onrender.com/\n"
         "- **GitHub Repository:** https://github.com/ArnabHalder-CS/rock-bank-lab\n"
