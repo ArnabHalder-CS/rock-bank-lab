@@ -67,6 +67,14 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/></svg>
         Certificate
       </a>
+      <a class="side-link" href="{{ url_for('export_pentest_report') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export Lab Report
+      </a>
+      <a class="side-link" href="https://be-a-mastermind.onrender.com/support.html" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Support Desk
+      </a>
 
     <div class="sidebar-footer">
       <a class="user-chip {{ 'active' if active_nav == 'profile' }}" href="{{ url_for('profile') }}" title="Open Profile &amp; Update Progress">

@@ -182,6 +182,18 @@
           <button class="btn btn-ghost btn-sm" type="submit">Reset Completed Labs</button>
         </form>
       </div>
+      <div style="margin-top:16px;padding-top:14px;border-top:1px solid rgba(244,63,94,.25)">
+        <h3 style="font-size:14.5px;color:#fda4af">Delete Account</h3>
+        <p class="muted" style="font-size:12.5px;margin-bottom:10px">Permanently erase your student account, lab progress, posts, and certificates. Type <code>{{ u.username }}</code> to confirm.</p>
+        <form method="post" action="{{ url_for('profile_delete_account') }}" style="display:grid;gap:8px;margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="confirm_username" required placeholder="Type username: {{ u.username }}">
+          {% if has_local_password %}
+            <input name="current_password" type="password" required placeholder="Current password">
+          {% endif %}
+          <button class="btn btn-ghost btn-sm" style="border-color:rgba(244,63,94,.45);color:#fda4af" type="submit">Permanently Delete Account</button>
+        </form>
+      </div>
     </div>
   </div>
 </section>

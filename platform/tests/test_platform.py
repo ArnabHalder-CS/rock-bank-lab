@@ -1367,6 +1367,138 @@ def test_bug_bounty_audit_xff_spoof_email_takeover_and_ux_fixes(pclient):
     assert r_home.status_code == 200 and b"Arnab Halder" in r_home.data and b"Authorized Local" not in r_home.data
 
 
+def test_forgot_password_report_export_and_delete_account(pclient, monkeypatch):
+    c, app_mod = pclient
+    sent_emails = []
+
+    def fake_send_transactional_email(to_email, subject, body_text, audit_subject="", audit_body=""):
+        sent_emails.append({
+            "to_email": to_email,
+            "subject": subject,
+            "visitor_body": body_text,
+            "audit_subject": audit_subject,
+            "admin_body": audit_body,
+        })
+        return True
+
+    monkeypatch.setattr(app_mod, "_send_transactional_email", fake_send_transactional_email)
+
+    # Register a fresh student account
+    r_reg_page = c.get("/register")
+    assert r_reg_page.status_code == 200
+    tok = extract_csrf(r_reg_page.data)
+    r_reg = c.post(
+        "/register",
+        data={
+            "username": "resetuser",
+            "full_name": "Reset Test Student",
+            "email": "resetuser@example.org",
+            "password": "OldStrongPassword#2026",
+            "accept_terms": "1",
+            "csrf_token": tok,
+        },
+        follow_redirects=False,
+    )
+    assert r_reg.status_code == 302
+    assert login_student(c, "resetuser", "OldStrongPassword#2026", app_mod).status_code == 302
+
+    # 1. Pentest Report Export (.md) works for authenticated student and blocks unauthenticated access
+    r_rep = c.get("/report/export")
+    assert r_rep.status_code == 200
+    assert "text/markdown" in (r_rep.headers.get("Content-Type") or "")
+    assert "BE-A-MASTERMIND-Pentest-Report-" in (r_rep.headers.get("Content-Disposition") or "")
+    assert b"resetuser" in r_rep.data and b"0 / 20" in r_rep.data
+
+    # Perform forgot/reset password from a separate unauthenticated client so we also prove prior sessions revoke
+    with app_mod.app.test_client() as c_fp:
+        assert c_fp.get("/report/export", follow_redirects=False).status_code == 302
+
+        # 2. Forgot password sends reset link ONLY to visitor_body, never to admin_body
+        r_fp_page = c_fp.get("/forgot-password")
+        assert r_fp_page.status_code == 200
+        tok_fp = extract_csrf(r_fp_page.data)
+        r_fp = c_fp.post(
+            "/forgot-password",
+            data={"email": "resetuser@example.org", "csrf_token": tok_fp},
+            follow_redirects=True,
+        )
+        assert r_fp.status_code == 200
+        assert b"If an active account matches that email address, a password reset link has been sent." in r_fp.data
+        assert len(sent_emails) == 1
+        mail = sent_emails[0]
+        m_tok = re.search(r"/reset-password/([A-Za-z0-9_-]+)", mail["visitor_body"])
+        assert m_tok, "Reset URL missing in visitor_body"
+        reset_token = m_tok.group(1)
+        assert reset_token not in mail["admin_body"] and "/reset-password/" not in mail["admin_body"]
+
+        # Also confirm unknown email returns identical generic message without sending mail
+        r_fp_unknown = c_fp.post(
+            "/forgot-password",
+            data={"email": "nobody@example.org", "csrf_token": extract_csrf(c_fp.get("/forgot-password").data)},
+            follow_redirects=True,
+        )
+        assert b"If an active account matches that email address, a password reset link has been sent." in r_fp_unknown.data
+        assert len(sent_emails) == 1
+
+        # 3. Weak password is rejected on /reset-password/<token>
+        r_rp_page = c_fp.get(f"/reset-password/{reset_token}")
+        assert r_rp_page.status_code == 200 and b"New Password" in r_rp_page.data
+        r_weak = c_fp.post(
+            f"/reset-password/{reset_token}",
+            data={"new_password": "password", "csrf_token": extract_csrf(r_rp_page.data)},
+            follow_redirects=False,
+        )
+        assert r_weak.status_code == 200 and b"too common" in r_weak.data
+
+        # 4. Valid password reset updates password, revokes prior sessions, and burns token (single-use)
+        new_pw = "NewMastermind#2026!"
+        r_ok = c_fp.post(
+            f"/reset-password/{reset_token}",
+            data={"new_password": new_pw, "csrf_token": extract_csrf(c_fp.get(f"/reset-password/{reset_token}").data)},
+            follow_redirects=False,
+        )
+        assert r_ok.status_code == 302 and "/login" in (r_ok.headers.get("Location") or "")
+
+        # Replay of used reset token fails
+        assert c_fp.get(f"/reset-password/{reset_token}").status_code == 400
+
+    # Existing session from before password reset is revoked
+    assert c.get("/report/export", follow_redirects=False).status_code == 302
+
+    # 5. Sign in with new password succeeds, then test Delete Account validation + deletion
+    r_relog = login_student(c, "resetuser", new_pw, app_mod)
+    assert r_relog.status_code == 302
+    assert c.get("/dashboard").status_code == 200
+
+    # Wrong confirmation username or wrong password must not delete account
+    tok_prof = extract_csrf(c.get("/profile").data)
+    r_bad_del = c.post(
+        "/profile/delete-account",
+        data={"confirm_username": "wrongname", "current_password": new_pw, "csrf_token": tok_prof},
+        follow_redirects=True,
+    )
+    assert b"exact username (resetuser) to confirm" in r_bad_del.data
+
+    r_bad_pw = c.post(
+        "/profile/delete-account",
+        data={"confirm_username": "resetuser", "current_password": "WrongPassword#1", "csrf_token": extract_csrf(c.get("/profile").data)},
+        follow_redirects=True,
+    )
+    assert b"Current password did not match" in r_bad_pw.data
+
+    # Valid confirmation + password permanently deletes user and clears session
+    r_del = c.post(
+        "/profile/delete-account",
+        data={"confirm_username": "resetuser", "current_password": new_pw, "csrf_token": extract_csrf(c.get("/profile").data)},
+        follow_redirects=False,
+    )
+    assert r_del.status_code == 302 and "/register" in (r_del.headers.get("Location") or "")
+    assert c.get("/dashboard", follow_redirects=False).status_code == 302
+    with closing(sqlite3.connect(app_mod.DB)) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM platform_users WHERE username='resetuser'").fetchone()[0] == 0
+
+
+
 
 
 

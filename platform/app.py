@@ -322,6 +322,15 @@ CREATE TABLE IF NOT EXISTS social_saves (
     created_at TEXT NOT NULL,
     UNIQUE(post_id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES platform_users(id),
+    token_hash TEXT UNIQUE NOT NULL,
+    expires_ts INTEGER NOT NULL,
+    used_at TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -476,6 +485,7 @@ def get_csrf_token() -> str:
 
 _AUTH_FAILURES = {}
 _REG_ATTEMPTS = {}
+_RESET_ATTEMPTS = {}
 _BANNED_IPS = {}
 _SCAN_PROBES = {}
 _SCAN_404 = {}
@@ -574,6 +584,60 @@ def _record_security_event(kind: str, ip: str, path: str, detail: str):
             "detail": detail[:160],
         })
     _notify_ops_alert(kind, ip, path, detail)
+
+
+def _send_transactional_email(to_email: str, subject: str, body: str, audit_subject: str = "", audit_body: str = "") -> bool:
+    """Send an account-scoped email (such as password reset) via webhook relay or SMTP without exposing secrets."""
+    recipient = _clean_header_val(to_email, 120)
+    if not recipient:
+        return False
+    inbox = _clean_header_val(os.environ.get("SUPPORT_INBOX_EMAIL", "beamastermind.l4b@gmail.com"), 120)
+    webhook_url = os.environ.get("MAIL_WEBHOOK_URL", "").strip()
+    if webhook_url:
+        try:
+            r = http_client.post(
+                webhook_url,
+                json={
+                    "secret": os.environ.get("MAIL_WEBHOOK_SECRET", "").strip(),
+                    "admin_email": inbox,
+                    "admin_subject": audit_subject or "[Academy] Account Security Notice",
+                    "admin_body": audit_body or f"Account security action triggered for {recipient}.",
+                    "visitor_email": recipient,
+                    "visitor_subject": subject,
+                    "visitor_body": body,
+                },
+                timeout=10,
+                allow_redirects=True,
+            )
+            data = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+            return r.status_code == 200 and data.get("status") == "success"
+        except Exception:
+            return False
+
+    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "465"))
+    smtp_user = os.environ.get("SMTP_USER", "").strip()
+    smtp_pass = os.environ.get("SMTP_PASS", "").strip()
+    if not smtp_user or not smtp_pass:
+        return False
+    msg = EmailMessage()
+    msg["Subject"] = _clean_header_val(subject, 180)
+    msg["From"] = smtp_user
+    msg["To"] = recipient
+    msg.set_content(body)
+    try:
+        if smtp_port == 587:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=8) as s:
+                s.starttls()
+                s.login(smtp_user, smtp_pass)
+                s.send_message(msg)
+        else:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=8) as s:
+                s.login(smtp_user, smtp_pass)
+                s.send_message(msg)
+        return True
+    except Exception:
+        return False
 
 
 def _send_alert_email(subject: str, body: str) -> bool:
@@ -1890,6 +1954,106 @@ def logout():
         c.commit()
     session.clear()
     return redirect(url_for("home"))
+
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if current_user():
+        return redirect(url_for("dashboard"))
+    error = ""
+    sent_note = ""
+    if request.method == "POST":
+        ip = _client_ip()
+        if len(_prune_window(_RESET_ATTEMPTS, ip, 900)) >= 6:
+            return render_template(
+                "forgot_password.html",
+                error="Too many reset requests from this connection. Please try again in 15 minutes.",
+                sent_note="",
+            ), 429
+        _record_window(_RESET_ATTEMPTS, ip, 900)
+
+        email = (request.form.get("email") or "").strip().lower()[:120]
+        if "@" not in email or "." not in email:
+            error = "Please enter a valid email address."
+        else:
+            c = get_db()
+            row = c.execute(
+                "SELECT id, username, full_name, email, is_active FROM platform_users WHERE LOWER(email) = ?",
+                (email,),
+            ).fetchone()
+            if row and row["is_active"]:
+                raw_token = secrets.token_urlsafe(32)
+                tok_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+                now_ts = int(time.time())
+                now_str = utcnow()
+                # Invalidate any earlier unused reset tokens for this user
+                c.execute("UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND COALESCE(used_at, '') = ''", (now_str, row["id"]))
+                c.execute(
+                    "INSERT INTO password_reset_tokens (user_id, token_hash, expires_ts, used_at, created_at) VALUES (?, ?, ?, '', ?)",
+                    (row["id"], tok_hash, now_ts + 1200, now_str),
+                )
+                c.commit()
+                reset_link = url_for("reset_password", token=raw_token, _external=True)
+                mail_body = (
+                    f"Hello {row['full_name']},\n\n"
+                    f"A password reset was requested for your BE A MASTERMIND (ROCK BANK LAB) account (@{row['username']}).\n"
+                    f"Use this single-use link within 20 minutes to choose a new password:\n\n"
+                    f"{reset_link}\n\n"
+                    f"If you did not request this, you can safely ignore this email.\n"
+                )
+                _send_transactional_email(
+                    row["email"],
+                    "Reset Your BE A MASTERMIND Academy Password",
+                    mail_body,
+                    audit_subject="[Academy] Password Reset Requested",
+                    audit_body=f"Single-use password reset dispatched to registered user @{row['username']}.",
+                )
+            sent_note = "If an active account matches that email address, a password reset link has been sent."
+    return render_template("forgot_password.html", error=error, sent_note=sent_note)
+
+
+@app.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    tok_clean = (token or "").strip()
+    if len(tok_clean) < 16:
+        return render_template("reset_password.html", valid=False, error="Invalid password reset link."), 400
+    tok_hash = hashlib.sha256(tok_clean.encode("utf-8")).hexdigest()
+    c = get_db()
+    row = c.execute(
+        "SELECT t.id AS tok_id, t.user_id, t.expires_ts, t.used_at, u.password_hash "
+        "FROM password_reset_tokens t JOIN platform_users u ON u.id = t.user_id "
+        "WHERE t.token_hash = ?",
+        (tok_hash,),
+    ).fetchone()
+    if not row or (row["used_at"] or "").strip() or int(time.time()) >= int(row["expires_ts"]):
+        return render_template("reset_password.html", valid=False, error="This password reset link is invalid or expired."), 400
+
+    error = ""
+    if request.method == "POST":
+        new_pw = request.form.get("new_password", "")
+        if len(new_pw) < 8:
+            error = "New password must be at least 8 characters."
+        elif new_pw.lower() in _COMMON_WEAK_PASSWORDS:
+            error = "That password is too common. Choose a stronger password."
+        else:
+            now_str = utcnow()
+            new_prov = "linked" if row["password_hash"] == GOOGLE_OAUTH_ONLY_SENTINEL else None
+            if new_prov:
+                c.execute(
+                    "UPDATE platform_users SET password_hash = ?, auth_provider = 'linked' WHERE id = ?",
+                    (hash_password(new_pw), row["user_id"]),
+                )
+            else:
+                c.execute(
+                    "UPDATE platform_users SET password_hash = ? WHERE id = ?",
+                    (hash_password(new_pw), row["user_id"]),
+                )
+            c.execute("UPDATE password_reset_tokens SET used_at = ? WHERE id = ?", (now_str, row["tok_id"]))
+            _revoke_user_sessions(row["user_id"])
+            c.commit()
+            flash("Password updated cleanly. Please sign in with your new password.", "ok")
+            return redirect(url_for("login"))
+    return render_template("reset_password.html", valid=True, error=error)
 
 
 # ================================================================ Google OAuth 2.0
@@ -3709,6 +3873,95 @@ def profile_reset_progress():
     c.commit()
     flash("Active lab completions and hints reset. Your account, streak, and profile were preserved.", "ok")
     return redirect(url_for("profile"))
+
+
+@app.route("/report/export")
+@student_required
+def export_pentest_report():
+    """Download a clean Markdown portfolio report of the student's solved labs & remediation notes."""
+    u = current_user()
+    stats = get_student_stats(u["id"])
+    certs = get_db().execute(
+        "SELECT cert_code, credential_title, track_badge, issued_at FROM certificates WHERE user_id = ? ORDER BY id DESC",
+        (u["id"],),
+    ).fetchall()
+
+    lines = [
+        f"# BE A MASTERMIND -- ROCK BANK LAB Assessment Report",
+        "",
+        f"- **Student:** {u['full_name']} (`@{u['username']}`)",
+        f"- **Generated:** {utcnow()}",
+        f"- **Score:** {stats['total_score']} / {stats['max_score']} pts ({stats['completed_count']} / {stats['total_active']} objectives solved)",
+        f"- **Milestone Tier:** {stats['milestone']['current_tier']['name']}",
+        "",
+    ]
+    if certs:
+        lines.append("## Verified Credentials")
+        for cert in certs:
+            lines.append(f"- **{cert['credential_title'] or cert['track_badge']}** (`{cert['cert_code']}`) -- Issued {cert['issued_at']}")
+        lines.append("")
+
+    lines.append("## Solved Vulnerabilities & Remediation Notes")
+    solved_items = [o for o in OBJECTIVES if o["slug"] in stats["completed_by_slug"]]
+    if not solved_items:
+        lines.append("No objectives solved yet. Complete challenges inside the ROCK BANK sandbox to populate findings.")
+    else:
+        for idx, obj in enumerate(solved_items, start=1):
+            sol = LAB_SOLUTIONS.get(obj["slug"], {})
+            lines.extend([
+                f"### {idx}. {obj['title']} ({obj['category']} · {obj['difficulty']})",
+                f"- **Points Earned:** {obj['points']} pts",
+                f"- **Target Route:** `{obj['target_route']}`",
+                f"- **Root Cause & Fix:** {obj.get('fix_summary') or sol.get('walkthrough', '')}",
+                "",
+            ])
+
+    md_text = "\n".join(lines) + "\n"
+    safe_uname = re.sub(r"[^A-Za-z0-9._-]", "_", u["username"])[:32] or "student"
+    return Response(
+        md_text,
+        status=200,
+        headers={
+            "Content-Type": "text/markdown; charset=utf-8",
+            "Content-Disposition": f'attachment; filename="BE-A-MASTERMIND-Pentest-Report-{safe_uname}.md"',
+        },
+    )
+
+
+@app.route("/profile/delete-account", methods=["POST"])
+@student_required
+def profile_delete_account():
+    u = current_user()
+    confirm_u = (request.form.get("confirm_username") or "").strip()
+    if confirm_u.lower() != u["username"].lower():
+        flash(f"Please type your exact username ({u['username']}) to confirm account deletion.", "err")
+        return redirect(url_for("profile"))
+    if u["password_hash"] != GOOGLE_OAUTH_ONLY_SENTINEL:
+        cur_pw = request.form.get("current_password", "")
+        if not verify_password(cur_pw, u["password_hash"]):
+            flash("Current password did not match. Account deletion cancelled.", "err")
+            return redirect(url_for("profile"))
+
+    uid = u["id"]
+    c = get_db()
+    c.execute("DELETE FROM social_likes WHERE user_id = ? OR post_id IN (SELECT id FROM social_posts WHERE user_id = ?)", (uid, uid))
+    c.execute("DELETE FROM social_comments WHERE user_id = ? OR post_id IN (SELECT id FROM social_posts WHERE user_id = ?)", (uid, uid))
+    c.execute("DELETE FROM social_saves WHERE user_id = ? OR post_id IN (SELECT id FROM social_posts WHERE user_id = ?)", (uid, uid))
+    c.execute("DELETE FROM social_posts WHERE user_id = ?", (uid,))
+    c.execute("DELETE FROM user_follows WHERE follower_id = ? OR followed_id = ?", (uid, uid))
+    c.execute("DELETE FROM direct_messages WHERE sender_id = ? OR recipient_id = ?", (uid, uid))
+    for tbl in (
+        "student_completions", "submissions", "hint_unlocks", "lesson_views",
+        "activity_logs", "student_achievements", "notifications", "daily_activity",
+        "certificates", "platform_sessions", "password_reset_tokens",
+    ):
+        c.execute(f"DELETE FROM {tbl} WHERE user_id = ?", (uid,))
+    c.execute("DELETE FROM reset_events WHERE reset_by_user_id = ? OR target_user_id = ?", (uid, uid))
+    c.execute("DELETE FROM platform_users WHERE id = ?", (uid,))
+    c.commit()
+    session.clear()
+    flash("Your account and associated progress have been permanently deleted.", "ok")
+    return redirect(url_for("register"))
 
 
 @app.route("/robots.txt")

@@ -46,6 +46,7 @@
     <div class="muted">Certificates auto-generate when every module in a Career Path or the full 20-Lab VAPT Range is solved &mdash; every credential includes your name, course title, BE A MASTERMIND institute seal, Code-128 optical barcode, QR, and HMAC signature.</div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('export_pentest_report') }}">Export Pentest Report (.md)</a>
     <a class="btn btn-ghost btn-sm" href="{{ url_for('verify_lookup') }}" target="_blank" rel="noopener">Verify Any Credential ID &rarr;</a>
   </div>
 </div>
