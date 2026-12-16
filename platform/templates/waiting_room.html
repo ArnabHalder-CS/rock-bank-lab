@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Entering Cyber Range -- BE A MASTERMIND{% endblock %}
+{% macro queue_body() %}
+<div id="queue-root" class="q-stage" data-tid="{{ tid }}" data-next="{{ target_path }}" data-status-url="{{ url_for('api_queue_status') }}">
+  <!-- YouTube-Style Obsidian Skeleton Preview Backdrop -->
+  <div class="q-skeleton-grid" aria-hidden="true">
+    <div class="q-skel-card"><div class="q-skel-line w-40"></div><div class="q-skel-line w-85"></div><div class="q-skel-line w-65"></div></div>
+    <div class="q-skel-card"><div class="q-skel-line w-55"></div><div class="q-skel-line w-90"></div><div class="q-skel-line w-50"></div></div>
+    <div class="q-skel-card"><div class="q-skel-line w-35"></div><div class="q-skel-line w-80"></div><div class="q-skel-line w-70"></div></div>
+  </div>
+
+  <!-- Centered Rotating Cyber Admission Card -->
+  <div class="q-modal panel">
+    <div class="q-spinner-wrap" aria-hidden="true">
+      <div class="q-ring-outer"></div>
+      <div class="q-ring-inner"></div>
+      <img src="{{ url_for('static', filename='bam-brand.png') }}" alt="BAM" class="q-logo">
+    </div>
+    <span class="badge badge-blue">TRAFFIC ADMISSION QUEUE</span>
+    <h1 style="margin:12px 0 6px;font-size:21px;color:#fff">Please Wait &mdash; Preparing Your Lab Slot</h1>
+    <p class="muted" style="font-size:13.5px;margin:0 auto 16px;max-width:410px">
+      Many students are entering BE A MASTERMIND right now. Your browser is safely queued and will open automatically without losing your session.
+    </p>
+    <div class="q-stats-row">
+      <div class="q-stat-box">
+        <div class="muted" style="font-size:11px">QUEUE POSITION</div>
+        <strong id="queue-pos" style="font-size:22px;color:#38BDF8">#{{ position }}</strong>
+      </div>
+      <div class="q-stat-box">
+        <div class="muted" style="font-size:11px">ESTIMATED WAIT</div>
+        <strong id="queue-eta" style="font-size:22px;color:#F43F5E">~{{ est_sec }}s</strong>
+      </div>
+      <div class="q-stat-box">
+        <div class="muted" style="font-size:11px">AUTO STATUS</div>
+        <strong id="queue-status-text" style="font-size:14px;color:#22C55E">Connecting&hellip;</strong>
+      </div>
+    </div>
+    <div class="muted" style="font-size:12px;margin-top:14px">Do not spam refresh &mdash; staying on this page keeps your place in line.</div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='js/queue.js') }}"></script>
+{% endmacro %}
+{% block content %}{{ queue_body() }}{% endblock %}
+{% block public_content %}{{ queue_body() }}{% endblock %}

@@ -20,7 +20,7 @@ import secrets
 import smtplib
 import sqlite3
 import threading
-from collections import deque
+from collections import OrderedDict, deque
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -39,6 +39,7 @@ from flask import (
     abort,
     flash,
     g,
+    make_response,
     redirect,
     render_template,
     request,
@@ -481,6 +482,12 @@ _OPS_STATS = {
 SCAN_BAN_SECONDS = 3600
 MAX_TRACKED_IPS = 5000
 OPS_ALERT_COOLDOWN_SEC = 900
+_QUEUE_LOCK = threading.Lock()
+_QUEUE_STATE = {"active": 0, "admitted_total": 0, "queued_served": 0}
+_QUEUE_TICKETS = OrderedDict()
+MAX_QUEUE_SIZE = 4000
+QUEUE_TICKET_TTL_SEC = 300
+ADMIT_PASS_SEC = 600
 
 _ATTACK_TOOL_UA_TOKENS = (
     "hydra", "thc-hydra", "medusa", "ncrack", "patator",
@@ -657,7 +664,7 @@ def block_attack_tools_and_leaks():
     with _OPS_LOCK:
         _OPS_STATS["requests_total"] += 1
 
-    if request.path == "/health" or request.path.startswith("/static/"):
+    if request.path == "/health" or request.path.startswith("/static/") or request.path.startswith("/api/queue/"):
         return
 
     ip = _client_ip()
@@ -735,6 +742,104 @@ def block_attack_tools_and_leaks():
             code=403,
             message="Exploit payload blocked. Automated scanning activity has been banned.",
         ), 403
+
+
+def _sign_admit_cookie(ip: str, exp_ts: int) -> str:
+    secret = (app.secret_key or "rockbank-admit-key").encode("utf-8")
+    sig = hmac.new(secret, f"admit:{ip}:{exp_ts}".encode("utf-8"), hashlib.sha256).hexdigest()[:24]
+    return f"{exp_ts}.{sig}"
+
+
+def _has_valid_admit_cookie(ip: str) -> bool:
+    raw = (request.cookies.get("bam_admit") or "").strip()
+    if "." not in raw:
+        return False
+    exp_s, sig = raw.split(".", 1)
+    try:
+        exp_ts = int(exp_s)
+    except ValueError:
+        return False
+    if exp_ts < int(time.time()):
+        return False
+    expected = _sign_admit_cookie(ip, exp_ts).split(".", 1)[1]
+    return hmac.compare_digest(sig, expected)
+
+
+def _prune_expired_queue_locked(now_ts: float):
+    stale = [k for k, v in _QUEUE_TICKETS.items() if now_ts - v["ts"] > QUEUE_TICKET_TTL_SEC]
+    for k in stale:
+        _QUEUE_TICKETS.pop(k, None)
+    while len(_QUEUE_TICKETS) > MAX_QUEUE_SIZE:
+        _QUEUE_TICKETS.popitem(last=False)
+
+
+@app.before_request
+def enforce_admission_queue():
+    path = request.path or "/"
+    if (
+        path == "/health"
+        or path == "/ops"
+        or path.startswith("/static/")
+        or path.startswith("/api/queue/")
+        or path.startswith("/api/support-tickets")
+    ):
+        return
+
+    max_slots = int(os.environ.get("MAX_CONCURRENT_SLOTS", "14"))
+    if max_slots < 0:
+        return
+
+    ip = _client_ip()
+    has_pass = _has_valid_admit_cookie(ip)
+    now_ts = time.time()
+
+    with _QUEUE_LOCK:
+        _prune_expired_queue_locked(now_ts)
+        active = _QUEUE_STATE["active"]
+        admit_immediately = active < max_slots or (has_pass and active < max_slots + 6)
+        if admit_immediately:
+            _QUEUE_STATE["active"] += 1
+            _QUEUE_STATE["admitted_total"] += 1
+            g._admit_slot_held = True
+            return
+
+        req_tid = re.sub(r"[^A-Za-z0-9_-]", "", (request.cookies.get("bam_q_tid") or ""))[:32]
+        if req_tid and req_tid in _QUEUE_TICKETS:
+            tid = req_tid
+            _QUEUE_TICKETS[tid]["ts"] = now_ts
+        else:
+            tid = secrets.token_urlsafe(12)
+            _QUEUE_TICKETS[tid] = {"ts": now_ts, "ip": ip}
+        pos = list(_QUEUE_TICKETS.keys()).index(tid) + 1
+        waiting_total = len(_QUEUE_TICKETS)
+
+    raw_next = request.path if request.method != "GET" else (request.full_path.rstrip("?") or request.path)
+    target_path = _safe_next_url(raw_next, "/dashboard")
+    est_sec = max(2, pos * 2)
+    resp = make_response(
+        render_template(
+            "waiting_room.html",
+            tid=tid,
+            position=pos,
+            waiting_total=waiting_total,
+            target_path=target_path,
+            est_sec=est_sec,
+        ),
+        200,
+    )
+    resp.set_cookie("bam_q_tid", tid, max_age=QUEUE_TICKET_TTL_SEC, httponly=True, samesite="Lax")
+    resp.headers["Retry-After"] = "3"
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+    return resp
+
+
+@app.teardown_request
+def release_admission_slot(exc=None):
+    if getattr(g, "_admit_slot_held", False):
+        g._admit_slot_held = False
+        with _QUEUE_LOCK:
+            if _QUEUE_STATE["active"] > 0:
+                _QUEUE_STATE["active"] -= 1
 
 
 @app.before_request
@@ -2623,6 +2728,9 @@ def health():
         waf_blocks = _OPS_STATS["waf_blocks"]
         flood_blocks = _OPS_STATS["flood_blocks"]
         uptime_sec = int(now_ts - _OPS_STATS["started_at"])
+    with _QUEUE_LOCK:
+        active_slots = _QUEUE_STATE["active"]
+        queued_waiting = len(_QUEUE_TICKETS)
     code = 200 if db_ok else 503
     return {
         "status": "ok" if db_ok else "degraded",
@@ -2633,9 +2741,64 @@ def health():
         "waf_blocks": waf_blocks,
         "flood_blocks": flood_blocks,
         "active_bans": active_bans,
+        "active_slots": active_slots,
+        "queued_waiting": queued_waiting,
         "pool": get_pool_stats(),
         "cloud_sandbox": os.environ.get("ROCKBANK_CLOUD_SANDBOX", "0") == "1",
     }, code
+
+
+@app.route("/api/queue/status")
+def api_queue_status():
+    tid = re.sub(r"[^A-Za-z0-9_-]", "", (request.args.get("tid") or request.cookies.get("bam_q_tid") or ""))[:32]
+    target = _safe_next_url(request.args.get("next", "/dashboard"), "/dashboard")
+    max_slots = int(os.environ.get("MAX_CONCURRENT_SLOTS", "14"))
+    now_ts = time.time()
+    ip = _client_ip()
+
+    with _QUEUE_LOCK:
+        _prune_expired_queue_locked(now_ts)
+        if not tid or tid not in _QUEUE_TICKETS:
+            tid = secrets.token_urlsafe(12)
+            _QUEUE_TICKETS[tid] = {"ts": now_ts, "ip": ip}
+        else:
+            _QUEUE_TICKETS[tid]["ts"] = now_ts
+
+        keys = list(_QUEUE_TICKETS.keys())
+        pos = keys.index(tid) + 1
+        waiting_total = len(keys)
+        active = _QUEUE_STATE["active"]
+        free_slots = max(0, max_slots - active)
+        if active < max_slots and pos <= max(1, free_slots):
+            _QUEUE_TICKETS.pop(tid, None)
+            _QUEUE_STATE["queued_served"] += 1
+            exp_ts = int(now_ts) + ADMIT_PASS_SEC
+            token = _sign_admit_cookie(ip, exp_ts)
+            resp = make_response(
+                json.dumps({"ready": True, "position": 0, "redirect_to": target}),
+                200,
+                {"Content-Type": "application/json", "Cache-Control": "no-store"},
+            )
+            resp.set_cookie(
+                "bam_admit",
+                token,
+                max_age=ADMIT_PASS_SEC,
+                httponly=True,
+                samesite="Lax",
+                secure=os.environ.get("PLATFORM_COOKIE_SECURE", "0") == "1",
+            )
+            resp.delete_cookie("bam_q_tid")
+            return resp
+
+    return {
+        "ready": False,
+        "tid": tid,
+        "position": pos,
+        "waiting_total": waiting_total,
+        "active_slots": active,
+        "est_sec": max(2, pos * 2),
+        "retry_ms": 2500,
+    }, 200
 
 
 @app.route("/ops")

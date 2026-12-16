@@ -463,3 +463,22 @@ a.user-chip:hover,a.user-chip.active{border-color:rgba(244,63,94,.45);background
 .bam-hero-emblem{filter:drop-shadow(0 0 22px rgba(244,63,94,.22)) drop-shadow(0 0 24px rgba(56,189,248,.14));animation:bamPulse 4.2s ease-in-out infinite}
 .bam-hero-emblem img{width:174px;height:174px;object-fit:contain;display:block}
 @keyframes bamPulse{0%,100%{filter:drop-shadow(0 0 12px rgba(244,63,94,.24))}50%{filter:drop-shadow(0 0 22px rgba(139,92,246,.42))}}
+
+/* ---- Skeleton Traffic Waiting Room & Rotating Cyber Spinner ---- */
+.q-stage{position:relative;max-width:960px;margin:26px auto;padding:18px;min-height:460px;display:flex;align-items:center;justify-content:center}
+.q-skeleton-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:12px;opacity:.45;pointer-events:none}
+.q-skel-card{border-radius:16px;background:#0C1018;border:1px solid rgba(255,255,255,.05);padding:20px;display:flex;flex-direction:column;gap:14px}
+.q-skel-line{height:14px;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.04) 25%,rgba(56,189,248,.11) 50%,rgba(255,255,255,.04) 75%);background-size:200% 100%;animation:qShimmer 1.6s infinite linear}
+.q-skel-line.w-35{width:35%}.q-skel-line.w-40{width:40%}.q-skel-line.w-50{width:50%}.q-skel-line.w-55{width:55%}.q-skel-line.w-65{width:65%}.q-skel-line.w-70{width:70%}.q-skel-line.w-80{width:80%}.q-skel-line.w-85{width:85%}.q-skel-line.w-90{width:90%}
+.q-modal{position:relative;z-index:2;max-width:500px;width:100%;text-align:center;padding:30px 26px;background:rgba(10,13,20,.94);backdrop-filter:blur(16px);border:1px solid rgba(56,189,248,.28);box-shadow:0 24px 70px rgba(0,0,0,.78)}
+.q-spinner-wrap{position:relative;width:96px;height:96px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center}
+.q-ring-outer,.q-ring-inner{position:absolute;inset:0;border-radius:50%;border:3px solid transparent}
+.q-ring-outer{border-top-color:#38BDF8;border-right-color:#8B5CF6;animation:qSpin 1.1s linear infinite}
+.q-ring-inner{inset:8px;border-bottom-color:#F43F5E;border-left-color:#38BDF8;animation:qSpinRev 1.6s linear infinite}
+.q-logo{width:46px;height:46px;object-fit:contain;display:block}
+.q-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.q-stat-box{padding:10px 8px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;gap:4px}
+@keyframes qSpin{to{transform:rotate(360deg)}}
+@keyframes qSpinRev{to{transform:rotate(-360deg)}}
+@keyframes qShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (max-width:740px){.q-skeleton-grid{grid-template-columns:1fr}.q-stats-row{grid-template-columns:1fr}}

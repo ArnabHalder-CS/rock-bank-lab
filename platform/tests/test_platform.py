@@ -1152,6 +1152,41 @@ def test_l7_flood_shield_ops_monitor_and_pg_pool(pclient, monkeypatch):
     assert created_raw[0].rollbacks >= 2
 
 
+def test_virtual_waiting_room_queue_and_admission_pass(pclient, monkeypatch):
+    c, app_mod = pclient
+
+    # 1. Under saturated server slots (MAX_CONCURRENT_SLOTS=0), render skeleton spinner waiting room without DB/500 crash
+    monkeypatch.setenv("MAX_CONCURRENT_SLOTS", "0")
+    r_q = c.get("/labs")
+    assert r_q.status_code == 200
+    q_html = r_q.data.decode("utf-8")
+    assert "TRAFFIC ADMISSION QUEUE" in q_html and "q-skeleton-grid" in q_html and "queue.js" in q_html
+    assert "Retry-After" in r_q.headers
+
+    # Extract ticket id and verify polling while saturated stays safely in queue (no open-redirect)
+    m_tid = re.search(r'data-tid="([^"]+)"', q_html)
+    assert m_tid is not None
+    tid = m_tid.group(1)
+    r_poll_wait = c.get(f"/api/queue/status?tid={tid}&next=https://evil.example/")
+    assert r_poll_wait.status_code == 200
+    wait_data = r_poll_wait.get_json()
+    assert wait_data["ready"] is False and wait_data["position"] == 1
+
+    # /health telemetry includes active_slots and queued_waiting safely
+    h_json = c.get("/health").get_json()
+    assert h_json["active_slots"] == 0 and h_json["queued_waiting"] >= 1
+
+    # 2. As soon as capacity opens up, polling advances ticket -> issues signed bam_admit pass & redirects cleanly to /labs
+    monkeypatch.setenv("MAX_CONCURRENT_SLOTS", "14")
+    r_poll_go = c.get(f"/api/queue/status?tid={tid}&next=https://evil.example/")
+    assert r_poll_go.status_code == 200
+    go_data = r_poll_go.get_json()
+    assert go_data["ready"] is True and go_data["redirect_to"] == "/dashboard"
+    assert "bam_admit=" in " ".join(r_poll_go.headers.getlist("Set-Cookie"))
+    assert app_mod._QUEUE_STATE["active"] == 0
+
+
+
 
 
 
