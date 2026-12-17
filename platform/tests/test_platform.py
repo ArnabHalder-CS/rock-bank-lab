@@ -1920,9 +1920,18 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
         follow_redirects=False,
     )
     assert r_show_login.status_code == 302
-    assert b"20 / 20" in c_show.get("/dashboard").data
+    r_show_dash = c_show.get("/dashboard")
+    assert b"20 / 20" in r_show_dash.data
+    assert b"top-profile-pill" in r_show_dash.data and b"My Profile" in r_show_dash.data and b"sidebar-footer" in r_show_dash.data
     assert b"28 / 28" in c_show.get("/targets").data
     assert b"Certified (100%)" in c_show.get("/exams").data
+
+    r_css = c_show.get("/static/css/platform.css")
+    assert r_css.status_code == 200 and b"overflow-y:auto" in r_css.data
+
+    c_anon = app_mod.app.test_client()
+    r_login_page = c_anon.get("/login")
+    assert r_login_page.status_code == 200 and b"Create New Student Account (Sign Up)" in r_login_page.data
 
 
 

@@ -11,8 +11,8 @@
 <meta property="og:site_name" content="BE A MASTERMIND — ROCK BANK LAB">
 <link rel="author" href="https://github.com/ArnabHalder-CS">
 <link rel="alternate" type="text/plain" title="LLMs Context" href="{{ url_for('academy_llms_txt') }}">
-<link rel="icon" type="image/png" href="{{ url_for('static', filename='bam-brand.png', v='20261216c') }}">
-<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v='20261216c') }}">
+<link rel="icon" type="image/png" href="{{ url_for('static', filename='bam-brand.png', v='20261217b') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/platform.css', v='20261217b') }}">
 </head>
 <body>
 {% if u %}
@@ -87,6 +87,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Export Lab Report
       </a>
+      <a class="side-link {{ 'active' if active_nav == 'profile' }}" href="{{ url_for('profile') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        My Profile
+      </a>
       <a class="side-link" href="https://be-a-mastermind.onrender.com/support.html" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         Support Desk
@@ -125,6 +129,14 @@
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             {% if unread_notifications > 0 %}<span class="notif-badge">{{ unread_notifications }}</span>{% endif %}
           </a>
+          <a class="top-pill top-profile-pill {{ 'badge-blue' if active_nav == 'profile' }}" href="{{ url_for('profile') }}" title="Open Profile &amp; Progress">
+            <span class="top-avatar-mini">{% if u.avatar_url %}<img src="{{ u.avatar_url }}" alt="">{% else %}{{ u.full_name[:2].upper() }}{% endif %}</span>
+            <span class="top-profile-label">Profile</span>
+          </a>
+          <form method="post" action="{{ url_for('logout') }}" style="margin:0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit" title="Sign out or switch accounts">Log out</button>
+          </form>
           <a class="btn btn-orange btn-sm" href="{{ url_for('attack_box') }}">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><polyline points="8 21 16 21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
             Attack Box
@@ -148,7 +160,7 @@
   <header class="auth-nav">
     <a class="sidebar-brand" style="border:none;margin:0;padding:0" href="{{ url_for('home') }}">
       <img class="bam-live-mark" src="{{ url_for('static', filename='bam-brand.png') }}" alt="BAM" width="42" height="42">
-      <div class="brand-text">BE A MASTERMIND<span>// ROCK BANK LAB</span></div>
+      <div class="brand-text">BE A MASTERMIND<span>// CYBER ACADEMY</span></div>
     </a>
     <div style="display:flex;gap:10px;align-items:center">
       <a class="btn btn-ghost btn-sm" href="{{ url_for('login') }}">Sign In</a>
@@ -166,6 +178,6 @@
   <footer class="footer" style="margin-top:auto">BE A MASTERMIND (ROCK BANK LAB 2.0) &mdash; 100% Online Cloud Cyber Range · Built by <a href="https://arnabhalder-cs.github.io/" target="_blank" rel="noopener">Arnab Halder</a> (<a href="https://www.linkedin.com/in/arnabhalder04" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/ArnabHalder-CS" target="_blank" rel="noopener">GitHub</a>) · <a href="{{ url_for('terms_page') }}">Terms</a> · <a href="https://be-a-mastermind.onrender.com/" target="_blank" rel="noopener">Official Showcase</a> · <a href="mailto:beamastermind.l4b@gmail.com">beamastermind.l4b@gmail.com</a></footer>
 </div>
 {% endif %}
-<script src="{{ url_for('static', filename='js/platform.js', v='20261216c') }}"></script>
+<script src="{{ url_for('static', filename='js/platform.js', v='20261217b') }}"></script>
 </body>
 </html>
