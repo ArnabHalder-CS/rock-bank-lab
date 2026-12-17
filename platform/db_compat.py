@@ -42,6 +42,10 @@ PG_ID_TABLES = {
     "social_likes",
     "social_comments",
     "social_saves",
+    "siem_completions",
+    "target_completions",
+    "exam_attempts",
+    "exam_events",
 }
 
 
@@ -70,6 +74,8 @@ def _replace_qmarks(sql: str) -> str:
             in_quote = not in_quote
         elif ch == "?" and not in_quote:
             out.append("%s")
+        elif ch == "%":
+            out.append("%%")
         else:
             out.append(ch)
         i += 1

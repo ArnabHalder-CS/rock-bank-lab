@@ -560,13 +560,15 @@ def _seed_showcase_account(c, default_cohort: int, now: str):
                 "(user_id, exam_slug, attempt_number, attempt_seed, payload_json, solved_stages_json, "
                 "status, fail_reason, score_pct, proctored_mode, strikes_json, camera_verified, "
                 "started_ts, expires_ts, completed_ts, retry_after_ts, locked_permanent, created_at) "
-                "VALUES (?, ?, 1, ?, ?, ?, 'PASSED', 'Passed All 4 Stages (100%)', 100, 'proctored', '{\"focus\":0,\"camera\":0}', 1, ?, ?, ?, 0, 0, ?)",
+                "VALUES (?, ?, 1, ?, ?, ?, 'PASSED', ?, 100, 'proctored', ?, 1, ?, ?, ?, 0, 0, ?)",
                 (
                     uid,
                     ex_slug,
                     seed,
                     json.dumps(payload),
                     json.dumps([st.get("id") for st in payload.get("stages", [])] or ["s1", "s2", "s3", "s4"]),
+                    "Passed All 4 Stages (100%)",
+                    '{"focus":0,"camera":0}',
                     now_ts - 1800,
                     now_ts + 1800,
                     now_ts - 120,

@@ -633,6 +633,8 @@ def test_db_compat_sql_helpers():
     import db_compat
 
     assert db_compat._replace_qmarks("SELECT * FROM t WHERE a=? AND b='x?' AND c=?") == "SELECT * FROM t WHERE a=%s AND b='x?' AND c=%s"
+    assert db_compat._replace_qmarks("INSERT INTO t VALUES (?, '100%')") == "INSERT INTO t VALUES (%s, '100%%')"
+    assert "exam_attempts" in db_compat.PG_ID_TABLES
     assert not db_compat.is_postgres_enabled()
 
 
