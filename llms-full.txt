@@ -14,12 +14,11 @@ BE A MASTERMIND is an interactive cybersecurity education platform paired with *
 1. **Hardened Student Academy (`/`):** Authenticated student portal with `bcrypt` auth, Google OAuth 2.0, Career Paths, Browser DevTools & Burp Suite walkthroughs, flag verification, Instagram-style Community & DMs, Leaderboard, Streaks, and Cryptographic Completion Certificates (3D metallic crests, live QR, Code-128 optical barcode, HMAC signature).
 2. **Isolated Banking Target (`/bank`):** Intentionally vulnerable retail-banking simulation supporting per-visitor sandbox state so learners practise SQLi, IDOR/BOLA, XSS, CSRF, SSRF, JWT, Race Conditions, XXE, Deserialization, and Business Logic vulnerabilities safely.
 
-## The 20 Security Objectives
-- **Foundation (01–05):** SQL Injection, IDOR / BOLA, Broken Access Control, Privilege Escalation, Stored XSS.
-- **Practitioner (06–10):** Reflected XSS, CSRF, SSRF, Path Traversal, Weak Authentication.
-- **Advanced (11–15):** Session Management Weakness, JWT Validation Weakness, Mass Assignment, Insecure File Upload, Race Condition.
-- **Expert (16–20):** Rate Limiting Weakness, Open Redirect, XXE, Insecure Deserialization, Business Logic & Sensitive Information Exposure.
+## Multi-Range Curriculum (62+ Active Labs)
+- **ROCK Bank (01–20):** SQLi, IDOR, Broken Access Control, Privilege Escalation, XSS, CSRF, SSRF, Path Traversal, Weak Auth, Session Mgmt, JWT, Mass Assignment, File Upload, Race Condition, Rate Limiting, Open Redirect, XXE, Deserialization, Business Logic.
+- **CartKart E-Commerce Store (14 Labs):** Price Tampering, Coupon Stacking, GraphQL Introspection, NoSQL `$ne`, Prototype Pollution, Web Cache Poisoning, Permissive CORS, CRLF Split, Invoice SSRF, Payout Address CSRF, Cashback Race Condition, Order Receipt IDOR, Seller XML XXE, Stored Review XSS.
+- **NexusCorp Workplace Portal (20 Labs):** Pre-Auth SSO Session Fixation, OWASP API1 BOLA, API5 BFLA, SSTI, OAuth2 `redirect_uri`, SAML Comment Split, Host Header Reset, Verb Tampering, XPath Injection, Command Injection, Zip-Slip, YAML Deserialization, JWT `kid`, MFA Bypass, OTP Predict, Cloud Takeover, WebSocket Hijack, Batch Abuse, CL.TE Smuggling, Exposed `.git`.
+- **SOC Blue Team & Phishing Defense (8 Labs):** DMARC/DKIM Email Header Forensics, Lookalike Domains, Malicious Macro `.xlsm`, Brute-Force Triage, WAF Bypass Audit, DNS C2 Tunneling, Kubernetes Escape Audit, Ransomware IR Containment.
 
-## Upcoming Tracks
-- **SOC Blue Team Track:** SIEM Alert Triage, Log Hunting, and Incident Response scenarios.
-- **Advanced Offensive Track:** GraphQL Introspection & Batch Abuse and Server-Side Template Injection (SSTI).
+## Upcoming Academy Books
+- Digital Forensics & DFIR, Networking & OS Security, Python for Cybersecurity, Ethical Hacking Mastery.

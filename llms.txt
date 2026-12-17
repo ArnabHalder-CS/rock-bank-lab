@@ -13,9 +13,9 @@
 - **Deployment Model:** 100% Online Cloud Platform (Zero downloads, zero local ports required)
 
 ## Core Pages
-- [Home & 20-Objective Curriculum](https://be-a-mastermind.onrender.com/): Complete overview of all 20 OWASP-aligned web penetration testing labs, career paths, and live cloud access.
+- [Home & Multi-Range Curriculum](https://be-a-mastermind.onrender.com/): Complete overview of 62+ labs across ROCK Bank, CartKart Store, NexusCorp Enterprise, SOC Phishing Defense & Proctored Role Exams.
 - [Customer Service & Ticket Desk](https://be-a-mastermind.onrender.com/support.html): Automated ticket generator (`RBL-...`) and direct developer contact.
-- [Release Notes v2.0.0](https://be-a-mastermind.onrender.com/docs/release-notes.html): Live cloud features, certificate system, and upcoming SOC Blue Team track.
+- [Release Notes v2.0.0](https://be-a-mastermind.onrender.com/docs/release-notes.html): Live multi-range cyber academy features, verified credentials, and upcoming specialization books.
 - [Lab Safety Policy](https://be-a-mastermind.onrender.com/legal/lab-safety.html): Ethical rules of engagement and Academy vs `/bank` sandbox boundaries.
 - [Terms and Conditions](https://be-a-mastermind.onrender.com/legal/terms.html): Educational terms and credential verification scope.
 - [Privacy Policy](https://be-a-mastermind.onrender.com/legal/privacy.html): Data handling policy and zero real banking data policy.

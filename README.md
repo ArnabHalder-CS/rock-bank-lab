@@ -5,8 +5,8 @@
 </p>
 
 <p align="center">
-  <strong>Official Product Showcase, Cloud Cyber Range &amp; Documentation Hub • v2.0.0</strong><br />
-  <em>20 Vulnerabilities • 100% Online • Zero Installation • Built by <a href="https://github.com/ArnabHalder-CS">Arnab Halder</a></em>
+  <strong>Official Product Showcase, Multi-Range Cyber Academy &amp; Documentation Hub • v2.0.0</strong><br />
+  <em>62+ Labs Across 4 Environments • Red + SOC Blue Team • Proctored Role Exams • Built by <a href="https://github.com/ArnabHalder-CS">Arnab Halder</a></em>
 </p>
 
 <p align="center">

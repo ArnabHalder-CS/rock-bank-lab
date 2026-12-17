@@ -222,7 +222,7 @@ window.ROCK_BANK_DATA = {
     {
       type: "CLOUD",
       title: "Launch Online Academy",
-      desc: "Open the live BE A MASTERMIND Cyber Range, register your free student account, and start solving all 20 objectives immediately.",
+      desc: "Open the live BE A MASTERMIND Cyber Academy, register free, and explore 62+ hands-on labs across Web, E-Commerce, Enterprise APIs & SOC Defense.",
       status: "available",
       href: "https://rockbank-academy.onrender.com/",
       external: true,
@@ -240,7 +240,7 @@ window.ROCK_BANK_DATA = {
     {
       type: "METHOD",
       title: "Browser, DevTools & Burp Guides",
-      desc: "Step-by-step GUI pentesting walkthroughs (Chrome F12 DevTools, Burp Suite, and curl equivalents) for all 20 challenges.",
+      desc: "Domain-tabbed walkthroughs (Chrome DevTools, Burp Suite, curl & SOC triage) for all 62+ Academy challenges.",
       status: "available",
       href: "https://rockbank-academy.onrender.com/solutions",
       external: true,
@@ -266,7 +266,7 @@ window.ROCK_BANK_DATA = {
     {
       type: "CHANGELOG",
       title: "Release Notes",
-      desc: "Platform overview, cloud architecture notes, and upcoming SOC Blue Team + Advanced lab expansion roadmap.",
+      desc: "Platform overview, multi-range cloud changelog, and upcoming Digital Forensics, Python & Ethical Hacking books.",
       status: "available",
       href: "docs/release-notes.html",
       ctaLabel: "Read Release Notes ↗"
