@@ -574,21 +574,6 @@
   }
   drawCertificate();
 
-  var fileInput = document.getElementById("canva-file-input");
-  if (fileInput) {
-    fileInput.addEventListener("change", function (ev) {
-      var file = ev.target.files && ev.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        var img = new Image();
-        img.onload = function () { customBgImg = img; drawCertificate(); };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
   var themeBtn = document.getElementById("btn-theme-toggle");
   if (themeBtn) {
     themeBtn.addEventListener("click", function (e) {
