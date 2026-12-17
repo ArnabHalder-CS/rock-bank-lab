@@ -4304,13 +4304,17 @@ def solutions():
             if diff_filter and t["difficulty"] != diff_filter:
                 continue
             tsol = t.get("solution", {})
+            bsteps = _fmt(tsol.get("browser_steps", ""))
+            cscript = _fmt(tsol.get("console_script", ""))
             walk = _fmt(tsol.get("walkthrough", ""))
             cmd = _fmt(tsol.get("command", ""))
-            if q and q not in " ".join([t["title"], t["category"], t["target_route"], walk, cmd]).lower():
+            if q and q not in " ".join([t["title"], t["category"], t["target_route"], bsteps, walk, cmd]).lower():
                 continue
             target_items.append({
                 **t,
                 "done": t["slug"] in t_done,
+                "browser_steps": bsteps,
+                "console_script": cscript,
                 "walkthrough": walk,
                 "command": cmd,
             })
@@ -4330,6 +4334,7 @@ def solutions():
                 "walkthrough": walk,
             })
 
+    display_target_base = academy_base if tab in ("cartkart", "nexuscorp") else target_base
     return render_template(
         "solutions.html",
         tab=tab,
@@ -4337,7 +4342,7 @@ def solutions():
         target_items=target_items,
         soc_items=soc_items,
         all_objectives=OBJECTIVES,
-        target_base=target_base,
+        target_base=display_target_base,
         stats=stats,
         diff_filter=diff_filter,
         q=request.args.get("q", "").strip(),
@@ -4523,10 +4528,14 @@ def academy_indexnow_key():
 def handle_404(err):
     ip = _client_ip()
     raw_path = (request.path or "/").lower()
-    if not _is_benign_wellknown_or_asset(raw_path) and not raw_path.startswith("/exam-target/"):
+    if not _is_benign_wellknown_or_asset(raw_path) and not raw_path.startswith(("/exam-target/", "/shop/", "/corp/")):
         _record_window(_SCAN_404, ip, 60)
         if len(_SCAN_404.get(ip, [])) >= 20:
             _ban_ip(ip)
+    if raw_path.startswith("/shop/"):
+        return render_template("shop_portal.html", page="not_found", path=request.path), 404
+    if raw_path.startswith("/corp/"):
+        return render_template("corp_portal.html", page="not_found", path=request.path), 404
     return render_template("error.html", code=404, message="Page not found."), 404
 
 

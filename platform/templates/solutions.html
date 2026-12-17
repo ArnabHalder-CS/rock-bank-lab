@@ -46,6 +46,9 @@
     </div>
     <a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}" target="_blank" rel="noopener">Open CartKart Store &rarr;</a>
   </div>
+  <div class="muted" style="font-size:12px;margin-top:10px">
+    Tip: Every <strong>F12 Console</strong> snippet below runs right inside your CartKart browser tab (press <code>F12</code> &rarr; <strong>Console</strong>). Live Target Base: <code>{{ target_base }}</code>. On Windows PowerShell, use <code>curl.exe</code> instead of <code>curl</code>.
+  </div>
 </div>
 {% elif tab == 'nexuscorp' %}
 <div class="panel" style="border-color:rgba(167,139,250,.35);background:linear-gradient(135deg,rgba(167,139,250,.08),rgba(14,20,32,.95))">
@@ -55,6 +58,9 @@
       <div style="margin-top:4px;font-size:14px">NexusCorp Workplace runs independently with its own SSO, APIs, YAML parser, and CI portal.</div>
     </div>
     <a class="btn btn-orange btn-sm" href="{{ url_for('corp_home') }}" target="_blank" rel="noopener">Open NexusCorp Portal &rarr;</a>
+  </div>
+  <div class="muted" style="font-size:12px;margin-top:10px">
+    Tip: Every <strong>F12 Console</strong> snippet below runs right inside your NexusCorp browser tab (press <code>F12</code> &rarr; <strong>Console</strong>). Live Target Base: <code>{{ target_base }}</code>. On Windows PowerShell, use <code>curl.exe</code> instead of <code>curl</code>.
   </div>
 </div>
 {% else %}
@@ -165,10 +171,23 @@
       </div>
     </div>
 
-    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Official Exploit Methodology</div>
+    {% if item.browser_steps %}
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Browser / DevTools Method (No Extra Software Needed)</div>
+    <pre class="cmd-pre" style="margin-bottom:12px;color:#E2E8F0;background:#0E1420;padding:12px 14px;white-space:pre-wrap">{{ item.browser_steps }}</pre>
+    {% endif %}
+
+    {% if item.console_script %}
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">1-Paste Browser Console (F12 &rarr; Console on {{ item.app_name }} Tab)</div>
+    <div class="cmd-wrap" style="margin-bottom:12px">
+      <pre class="cmd-pre" id="console-{{ item.slug }}" style="color:#7DD3FC">{{ item.console_script }}</pre>
+      <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="console-{{ item.slug }}">Copy JS</button>
+    </div>
+    {% endif %}
+
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Why This Bug Works</div>
     <p style="margin-top:0;margin-bottom:12px;color:#CBD5E1;line-height:1.6">{{ item.walkthrough }}</p>
 
-    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Reference Payload / Command ({{ target_base }})</div>
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Terminal Command (Live Target: {{ target_base }})</div>
     <div class="cmd-wrap">
       <pre class="cmd-pre" id="cmd-{{ item.slug }}">{{ item.command }}</pre>
       <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="cmd-{{ item.slug }}">Copy Cmd</button>

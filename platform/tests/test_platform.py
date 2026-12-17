@@ -1959,6 +1959,49 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
     r_login_page = c_anon.get("/login")
     assert r_login_page.status_code == 200 and b"Create New Student Account (Sign Up)" in r_login_page.data
 
+    # 9. Browser HTML hardening, non-crashing malformed inputs, 404 isolation, no hint spoilers, and 3-method Solutions
+    html_hdrs = {"Accept": "text/html,application/xhtml+xml"}
+    for html_post_url, payload, must_have in (
+        ("/shop/graphql", {"query": "mutation { claimVendorRebate }"}, b"CartKart Product GraphQL Explorer"),
+        ("/shop/flash-search", {"vip_pin": "1234"}, b"VIP Flash-Sale Hardware Vault"),
+        ("/shop/prefs/merge", {"payload": '{"__proto__":{"isAdmin":true}}'}, b"Storefront User Preferences"),
+        ("/corp/netops/ping", {"host": "10.0.0.1; id"}, b"NetOps Gateway Ping Diagnostics"),
+        ("/corp/ad-lookup", {"uid": "' or '1'='1"}, b"Active Directory XPath Lookup"),
+        ("/corp/contracts/extract", {"entry_path": "../../config/override.json"}, b"Vendor Contract Archive Extractor"),
+        ("/corp/build-meta", {"probe": ".git/HEAD"}, b"CI_DEPLOY_SECRET="),
+    ):
+        r_html = c_show.post(html_post_url, data=payload, headers=html_hdrs)
+        assert b"<!doctype html>" in r_html.data.lower()
+        assert must_have in r_html.data
+        assert b"// CYBER ACADEMY" not in r_html.data
+
+    r_bad_batch = c_show.post("/corp/api/v1/batch", data={"count": "abc"}, headers=html_hdrs)
+    assert r_bad_batch.status_code == 400 and b"Invalid batch count" in r_bad_batch.data
+    assert b"<!doctype html>" in r_bad_batch.data.lower()
+
+    r_audit_403 = c_show.get("/corp/audit/export", headers=html_hdrs)
+    assert r_audit_403.status_code == 403
+    assert b"Compliance Audit Export" in r_audit_403.data
+    assert b"Wait" not in r_audit_403.data and b"method overrides" not in r_audit_403.data.lower()
+
+    # 25+ 404s on /shop/* or /corp/* must return standalone 404s and NOT trigger Academy IP ban
+    for i in range(15):
+        rs = c_show.get(f"/shop/fuzz-missing-{i}", headers=html_hdrs)
+        rc = c_show.get(f"/corp/fuzz-missing-{i}", headers=html_hdrs)
+        assert rs.status_code == 404 and b"Storefront Page Not Found" in rs.data
+        assert rc.status_code == 404 and b"Workplace Resource Not Found" in rc.data
+    assert c_show.get("/dashboard").status_code == 200
+
+    for sol_tab in ("cartkart", "nexuscorp"):
+        r_sol_tab = c_show.get(f"/solutions?tab={sol_tab}")
+        assert r_sol_tab.status_code == 200
+        assert b"Browser / DevTools Method (No Extra Software Needed)" in r_sol_tab.data
+        assert b"1-Paste Browser Console" in r_sol_tab.data
+        assert b"Copy JS" in r_sol_tab.data
+        assert b"Why This Bug Works" in r_sol_tab.data
+        assert b"{BASE}" not in r_sol_tab.data
+
+
 
 
 
