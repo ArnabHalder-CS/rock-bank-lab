@@ -1270,7 +1270,7 @@ def _issue_platform_session(user_id: int) -> str:
     session["sid"] = sid
     session["ua_hash"] = ua_hash
     session["_last_activity_ts"] = now_ts
-    session.permanent = True
+    session.permanent = False
     get_csrf_token()
     return sid
 

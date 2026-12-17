@@ -131,7 +131,7 @@
           </a>
           <a class="top-pill top-profile-pill {{ 'badge-blue' if active_nav == 'profile' }}" href="{{ url_for('profile') }}" title="Open Profile &amp; Progress">
             <span class="top-avatar-mini">{% if u.avatar_url %}<img src="{{ u.avatar_url }}" alt="">{% else %}{{ u.full_name[:2].upper() }}{% endif %}</span>
-            <span class="top-profile-label">Profile</span>
+            <span class="top-profile-label">@{{ u.username }} &middot; Profile</span>
           </a>
           <form method="post" action="{{ url_for('logout') }}" style="margin:0">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

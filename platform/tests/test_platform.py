@@ -1922,9 +1922,11 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
         follow_redirects=False,
     )
     assert r_show_login.status_code == 302
+    session_cookies = [sc for sc in r_show_login.headers.getlist("Set-Cookie") if sc.startswith("rockbank_platform_session=")]
+    assert session_cookies and "Expires=" not in session_cookies[0] and "Max-Age=" not in session_cookies[0]
     r_show_dash = c_show.get("/dashboard")
     assert b"20 / 20" in r_show_dash.data
-    assert b"top-profile-pill" in r_show_dash.data and b"My Profile" in r_show_dash.data and b"sidebar-footer" in r_show_dash.data
+    assert b"top-profile-pill" in r_show_dash.data and b"@arnab.showcase" in r_show_dash.data and b"My Profile" in r_show_dash.data and b"sidebar-footer" in r_show_dash.data
     assert b"28 / 28" in c_show.get("/targets").data
     assert b"Certified (100%)" in c_show.get("/exams").data
 
