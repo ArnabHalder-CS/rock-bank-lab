@@ -21,6 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 EDUCATIONAL SAFETY NOTICE:
-The `bank/` module intentionally implements security vulnerabilities for controlled
-educational study. Run exclusively on loopback (127.0.0.1) or an isolated Host-Only
-virtual network. Never deploy on public or untrusted networks.
+The vulnerable target sandboxes (`bank/` and `/shop/` / `/corp/` inside `platform/targets_apps.py`)
+intentionally implement security vulnerabilities for controlled educational study. Run exclusively
+on loopback (127.0.0.1), an isolated Host-Only virtual network, or the official sandboxed cloud runtime.
+Never deploy vulnerable target routes inside production applications or attack unauthorized external systems.

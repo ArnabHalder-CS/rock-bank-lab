@@ -454,7 +454,7 @@
     ctx.fillText(
       isExam
         ? ((certData.proctoredBadge || "PROCTORED // FULLSCREEN + CAMERA VERIFIED") + "  \u00b7  SCORE: " + certData.score + "%")
-        : ("VERIFIED SCORE: " + certData.score + " / " + certData.maxScore + " PTS  \u00b7  ROCK BANK LAB 2.0"),
+        : ("VERIFIED SCORE: " + certData.score + " / " + certData.maxScore + " PTS  \u00b7  BE A MASTERMIND ACADEMY"),
       96, 502, 820
     );
 

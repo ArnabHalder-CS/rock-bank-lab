@@ -6,15 +6,15 @@
   Student / Instructor Browser
        │
        ├──► http://127.0.0.1:5001  ──► platform/app.py (Hardened)
-       │                                ├── platform.db (bcrypt, cohorts, scores)
-       │                                ├── Cookie: rockbank_platform_session (HttpOnly, SameSite=Lax)
-       │                                ├── CSRF Token Validation + CSP Headers
-       │                                └── Student Academy + Instructor Panel (@instructor_required)
+       │                                ├── platform.db / Postgres (bcrypt, cohorts, multi-range progress)
+       │                                ├── Session-only Cookie: rockbank_platform_session (HttpOnly, SameSite=Lax)
+       │                                ├── CSRF Token Validation + Strict CSP + L7 Flood Shield
+       │                                └── Multi-Range Academy (CartKart /shop, NexusCorp /corp, SOC /soc, Role Exams)
        │
        └──► http://127.0.0.1:5000  ──► bank/app.py (Intentionally Vulnerable)
                                         ├── rockbank.db (MD5, accounts, tickets)
                                         ├── Cookie: session (unsigned Base64, intentional)
-                                        └── 20 Vulnerability Objectives across 27 routes
+                                        └── 20 Banking Objectives (part of 62+ total Academy modules)
 ```
 
 ### Why Two Separate Services?

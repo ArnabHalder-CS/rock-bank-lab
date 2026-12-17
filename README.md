@@ -1,4 +1,4 @@
-# BE A MASTERMIND — ROCK BANK LAB 2.0
+# BE A MASTERMIND — Multi-Range Cybersecurity Academy & Lab Platform
 
 <p align="center">
   <img src="platform/static/bam-brand.png" alt="BE A MASTERMIND (BAM) Shield Emblem" width="148" />
@@ -56,13 +56,17 @@
 
 | Credential ID Prefix | Track Name | Scope |
 | :--- | :--- | :--- |
-| **`RBL-...`** (`BAM-VAPT`) | **Web Application VAPT Mastery** | All 20 OWASP Web & API Objectives |
+| **`RBL-...`** (`BAM-VAPT`) | **Web Application VAPT Mastery** | All 20 Core ROCK Bank Web & API Objectives |
+| **`BAM-RTBK-...`** | **Red Team & Offensive VAPT Book** | All 54 Offensive Modules (Bank + CartKart + NexusCorp) |
+| **`BAM-SOCBK-...`** | **SOC Blue Team & Phishing Defense Book** | All 8 Email Phishing, DMARC, DNS C2 & IR Modules |
+| **`BAM-CPT-...`** | **Certified Web & API Penetration Tester** | 60-Min Proctored Black-Box VAPT Role Exam |
+| **`BAM-CSOC-...`** | **Certified SOC Analyst & Responder** | 60-Min Proctored SOC Incident Response Role Exam |
 | **`BAM-SOC-...`** | **SOC Analyst Path** | Threat Triage, Logs & Access Auditing |
 | **`BAM-DEF-...`** | **Junior Web Defense Specialist Path** | Secure Coding, Session & AppSec Hardening |
 | **`BAM-JPT-...`** | **Junior Penetration Tester Path** | Web Exploitation & Reconnaissance VAPT |
 | **`BAM-API-...`** | **Application & API Security Engineer Path** | JWT, SSRF, XXE, Deserialization & Concurrency |
 
-- **Automatic Issuance:** Solving the final lab of any Career Path or all 20 objectives automatically mints and registers the credential in PostgreSQL/SQLite.
+- **Automatic Issuance:** Solving the final lab of any Career Path, Specialization Book, or passing a 60-minute Role Exam automatically mints and registers the credential in PostgreSQL/SQLite.
 - **Checklist & Preview Center:** Per-track live completion checklists (`✓` / `!`), explicit **Generate Certificate** action, and safe watermarked Layout Preview (`?preview=1`) before unlocking.
 - **Verifiable Credentials (`1600×960` Canvas PNG/PDF):** Every issued credential embeds the student's full name, course title, **BE A MASTERMIND** Cybersecurity Academy seal, track-specific 3D crest, **Code-128B optical barcode** + **ISO-18004 QR code** (`platform/cert_codes.py`), and **HMAC-SHA256 signature** verifiable publicly at `/verify/<cert_code>`.
 
