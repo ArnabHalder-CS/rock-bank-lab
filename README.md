@@ -32,9 +32,9 @@ This `website` branch hosts the public showcase and customer support portal for 
 
 | Path | Role |
 | :--- | :--- |
-| `index.html` | Responsive public showcase landing page with creator credit, 20-objective filter, any-device cards, feedback form, and structured JSON-LD metadata |
+| `index.html` | Responsive public showcase landing page with creator credit, 62-module multi-range filter, any-device cards, feedback form, and structured JSON-LD metadata |
 | `support.html` | Automated Customer Service ticket generator (`RBL-...`) and support contact hub |
-| `docs/release-notes.html` | Live cloud v2.0.0 changelog and upcoming SOC / Advanced lab roadmap |
+| `docs/release-notes.html` | Live cloud changelog covering 62+ multi-range modules &amp; upcoming specialization books |
 | `legal/` | Standalone Terms, Privacy Policy, Educational Disclaimer, and Lab Safety Policy pages |
 | `assets/js/` | Objective curriculum catalog (`data.js`) and UI controller (`main.js`) |
 | `release.json` | Cloud release metadata (`author`, `academy_url`, `bank_target_url`, supported platforms) |

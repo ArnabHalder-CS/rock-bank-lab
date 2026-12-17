@@ -22,4 +22,4 @@
 - [Educational Disclaimer](https://be-a-mastermind.onrender.com/legal/disclaimer.html): Clarifies ROCK BANK LAB is an educational simulation, not a real financial institution.
 
 ## Full Specification
-- [Complete Documentation & All 20 Challenges](https://be-a-mastermind.onrender.com/llms-full.txt)
+- [Complete Documentation & All 62 Multi-Range Modules](https://be-a-mastermind.onrender.com/llms-full.txt)

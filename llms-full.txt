@@ -9,10 +9,10 @@
 - **Support Desk:** https://be-a-mastermind.onrender.com/support.html
 
 ## Architecture Overview
-BE A MASTERMIND is an interactive cybersecurity education platform paired with **ROCK BANK LAB**, a realistic simulated Indian retail-banking web application containing 20 OWASP-aligned security challenges. Students launch everything online at https://rockbank-academy.onrender.com/ from any browser (Windows, Kali Linux, Ubuntu, macOS, Chromebook, or Android mobile) without downloading ZIP archives or configuring local servers.
+BE A MASTERMIND is an interactive multi-range cybersecurity education academy built by Arnab Halder spanning **4 isolated environments** and **62+ modules**: **ROCK Bank** (20 Retail Banking flaws), **CartKart Store** (14 E-Commerce SSRF/CSRF/Race/GraphQL labs), **NexusCorp Workplace** (20 Enterprise SSO/SSTI/SAML/API labs), and **SOC Blue Team** (8 Email Phishing, DMARC, Macro & Incident Defense modules), plus 60-min proctored practical role exams (`BAM-CPT` & `BAM-CSOC`). Students launch everything online at https://rockbank-academy.onrender.com/ from any browser (Windows, Kali Linux, Ubuntu, macOS, Chromebook, or Android mobile) without downloading ZIP archives or configuring local servers.
 
-1. **Hardened Student Academy (`/`):** Authenticated student portal with `bcrypt` auth, Google OAuth 2.0, Career Paths, Browser DevTools & Burp Suite walkthroughs, flag verification, Instagram-style Community & DMs, Leaderboard, Streaks, and Cryptographic Completion Certificates (3D metallic crests, live QR, Code-128 optical barcode, HMAC signature).
-2. **Isolated Banking Target (`/bank`):** Intentionally vulnerable retail-banking simulation supporting per-visitor sandbox state so learners practise SQLi, IDOR/BOLA, XSS, CSRF, SSRF, JWT, Race Conditions, XXE, Deserialization, and Business Logic vulnerabilities safely.
+1. **Hardened Student Academy (`/`):** Authenticated student portal with `bcrypt` auth, browser-session-only cookies, 15-min idle logout, Google OAuth 2.0, Specialization Books, Career Paths, tabbed Solution Hub (`/solutions`), Community & DMs, Leaderboard, Streaks, Proctored Role Exams (`/exams`), and Cryptographic Completion Certificates (3D metallic crests, live QR, Code-128 optical barcode, HMAC signature).
+2. **Isolated Target Ranges (`/bank`, `/shop`, `/corp`, `/soc`):** Three deliberately vulnerable simulated web applications plus pure Blue Team Phishing/Incident telemetry sandboxes.
 
 ## Multi-Range Curriculum (62+ Active Labs)
 - **ROCK Bank (01–20):** SQLi, IDOR, Broken Access Control, Privilege Escalation, XSS, CSRF, SSRF, Path Traversal, Weak Auth, Session Mgmt, JWT, Mass Assignment, File Upload, Race Condition, Rate Limiting, Open Redirect, XXE, Deserialization, Business Logic.
