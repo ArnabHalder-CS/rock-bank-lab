@@ -4,7 +4,7 @@
 <div class="section-head" style="margin-bottom:16px">
   <div>
     <h1>Multi-Target Cyber Range</h1>
-    <div class="muted">Four isolated environments with zero duplicate vulnerabilities: ROCK Bank (20 classic OWASP), CartKart Store (8 E-Commerce flaws), NexusCorp Portal (20 Enterprise/API/Cloud labs), and Mastermind Splunk SIEM (12 Blue Team labs).</div>
+    <div class="muted">Four isolated environments with zero duplicate vulnerabilities: ROCK Bank (20 classic OWASP), CartKart Store (8 E-Commerce flaws), NexusCorp Portal (20 Enterprise/API/Cloud labs), and SOC Blue Team Defense (8 Phishing &amp; Incident modules).</div>
   </div>
   <span class="badge badge-blue">CartKart + NexusCorp Solved: {{ t_done_count }} / {{ t_total_count }}</span>
 </div>
@@ -14,28 +14,34 @@
     <div class="path-top"><span class="badge badge-err">TARGET #1 · BANKING</span><span class="badge badge-ok">{{ stats.completed_count }}/20 Solved</span></div>
     <h3>ROCK Bank Retail Sandbox</h3>
     <p>20 classic Web/Auth vulnerabilities (SQLi, IDOR, XSS, CSRF, SSRF, Path Traversal, JWT, XXE, Deserialization, Race Condition).</p>
-    <a class="btn btn-orange btn-sm" href="{{ url_for('labs') }}">Open 20 Bank Labs &rarr;</a>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('labs', tab='bank') }}">Open 20 Bank Labs &rarr;</a>
   </article>
 
   <article class="path-card" style="border-top:3px solid #F59E0B">
     <div class="path-top"><span class="badge badge-warn">TARGET #2 · E-COMMERCE</span><span class="badge badge-blue">{{ shop_labs|length }} Unique Labs</span></div>
     <h3>CartKart Online Shopping Store</h3>
-    <p>Amazon/Flipkart-style storefront: Price Tampering, Coupon Stacking, GraphQL Introspection, NoSQL `$ne`, Prototype Pollution, Cache Poisoning, CORS &amp; CRLF.</p>
-    <a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}">Launch CartKart Store &rarr;</a>
+    <p>Standalone Amazon/Flipkart-style storefront: Price Tampering, Coupon Stacking, GraphQL Introspection, NoSQL `$ne`, Prototype Pollution, Cache Poisoning, CORS &amp; CRLF.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}" target="_blank" rel="noopener">Launch Storefront &rarr;</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_home') }}">View Challenges</a>
+    </div>
   </article>
 
   <article class="path-card" style="border-top:3px solid #8B5CF6">
     <div class="path-top"><span class="badge badge-blue">TARGET #3 · ENTERPRISE OFFICE</span><span class="badge badge-blue">{{ corp_labs|length }} Unique Labs</span></div>
     <h3>NexusCorp Workplace Portal</h3>
-    <p>Corporate SSO &amp; IT Portal: Session Fixation, BOLA/BFLA/Batch APIs, OAuth2, SAML Comment Split, SSTI, XPath, CmdInj, Zip-Slip, YAML, JWT kid, MFA/OTP, CL.TE &amp; CI `.git`.</p>
-    <a class="btn btn-orange btn-sm" href="{{ url_for('corp_home') }}">Launch NexusCorp Portal &rarr;</a>
+    <p>Standalone Corporate SSO &amp; IT Portal: Session Fixation, BOLA/BFLA/Batch APIs, OAuth2, SAML Comment Split, SSTI, XPath, CmdInj, Zip-Slip, YAML, JWT kid, MFA/OTP, CL.TE &amp; CI `.git`.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-orange btn-sm" href="{{ url_for('corp_home') }}" target="_blank" rel="noopener">Launch Workplace &rarr;</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_home') }}">View Challenges</a>
+    </div>
   </article>
 
   <article class="path-card" style="border-top:3px solid #38BDF8">
-    <div class="path-top"><span class="badge badge-blue">TARGET #4 · 100% BLUE TEAM</span><span class="badge badge-blue">12 Splunk &amp; SOC Labs</span></div>
-    <h3>Mastermind Splunk SIEM</h3>
-    <p>Dedicated Defensive Operations workbench: Splunk SPL hunting, DNS tunneling, K8s container escapes, DMARC phishing headers, Sigma rule tuning &amp; IR containment.</p>
-    <a class="btn btn-orange btn-sm" href="{{ url_for('siem_index') }}">Launch Splunk SIEM &rarr;</a>
+    <div class="path-top"><span class="badge badge-blue">TARGET #4 · 100% BLUE TEAM</span><span class="badge badge-blue">8 Phishing &amp; SOC Labs</span></div>
+    <h3>SOC Blue Team Defense</h3>
+    <p>Pure Blue Team operations workbench: DMARC/DKIM phishing email headers, lookalike domain triage, malicious macro IOCs, DNS C2 tunneling, K8s escapes &amp; IR containment.</p>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('siem_index') }}">Launch SOC Defense &rarr;</a>
   </article>
 </section>
 

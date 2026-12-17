@@ -273,13 +273,14 @@ def register_books_and_exams(
         )
 
     # ------------------------------------------------------------------
-    # In-Built Splunk-Style SIEM Workbench & SOC Labs
+    # Pure Blue Team SOC & Phishing Defense Labs (`/soc` + `/siem` alias)
     # ------------------------------------------------------------------
+    @app.route("/soc")
     @app.route("/siem")
     @student_required
     def siem_index():
         u = current_user()
-        record_study_activity(u["id"], "siem_hub_view")
+        record_study_activity(u["id"], "soc_hub_view")
         stats = get_student_stats(u["id"])
         hub = _get_books_and_exams_summary(u["id"], stats)
         labs = [{**lab, "solved": lab["slug"] in hub["siem"]["done_map"]} for lab in SIEM_LABS]
@@ -291,17 +292,18 @@ def register_books_and_exams(
             active_nav="siem",
         )
 
+    @app.route("/soc/<lab_slug>")
     @app.route("/siem/<lab_slug>")
     @student_required
     def siem_lab_detail(lab_slug):
         lab = SIEM_LABS_BY_SLUG.get(lab_slug)
         if not lab:
-            return render_template("error.html", code=404, message="SIEM lab not found."), 404
+            return render_template("error.html", code=404, message="SOC investigation lab not found."), 404
         u = current_user()
-        record_study_activity(u["id"], "siem_lab_view", lab_slug)
+        record_study_activity(u["id"], "soc_lab_view", lab_slug)
         stats = get_student_stats(u["id"])
         hub = _get_books_and_exams_summary(u["id"], stats)
-        init_res = run_spl_query(lab["logs"], lab["default_query"])
+        init_res = run_spl_query(lab["logs"], lab.get("default_query", "*"))
         return render_template(
             "siem_lab.html",
             stats=stats,
@@ -316,18 +318,19 @@ def register_books_and_exams(
     def api_siem_query(lab_slug):
         lab = SIEM_LABS_BY_SLUG.get(lab_slug)
         if not lab:
-            return jsonify({"error": "SIEM lab not found."}), 404
+            return jsonify({"error": "SOC lab not found."}), 404
         data = request.get_json(silent=True) or {}
-        q = (data.get("query") if isinstance(data, dict) else None) or request.form.get("query") or lab["default_query"]
+        q = (data.get("query") if isinstance(data, dict) else None) or request.form.get("query") or "*"
         res = run_spl_query(lab["logs"], str(q)[:300])
         return jsonify(res)
 
+    @app.route("/soc/<lab_slug>/submit", methods=["POST"])
     @app.route("/siem/<lab_slug>/submit", methods=["POST"])
     @student_required
     def siem_lab_submit(lab_slug):
         lab = SIEM_LABS_BY_SLUG.get(lab_slug)
         if not lab:
-            return render_template("error.html", code=404, message="SIEM lab not found."), 404
+            return render_template("error.html", code=404, message="SOC lab not found."), 404
         u = current_user()
         wrong = []
         for q in lab["questions"]:
@@ -335,7 +338,7 @@ def register_books_and_exams(
             if submitted.lower() != q["answer"].strip().lower():
                 wrong.append(q["id"].upper())
         if wrong:
-            flash(f"Investigation incomplete: check answer(s) for {', '.join(wrong)} using the SPL query logs.", "err")
+            flash(f"Investigation incomplete: re-check indicator(s) {', '.join(wrong)} from the captured evidence.", "err")
             return redirect(url_for("siem_lab_detail", lab_slug=lab_slug))
 
         c = get_db()
@@ -349,18 +352,18 @@ def register_books_and_exams(
                 (u["id"], lab_slug, lab["points"], utcnow()),
             )
             c.commit()
-            record_study_activity(u["id"], "siem_solve", lab_slug)
+            record_study_activity(u["id"], "soc_solve", lab_slug)
             create_notification(
                 u["id"],
-                f"SOC Splunk Solved: {lab['title']}",
-                f"Verified telemetry triage (+{lab['points']} SOC pts).",
+                f"SOC Investigation Verified: {lab['title']}",
+                f"Blue Team findings confirmed (+{lab['points']} SOC pts).",
                 "ok",
             )
             c.commit()
             auto_issue_certs(u)
-            flash(f"Investigation Verified! +{lab['points']} SOC SIEM pts awarded.", "ok")
+            flash(f"Investigation Verified! +{lab['points']} SOC Blue Team pts awarded.", "ok")
         else:
-            flash("All answers verified! (This SIEM investigation is already recorded on your profile.)", "ok")
+            flash("All indicators verified! (Already recorded on your profile.)", "ok")
         return redirect(url_for("siem_lab_detail", lab_slug=lab_slug))
 
     # ------------------------------------------------------------------
@@ -443,7 +446,7 @@ def register_books_and_exams(
         attempt_id = cur.lastrowid
         c.execute(
             "INSERT INTO exam_events (attempt_id, user_id, event_type, detail, created_at) VALUES (?, ?, 'exam_started', ?, ?)",
-            (attempt_id, u["id"], f"Attempt #{att_num} started under Plan-B Fullscreen+Camera proctoring", utcnow()),
+            (attempt_id, u["id"], f"Attempt #{att_num} started under Live Fullscreen+Camera proctoring", utcnow()),
         )
         c.commit()
         flash(f"Attempt #{att_num} started. Server clock: 60 minutes remaining.", "ok")

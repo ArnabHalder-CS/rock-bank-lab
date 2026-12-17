@@ -1,13 +1,30 @@
 {% extends "base.html" %}
-{% block title %}Vulnerability Labs -- ROCK BANK ACADEMY{% endblock %}
+{% block title %}All Range Labs -- BE A MASTERMIND ACADEMY{% endblock %}
 {% block content %}
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
-  <h1>20 Vulnerability Objectives</h1>
-  <span class="badge">{{ stats.completed_count }} / {{ stats.total_active }} Completed</span>
+  <div>
+    <h1 style="margin:0">Multi-Range Training Labs</h1>
+    <div class="muted" style="font-size:13px;margin-top:4px">Switch between standalone targets and SOC Blue Team defense modules &mdash; every range has unique vulnerabilities and independent flags.</div>
+  </div>
+  <span class="badge badge-ok">{{ done_all }} / {{ total_all }} Completed Across Academy</span>
 </div>
 
+<div class="panel" style="padding:12px 14px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'all' else 'btn-ghost' }}" href="{{ url_for('labs', tab='all') }}">All Ranges ({{ total_all }})</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'bank' else 'btn-ghost' }}" href="{{ url_for('labs', tab='bank') }}">ROCK Bank ({{ stats.total_active }})</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'cartkart' else 'btn-ghost' }}" href="{{ url_for('labs', tab='cartkart') }}">CartKart Store ({{ cartkart_items|length }})</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'nexuscorp' else 'btn-ghost' }}" href="{{ url_for('labs', tab='nexuscorp') }}">NexusCorp Office ({{ nexus_items|length }})</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'soc' else 'btn-ghost' }}" href="{{ url_for('labs', tab='soc') }}">SOC Blue Team ({{ soc_items|length }})</a>
+</div>
+
+{% if tab in ('all', 'bank') %}
 <div class="panel">
-  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+    <h2 style="margin:0;font-size:17px">ROCK Bank Retail Banking Labs ({{ items|length }})</h2>
+    <span class="badge">{{ stats.completed_count }} / {{ stats.total_active }} Completed</span>
+  </div>
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:14px">
+    <input type="hidden" name="tab" value="{{ tab }}">
     <div style="flex:1;min-width:180px">
       <label class="muted">Category</label>
       <select name="category">
@@ -29,12 +46,9 @@
         {% for s in ['Completed', 'Pending', 'Disabled'] %}<option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ s }}</option>{% endfor %}
       </select>
     </div>
-    <button class="btn btn-primary" type="submit">Filter</button>
-    <a class="btn btn-light" href="{{ url_for('labs') }}">Reset</a>
+    <button class="btn btn-orange" type="submit">Filter</button>
+    <a class="btn btn-ghost" href="{{ url_for('labs', tab=tab) }}">Reset</a>
   </form>
-</div>
-
-<div class="panel">
   <table>
     <thead><tr><th>#</th><th>Objective</th><th>Category</th><th>Difficulty</th><th>Points</th><th>Status</th><th></th></tr></thead>
     <tbody>
@@ -50,44 +64,85 @@
           {% elif item.status == 'Pending' %}<span class="badge badge-warn">Pending</span>
           {% else %}<span class="badge">Disabled</span>{% endif %}
         </td>
-        <td><a class="btn btn-light btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">Open Lab</a></td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">Open Lab</a></td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="muted">No labs match your filter criteria.</td></tr>
+      <tr><td colspan="7" class="muted">No ROCK Bank labs match your filter criteria.</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
+{% endif %}
 
-<div class="panel" style="margin-top:18px;border:1px dashed rgba(56,189,248,.45)">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
-    <div>
-      <h2 style="margin:0;font-size:17px">Upcoming Expansion: Full SOC Labs &amp; Advanced Challenges</h2>
-      <p class="muted" style="margin:4px 0 0;font-size:13px">Launching soon: hands-on Blue Team SOC investigation labs alongside new advanced offensive scenarios (current 20/20 score stays unchanged until live):</p>
-    </div>
-    <span class="badge badge-blue">SOC + Advanced · Coming Soon</span>
+{% if tab in ('all', 'cartkart') %}
+<div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+    <h2 style="margin:0;font-size:17px">CartKart E-Commerce Store Labs ({{ cartkart_items|length }})</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_home') }}" target="_blank" rel="noopener">Open Standalone Store &rarr;</a>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">
-    <div style="padding:12px;border-radius:10px;background:#0E1420;border:1px solid rgba(56,189,248,.35)">
-      <span class="badge badge-blue">SOC Lab · Coming Soon</span>
-      <strong style="display:block;margin-top:6px;color:#fff">SIEM Alert Triage &amp; Log Analysis</strong>
-      <div class="muted" style="font-size:12px;margin-top:3px">Detect SQLi, brute-force &amp; forged JWT activity in SOC logs</div>
-    </div>
-    <div style="padding:12px;border-radius:10px;background:#0E1420;border:1px solid rgba(56,189,248,.35)">
-      <span class="badge badge-blue">SOC Lab · Coming Soon</span>
-      <strong style="display:block;margin-top:6px;color:#fff">Incident Response &amp; Attack Timeline</strong>
-      <div class="muted" style="font-size:12px;margin-top:3px">Investigate SSRF, XSS &amp; privilege escalation IOCs</div>
-    </div>
-    <div style="padding:12px;border-radius:10px;background:#0E1420;border:1px solid var(--border)">
-      <span class="badge badge-err">Advanced · Coming Soon</span>
-      <strong style="display:block;margin-top:6px;color:#fff">GraphQL Introspection &amp; Batch Abuse</strong>
-      <div class="muted" style="font-size:12px;margin-top:3px">API Security · Advanced</div>
-    </div>
-    <div style="padding:12px;border-radius:10px;background:#0E1420;border:1px solid var(--border)">
-      <span class="badge badge-err">Advanced · Coming Soon</span>
-      <strong style="display:block;margin-top:6px;color:#fff">Server-Side Template Injection (SSTI)</strong>
-      <div class="muted" style="font-size:12px;margin-top:3px">Injection &amp; OAuth · Advanced</div>
-    </div>
-  </div>
+  <table>
+    <thead><tr><th>Lab</th><th>Category</th><th>Difficulty</th><th>Points</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for item in cartkart_items %}
+      <tr>
+        <td><strong>{{ item.title }}</strong><div class="muted">{{ item.target_route }}</div></td>
+        <td>{{ item.category }}</td>
+        <td><span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span></td>
+        <td>{{ item.points }}</td>
+        <td>{% if item.done %}<span class="badge badge-ok">Completed</span>{% else %}<span class="badge badge-warn">Pending</span>{% endif %}</td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('target_lab_detail', slug=item.slug) }}">Open Lab</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
 </div>
+{% endif %}
+
+{% if tab in ('all', 'nexuscorp') %}
+<div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+    <h2 style="margin:0;font-size:17px">NexusCorp Enterprise Workplace Labs ({{ nexus_items|length }})</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_home') }}" target="_blank" rel="noopener">Open Standalone Portal &rarr;</a>
+  </div>
+  <table>
+    <thead><tr><th>Lab</th><th>Category</th><th>Difficulty</th><th>Points</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for item in nexus_items %}
+      <tr>
+        <td><strong>{{ item.title }}</strong><div class="muted">{{ item.target_route }}</div></td>
+        <td>{{ item.category }}</td>
+        <td><span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span></td>
+        <td>{{ item.points }}</td>
+        <td>{% if item.done %}<span class="badge badge-ok">Completed</span>{% else %}<span class="badge badge-warn">Pending</span>{% endif %}</td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('target_lab_detail', slug=item.slug) }}">Open Lab</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if tab in ('all', 'soc') %}
+<div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+    <h2 style="margin:0;font-size:17px">SOC Blue Team &amp; Phishing Defense Labs ({{ soc_items|length }})</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('siem_index') }}">Open SOC Workbench &rarr;</a>
+  </div>
+  <table>
+    <thead><tr><th>Module</th><th>Category</th><th>Difficulty</th><th>Points</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for item in soc_items %}
+      <tr>
+        <td><strong>{{ item.title }}</strong><div class="muted">Pure Blue Team Telemetry &amp; Email Header Triage</div></td>
+        <td>{{ item.category }}</td>
+        <td><span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span></td>
+        <td>{{ item.points }}</td>
+        <td>{% if item.done %}<span class="badge badge-ok">Completed</span>{% else %}<span class="badge badge-warn">Pending</span>{% endif %}</td>
+        <td><a class="btn btn-ghost btn-sm" href="{{ url_for('siem_lab_detail', lab_slug=item.slug) }}">Investigate</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
 {% endblock %}

@@ -1,12 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Career Paths -- ROCK BANK LAB{% endblock %}
+{% block title %}Career Paths -- BE A MASTERMIND ACADEMY{% endblock %}
 {% block content %}
 <div class="section-head">
   <div>
     <h1>Cybersecurity Career Paths</h1>
-    <p class="muted">Structured learning tracks mapped directly to the 20 ROCK Bank vulnerability objectives.</p>
+    <p class="muted">Structured Academy tracks across Red Team Exploitation, Blue Team SOC Phishing Defense, Web/API Security, and Enterprise Architecture.</p>
   </div>
-  <span class="badge badge-blue">{{ stats.completed_count }} / {{ stats.total_active }} Objectives Solved</span>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <span class="badge badge-blue">Core Track: {{ stats.completed_count }} / {{ stats.total_active }} Solved</span>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('books_hub') }}">All Specialization Books &rarr;</a>
+  </div>
 </div>
 
 <div class="paths-grid">
@@ -29,5 +32,17 @@
     <a class="btn btn-orange btn-sm" href="{{ url_for('career_path_detail', slug=cp.slug) }}">Open Track</a>
   </article>
   {% endfor %}
+</div>
+
+<div class="panel" style="margin-top:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+  <div>
+    <h2 style="margin:0;font-size:17px">Explore Dedicated Range Books &amp; Blue Team Defense</h2>
+    <div class="muted" style="font-size:13px;margin-top:4px">Practice additional scenarios in CartKart Store, NexusCorp Office, and SOC Phishing &amp; Email Header Triage.</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn btn-orange btn-sm" href="{{ url_for('book_detail', book_slug='red-team-offensive') }}">Red Team Book</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('book_detail', book_slug='soc-blue-team') }}">SOC Blue Team Book</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('exams_hub') }}">Role Certification Exams</a>
+  </div>
 </div>
 {% endblock %}

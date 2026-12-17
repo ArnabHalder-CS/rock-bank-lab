@@ -488,6 +488,102 @@ def _migrate_existing_columns(c):
             c.execute(f"ALTER TABLE certificates ADD COLUMN {col} {sql_def}")
 
 
+DEFAULT_SHOWCASE_PASS = os.environ.get("ROCKBANK_SHOWCASE_PASS", "Mastermind#Arnab94!")
+
+
+def _seed_showcase_account(c, default_cohort: int, now: str):
+    """Seed a private completed presentation account (skipped automatically during pytest unless called)."""
+    showcase_pw = os.environ.get("ROCKBANK_SHOWCASE_PASS", DEFAULT_SHOWCASE_PASS)
+    uname = "arnab.showcase"
+    row = c.execute("SELECT * FROM platform_users WHERE username = ?", (uname,)).fetchone()
+    if not row:
+        c.execute(
+            "INSERT OR IGNORE INTO platform_users "
+            "(username, password_hash, full_name, email, role, cohort_id, is_active, auth_provider, bio, languages, avatar_url, github_url, linkedin_url, terms_accepted_at, created_at) "
+            "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?, 'Python, Bash, SQL, JavaScript', '/static/avatars/cipher.svg', 'https://github.com/ArnabHalder-CS', 'https://www.linkedin.com/in/arnabhalder04', ?, ?)",
+            (
+                uname,
+                hash_password(showcase_pw),
+                "Arnab Halder",
+                "arnab.showcase@beamastermind.local",
+                default_cohort,
+                "BE A MASTERMIND Cyber Range Showcase -- All Offensive, Enterprise, E-Commerce & SOC Labs Verified.",
+                now,
+                now,
+            ),
+        )
+        row = c.execute("SELECT * FROM platform_users WHERE username = ?", (uname,)).fetchone()
+    if not row:
+        return
+    uid = row["id"]
+
+    # Complete all 20 ROCK Bank objectives + views + achievements
+    for obj in OBJECTIVES:
+        c.execute(
+            "INSERT OR IGNORE INTO lesson_views (user_id, slug, viewed_at) VALUES (?, ?, ?)",
+            (uid, obj["slug"], now),
+        )
+        c.execute(
+            "INSERT OR IGNORE INTO student_completions (user_id, slug, points_awarded, completed_at) VALUES (?, ?, ?, ?)",
+            (uid, obj["slug"], obj["points"], now),
+        )
+    for ach in ACHIEVEMENTS:
+        c.execute(
+            "INSERT OR IGNORE INTO student_achievements (user_id, badge_slug, earned_at) VALUES (?, ?, ?)",
+            (uid, ach["slug"], now),
+        )
+
+    # Complete all 28 CartKart + NexusCorp targets and 8 SOC Blue Team labs
+    from targets_apps import TARGET_LABS
+    for tlab in TARGET_LABS:
+        c.execute(
+            "INSERT OR IGNORE INTO target_completions (user_id, lab_slug, score_awarded, completed_at) VALUES (?, ?, ?, ?)",
+            (uid, tlab["slug"], tlab["points"], now),
+        )
+    for slab in SIEM_LABS:
+        c.execute(
+            "INSERT OR IGNORE INTO siem_completions (user_id, lab_slug, score_awarded, completed_at) VALUES (?, ?, ?, ?)",
+            (uid, slab["slug"], slab["points"], now),
+        )
+
+    # Record Passed Proctored Practical Exams (BAM-CPT & BAM-CSOC)
+    now_ts = int(time.time())
+    for ex_slug in ("cpt", "csoc"):
+        already_ex = c.execute(
+            "SELECT 1 FROM exam_attempts WHERE user_id = ? AND exam_slug = ? AND status = 'PASSED'",
+            (uid, ex_slug),
+        ).fetchone()
+        if not already_ex:
+            seed, payload = generate_attempt_payload(ex_slug, uid, 1)
+            c.execute(
+                "INSERT INTO exam_attempts "
+                "(user_id, exam_slug, attempt_number, attempt_seed, payload_json, solved_stages_json, "
+                "status, fail_reason, score_pct, proctored_mode, strikes_json, camera_verified, "
+                "started_ts, expires_ts, completed_ts, retry_after_ts, locked_permanent, created_at) "
+                "VALUES (?, ?, 1, ?, ?, ?, 'PASSED', 'Passed All 4 Stages (100%)', 100, 'proctored', '{\"focus\":0,\"camera\":0}', 1, ?, ?, ?, 0, 0, ?)",
+                (
+                    uid,
+                    ex_slug,
+                    seed,
+                    json.dumps(payload),
+                    json.dumps([st.get("id") for st in payload.get("stages", [])] or ["s1", "s2", "s3", "s4"]),
+                    now_ts - 1800,
+                    now_ts + 1800,
+                    now_ts - 120,
+                    now,
+                ),
+            )
+
+    # Seed 10-day green streak activity
+    for day_off in range(10):
+        d_str = (datetime.now(timezone.utc) - timedelta(days=day_off)).strftime("%Y-%m-%d")
+        c.execute(
+            "INSERT OR IGNORE INTO daily_activity (user_id, activity_date, login_count, actions_count, points_earned) VALUES (?, ?, 1, 8, 250)",
+            (uid, d_str),
+        )
+    c.commit()
+
+
 def ensure_schema_and_seed():
     now = utcnow()
     with closing(db()) as c:
@@ -524,8 +620,8 @@ def ensure_schema_and_seed():
                 if demo_row:
                     did = demo_row["id"]
                     starter_items = [
-                        ("story", "Streak", "Live on BE A MASTERMIND", "Starting my 20-challenge banking cyber range streak today!", "crimson", ""),
-                        ("post", "Achievement", "Inside the ROCK BANK Cyber Range", "Unlocked my first Foundation badge! Practising SQLi, IDOR, JWT tampering, and SSRF inside the sandboxed banking lab.", "obsidian", "sql_injection"),
+                        ("story", "Streak", "Live on BE A MASTERMIND", "Starting my multi-target cybersecurity range streak today!", "crimson", ""),
+                        ("post", "Achievement", "Inside the BE A MASTERMIND Range", "Exploring Red Team (ROCK Bank, CartKart, NexusCorp) and Blue Team Phishing & Incident Defense!", "obsidian", "sql_injection"),
                         ("post", "Lab Tip", "Browser DevTools > F12 Pro Tip", "Inspect Cookies, hidden inputs, and Network headers directly in Chrome DevTools to spot Mass Assignment & Session issues fast.", "blue", "mass_assignment"),
                     ]
                     for kind, cat, title, caption, theme, slug in starter_items:
@@ -535,6 +631,8 @@ def ensure_schema_and_seed():
                             (did, kind, cat, title, caption, theme, slug, now),
                         )
             c.commit()
+            if "PYTEST_CURRENT_TEST" not in os.environ and os.environ.get("ROCKBANK_ENABLE_SHOWCASE", "1") == "1":
+                _seed_showcase_account(c, default_cohort, now)
         except INTEGRITY_ERRORS:
             c.rollback()
 
@@ -2567,6 +2665,10 @@ def labs():
     u = current_user()
     record_study_activity(u["id"], "labs_catalog_view")
     stats = get_student_stats(u["id"])
+    hub = _get_books_and_exams_summary(u["id"], stats)
+    tab = (request.args.get("tab") or "all").strip().lower()
+    if tab not in ("all", "bank", "cartkart", "nexuscorp", "soc"):
+        tab = "all"
     cat_filter = request.args.get("category", "")
     diff_filter = request.args.get("difficulty", "")
     status_filter = request.args.get("status", "")
@@ -2584,9 +2686,37 @@ def labs():
             continue
         items.append({**obj, "enabled": enabled, "done": done, "status": status})
 
+    from targets_apps import TARGET_LABS
+    t_done = hub["target_done_map"]
+    cartkart_items = [
+        {**t, "done": t["slug"] in t_done, "status": "Completed" if t["slug"] in t_done else "Pending"}
+        for t in TARGET_LABS
+        if t["app_slug"] == "cartkart" and (not diff_filter or t["difficulty"] == diff_filter)
+    ]
+    nexus_items = [
+        {**t, "done": t["slug"] in t_done, "status": "Completed" if t["slug"] in t_done else "Pending"}
+        for t in TARGET_LABS
+        if t["app_slug"] == "nexuscorp" and (not diff_filter or t["difficulty"] == diff_filter)
+    ]
+    soc_done = hub["siem"]["done_map"]
+    soc_items = [
+        {**s, "done": s["slug"] in soc_done, "status": "Completed" if s["slug"] in soc_done else "Pending"}
+        for s in SIEM_LABS
+        if not diff_filter or s["difficulty"] == diff_filter
+    ]
+
+    total_all = stats["total_active"] + len(TARGET_LABS) + len(SIEM_LABS)
+    done_all = stats["completed_count"] + len(t_done) + len(soc_done)
+
     return render_template(
         "labs.html",
         items=items,
+        cartkart_items=cartkart_items,
+        nexus_items=nexus_items,
+        soc_items=soc_items,
+        tab=tab,
+        total_all=total_all,
+        done_all=done_all,
         categories=CATEGORIES,
         stats=stats,
         cat_filter=cat_filter,
@@ -2889,9 +3019,9 @@ CERT_TRACK_SPECS = [
         "crest": "soc",
         "crest_top": "SOC",
         "crest_sub": "BOOK COMPLETION",
-        "title": "SOC Blue Team & Splunk SIEM Book",
-        "headline": "Completion Certificate — SOC & SIEM Book",
-        "scope": "12 Defensive Splunk SIEM, Forensics & IR Modules",
+        "title": "SOC Blue Team & Phishing Defense Book",
+        "headline": "Completion Certificate — SOC & Phishing Defense Book",
+        "scope": "8 Defensive SOC, Email Phishing & IR Modules",
         "accent": "#38BDF8",
         "accent2": "#2563EB",
         "book_slug": "soc-blue-team",
@@ -2923,7 +3053,7 @@ CERT_TRACK_SPECS = [
         "crest_sub": "CERTIFIED SOC ANALYST",
         "title": "Certified SOC Analyst & SIEM Responder",
         "headline": "Official Role Certification — Certified SOC Analyst",
-        "scope": "60-Min Proctored Splunk Incident Response Exam",
+        "scope": "60-Min Proctored SOC Incident Response Exam",
         "role_declared": "Certified SOC Analyst & SIEM Responder",
         "accent": "#0EA5E9",
         "accent2": "#22D3EE",
@@ -3080,7 +3210,7 @@ def _issue_or_fetch_certificate(u, track_eval: dict):
                 proctored_badge,
                 u["full_name"],
                 u["username"],
-                u["cohort_name"] or "Independent",
+                (u["cohort_name"] if hasattr(u, "keys") and "cohort_name" in u.keys() else None) or "Independent",
                 track_eval["score"],
                 track_eval["max_score"],
                 track_eval["done"],
@@ -4026,6 +4156,10 @@ def solutions():
     u = current_user()
     record_study_activity(u["id"], "solutions_view")
     stats = get_student_stats(u["id"])
+    hub = _get_books_and_exams_summary(u["id"], stats)
+    tab = (request.args.get("tab") or "bank").strip().lower()
+    if tab not in ("bank", "cartkart", "nexuscorp", "soc"):
+        tab = "bank"
     diff_filter = request.args.get("difficulty", "").strip()
     q = request.args.get("q", "").strip().lower()
 
@@ -4037,6 +4171,7 @@ def solutions():
     else:
         target_base = raw_bank_url
         bank_path = ""
+    academy_base = request.host_url.rstrip("/")
 
     def _fmt(txt: str) -> str:
         return (
@@ -4044,42 +4179,69 @@ def solutions():
             .replace("{BANK_PATH or '/'}", bank_path or "/")
             .replace("{BANK_PATH}", bank_path)
             .replace("{BANK}", target_base)
+            .replace("{BASE}", academy_base)
         )
 
     items = []
-    for obj in OBJECTIVES:
-        if diff_filter and obj["difficulty"] != diff_filter:
-            continue
-        is_done = obj["slug"] in stats["completed_by_slug"]
-        raw_sol = LAB_SOLUTIONS[obj["slug"]]
-        sol = {
-            "browser_steps": _fmt(raw_sol.get("browser_steps", "")),
-            "console_script": _fmt(raw_sol.get("console_script", "")),
-            "command": _fmt(raw_sol.get("command", "")),
-            "walkthrough": _fmt(raw_sol.get("walkthrough", "")),
-            "flag": raw_sol["flag"] if is_done else None,
-        }
-        if q:
-            hay = " ".join([
-                obj["title"],
-                obj["category"],
-                obj["target_route"],
-                sol["browser_steps"],
-                sol["console_script"],
-                sol["walkthrough"],
-                sol["command"],
-            ]).lower()
-            if q not in hay:
+    if tab == "bank":
+        for obj in OBJECTIVES:
+            if diff_filter and obj["difficulty"] != diff_filter:
                 continue
-        items.append({
-            **obj,
-            "solution": sol,
-            "done": is_done,
-        })
+            is_done = obj["slug"] in stats["completed_by_slug"]
+            raw_sol = LAB_SOLUTIONS[obj["slug"]]
+            sol = {
+                "browser_steps": _fmt(raw_sol.get("browser_steps", "")),
+                "console_script": _fmt(raw_sol.get("console_script", "")),
+                "command": _fmt(raw_sol.get("command", "")),
+                "walkthrough": _fmt(raw_sol.get("walkthrough", "")),
+                "flag": raw_sol["flag"] if is_done else None,
+            }
+            if q and q not in " ".join([obj["title"], obj["category"], obj["target_route"], sol["browser_steps"], sol["walkthrough"], sol["command"]]).lower():
+                continue
+            items.append({**obj, "solution": sol, "done": is_done})
+
+    from targets_apps import TARGET_LABS
+    target_items = []
+    if tab in ("cartkart", "nexuscorp"):
+        t_done = hub["target_done_map"]
+        for t in TARGET_LABS:
+            if t["app_slug"] != tab:
+                continue
+            if diff_filter and t["difficulty"] != diff_filter:
+                continue
+            tsol = t.get("solution", {})
+            walk = _fmt(tsol.get("walkthrough", ""))
+            cmd = _fmt(tsol.get("command", ""))
+            if q and q not in " ".join([t["title"], t["category"], t["target_route"], walk, cmd]).lower():
+                continue
+            target_items.append({
+                **t,
+                "done": t["slug"] in t_done,
+                "walkthrough": walk,
+                "command": cmd,
+            })
+
+    soc_items = []
+    if tab == "soc":
+        s_done = hub["siem"]["done_map"]
+        for s in SIEM_LABS:
+            if diff_filter and s["difficulty"] != diff_filter:
+                continue
+            walk = s.get("solution", "")
+            if q and q not in " ".join([s["title"], s["category"], s["scenario"], walk]).lower():
+                continue
+            soc_items.append({
+                **s,
+                "done": s["slug"] in s_done,
+                "walkthrough": walk,
+            })
 
     return render_template(
         "solutions.html",
+        tab=tab,
         items=items,
+        target_items=target_items,
+        soc_items=soc_items,
         all_objectives=OBJECTIVES,
         target_base=target_base,
         stats=stats,
@@ -4336,6 +4498,15 @@ register_books_and_exams(
 )
 
 ensure_schema_and_seed()
+if "PYTEST_CURRENT_TEST" not in os.environ:
+    with app.test_request_context("/"):
+        _sc_row = get_db().execute(
+            "SELECT pu.*, COALESCE(c.name, 'Cohort 2026 -- Foundations') AS cohort_name "
+            "FROM platform_users pu LEFT JOIN cohorts c ON c.id = pu.cohort_id "
+            "WHERE LOWER(pu.username) = 'arnab.showcase'"
+        ).fetchone()
+        if _sc_row is not None:
+            _auto_issue_newly_completed(_sc_row)
 
 if __name__ == "__main__":
     import sys

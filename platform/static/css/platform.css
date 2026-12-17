@@ -234,14 +234,14 @@ code{background:rgba(9,11,17,.9);border:1px solid var(--border);padding:2px 7px;
 .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .section-head h2{font-size:21px;margin:0;letter-spacing:.01em}
 .section-head h2::before{content:"// ";font:700 14px var(--mono);font-style:normal;color:#F43F5E}
-.paths-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-bottom:24px}
+.paths-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:16px;margin-bottom:24px}
 .path-card{
   background:var(--panel);backdrop-filter:blur(12px);box-shadow:var(--glass-shadow);
-  border:1px solid var(--border);border-radius:16px;padding:20px;
+  border:1px solid var(--border);border-radius:16px;padding:20px;min-width:0;
   display:flex;flex-direction:column;transition:border-color .15s,transform .15s;
 }
 .path-card:hover{border-color:rgba(244,63,94,.4);transform:translateY(-2px)}
-.path-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.path-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .path-icon{width:36px;height:36px;border-radius:9px;background:var(--orange-soft);border:1px solid rgba(244,63,94,.24);color:#FB7185;display:flex;align-items:center;justify-content:center}
 .path-card h3{font-size:16px;margin-bottom:6px}
 .path-card p{color:var(--muted);font-size:13px;margin:0 0 16px;flex:1}

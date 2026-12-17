@@ -20,7 +20,7 @@
   <aside class="sidebar" id="sidebar">
     <a class="sidebar-brand" href="{{ url_for('dashboard') }}">
       <img class="bam-live-mark" src="{{ url_for('static', filename='bam-brand.png') }}" alt="BAM" width="42" height="42">
-      <div class="brand-text">BE A MASTERMIND<span>// ROCK BANK LAB</span></div>
+      <div class="brand-text">BE A MASTERMIND<span>// CYBER ACADEMY</span></div>
     </a>
 
       <div class="nav-section">// TRAINING</div>
@@ -34,7 +34,7 @@
       </a>
       <a class="side-link {{ 'active' if active_nav == 'siem' }}" href="{{ url_for('siem_index') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        Splunk SIEM Labs
+        SOC Blue Team
       </a>
       <a class="side-link {{ 'active' if active_nav == 'targets' }}" href="{{ url_for('targets_hub') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
@@ -73,7 +73,7 @@
       <div class="nav-section">// WORKSPACE</div>
       <a class="side-link {{ 'active' if active_nav == 'labs' }}" href="{{ url_for('labs') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6"/><path d="M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6A2 2 0 0 0 19 18l-5-9V3"/></svg>
-        All 20 Labs
+        All Range Labs
       </a>
       <a class="side-link {{ 'active' if active_nav == 'solutions' }}" href="{{ url_for('solutions') }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
@@ -118,7 +118,7 @@
         </a>
         <form class="top-search" method="get" action="{{ url_for('search') }}">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input name="q" value="{{ request.args.get('q', '') }}" placeholder="Search 20 labs, CWEs, or career paths...">
+          <input name="q" value="{{ request.args.get('q', '') }}" placeholder="Search labs, CWEs, targets, or paths...">
         </form>
         <div class="top-actions">
           <a class="icon-btn" href="{{ url_for('notifications_page') }}" title="Notifications" aria-label="Notifications">

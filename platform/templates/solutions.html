@@ -1,18 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Solutions &amp; Commands -- ROCK BANK LAB{% endblock %}
+{% block title %}Solutions &amp; Commands -- BE A MASTERMIND ACADEMY{% endblock %}
 {% block content %}
 <div class="section-head" style="margin-bottom:14px">
   <div>
     <h1>Solutions &amp; Command Walkthroughs</h1>
-    <div class="muted">Click-by-click browser guides, 1-paste DevTools Console helpers, and live terminal commands wired to your running target.</div>
+    <div class="muted">Step-by-step official writeups separated cleanly from lab briefings &mdash; pick your range tab below just like TryHackMe / HackTheBox writeups.</div>
   </div>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-    <span class="badge badge-ok">{{ stats.completed_count }} / {{ stats.total_active }} Solved</span>
-    <a class="btn btn-ghost btn-sm" href="{{ url_for('labs') }}">All 20 Labs</a>
+    <span class="badge badge-ok">ROCK Bank: {{ stats.completed_count }} / {{ stats.total_active }}</span>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('labs', tab=tab) }}">Open Range Labs</a>
   </div>
 </div>
 
-<!-- Live Target & Demo Credentials Quick Card -->
+<!-- Domain Switcher Tabs -->
+<div class="panel" style="padding:12px 14px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'bank' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='bank') }}">ROCK Bank (20)</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'cartkart' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='cartkart') }}">CartKart Store (8)</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'nexuscorp' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='nexuscorp') }}">NexusCorp Office (20)</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'soc' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='soc') }}">SOC Blue Team (8)</a>
+</div>
+
+{% if tab == 'bank' %}
+<!-- Live ROCK Bank Target & Demo Credentials Card -->
 <div class="panel" style="border-color:rgba(249,115,22,.35);background:linear-gradient(135deg,rgba(249,115,22,.08),rgba(14,20,32,.95))">
   <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
     <div>
@@ -28,13 +37,45 @@
     Tip: Every <strong>F12 Console</strong> snippet below runs right inside your ROCK Bank browser tab (press <code>F12</code> &rarr; <strong>Console</strong>). On Windows PowerShell, use <code>curl.exe</code> instead of <code>curl</code>.
   </div>
 </div>
+{% elif tab == 'cartkart' %}
+<div class="panel" style="border-color:rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(14,20,32,.95))">
+  <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
+    <div>
+      <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Standalone Storefront Target</div>
+      <div style="margin-top:4px;font-size:14px">CartKart runs as an independent light-themed e-commerce site &mdash; keep it open side-by-side while following these writeups.</div>
+    </div>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}" target="_blank" rel="noopener">Open CartKart Store &rarr;</a>
+  </div>
+</div>
+{% elif tab == 'nexuscorp' %}
+<div class="panel" style="border-color:rgba(167,139,250,.35);background:linear-gradient(135deg,rgba(167,139,250,.08),rgba(14,20,32,.95))">
+  <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
+    <div>
+      <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Standalone Enterprise Target</div>
+      <div style="margin-top:4px;font-size:14px">NexusCorp Workplace runs independently with its own SSO, APIs, YAML parser, and CI portal.</div>
+    </div>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('corp_home') }}" target="_blank" rel="noopener">Open NexusCorp Portal &rarr;</a>
+  </div>
+</div>
+{% else %}
+<div class="panel" style="border-color:rgba(14,165,233,.35);background:linear-gradient(135deg,rgba(14,165,233,.08),rgba(14,20,32,.95))">
+  <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center">
+    <div>
+      <div class="muted" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em">Pure Blue Team Solutions</div>
+      <div style="margin-top:4px;font-size:14px">Official SOC analyst triage methodology and exact verified IOC answers for Email Phishing &amp; Incident Defense modules.</div>
+    </div>
+    <a class="btn btn-orange btn-sm" href="{{ url_for('siem_index') }}">Open SOC Defense Hub &rarr;</a>
+  </div>
+</div>
+{% endif %}
 
-<!-- Filter & Jump Index -->
+<!-- Filter Bar -->
 <div class="panel">
   <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px">
+    <input type="hidden" name="tab" value="{{ tab }}">
     <div style="flex:1;min-width:220px">
-      <label class="muted">Search by vulnerability, endpoint, or command</label>
-      <input name="q" value="{{ q }}" placeholder="e.g. sql, jwt, pickle, ssrf, /transfers...">
+      <label class="muted">Search writeups, endpoints, or techniques</label>
+      <input name="q" value="{{ q }}" placeholder="e.g. sql, phishing, ssrf, saml, graphql...">
     </div>
     <div style="min-width:160px">
       <label class="muted">Difficulty</label>
@@ -44,9 +85,9 @@
       </select>
     </div>
     <button class="btn btn-orange" type="submit">Filter</button>
-    <a class="btn btn-ghost" href="{{ url_for('solutions') }}">Reset</a>
+    <a class="btn btn-ghost" href="{{ url_for('solutions', tab=tab) }}">Reset</a>
   </form>
-  {% if items %}
+  {% if items and tab == 'bank' %}
   <div style="display:flex;gap:6px;flex-wrap:wrap">
     {% for it in items %}
     <a class="badge {{ 'badge-ok' if it.done else 'badge-blue' }}" style="text-decoration:none;padding:5px 9px" href="#{{ it.slug }}">#{{ "%02d"|format(it.id) }} {{ it.slug.replace('_', ' ') }}</a>
@@ -55,7 +96,8 @@
   {% endif %}
 </div>
 
-{% for item in items %}
+{% if tab == 'bank' %}
+  {% for item in items %}
   <article class="panel" id="{{ item.slug }}">
     <div class="section-head" style="margin-bottom:12px">
       <div>
@@ -64,11 +106,7 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span>
-        {% if item.done %}
-          <span class="badge badge-ok">Solved</span>
-        {% else %}
-          <span class="badge badge-warn">Pending</span>
-        {% endif %}
+        {% if item.done %}<span class="badge badge-ok">Solved</span>{% else %}<span class="badge badge-warn">Pending</span>{% endif %}
       </div>
     </div>
 
@@ -97,7 +135,7 @@
         {% if item.done %}
           <strong>Captured Flag:</strong>
           <code id="flag-{{ item.slug }}">{{ item.solution.flag }}</code>
-          <button class="btn btn-ghost btn-sm" type="button" data-copy-target="flag-{{ item.slug }}">Copy Flag</button>
+          <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="flag-{{ item.slug }}">Copy Flag</button>
         {% else %}
           <strong>Where to Capture Flag:</strong>
           <span class="muted">{{ item.expected_evidence }}</span>
@@ -105,13 +143,69 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <a class="btn btn-ghost btn-sm" href="{{ bank_url }}{{ item.target_path }}" target="_blank" rel="noopener">Open Exact Page &rarr;</a>
-        <a class="btn btn-orange btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">
-          {% if item.done %}View Lab Details{% else %}Submit Flag &rarr;{% endif %}
-        </a>
+        <a class="btn btn-orange btn-sm" href="{{ url_for('lab_detail', slug=item.slug) }}">{% if item.done %}View Lab Details{% else %}Submit Flag &rarr;{% endif %}</a>
       </div>
     </div>
   </article>
+  {% else %}
+  <div class="panel muted">No ROCK Bank walkthroughs match your search criteria.</div>
+  {% endfor %}
+
+{% elif tab in ('cartkart', 'nexuscorp') %}
+  {% for item in target_items %}
+  <article class="panel" id="{{ item.slug }}">
+    <div class="section-head" style="margin-bottom:12px">
+      <div>
+        <div class="muted">{{ item.category }} &middot; Endpoint: <code>{{ item.target_route }}</code> &middot; {{ item.points }} pts</div>
+        <h2 style="margin-top:4px;font-size:18px">{{ item.title }}</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span>
+        {% if item.done %}<span class="badge badge-ok">Solved</span>{% else %}<span class="badge badge-warn">Pending</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Official Exploit Methodology</div>
+    <p style="margin-top:0;margin-bottom:12px;color:#CBD5E1;line-height:1.6">{{ item.walkthrough }}</p>
+
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Reference Payload / Command ({{ target_base }})</div>
+    <div class="cmd-wrap">
+      <pre class="cmd-pre" id="cmd-{{ item.slug }}">{{ item.command }}</pre>
+      <button class="btn btn-ghost btn-sm copy-cmd-btn" type="button" data-copy-target="cmd-{{ item.slug }}">Copy Cmd</button>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <a class="btn btn-ghost btn-sm" href="{{ item.launch_path }}" target="_blank" rel="noopener">Open Target Site &rarr;</a>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('target_lab_detail', slug=item.slug) }}">{% if item.done %}View Lab Details{% else %}Open Lab &amp; Submit Flag &rarr;{% endif %}</a>
+    </div>
+  </article>
+  {% else %}
+  <div class="panel muted">No walkthroughs match your search criteria in this range.</div>
+  {% endfor %}
+
 {% else %}
-  <div class="panel muted">No walkthroughs match your search criteria.</div>
-{% endfor %}
+  {% for item in soc_items %}
+  <article class="panel" id="{{ item.slug }}">
+    <div class="section-head" style="margin-bottom:12px">
+      <div>
+        <div class="muted">{{ item.category }} &middot; Blue Team Investigation &middot; {{ item.points }} pts</div>
+        <h2 style="margin-top:4px;font-size:18px">{{ item.title }}</h2>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span class="badge {{ 'badge-ok' if item.difficulty=='Beginner' else ('badge-warn' if item.difficulty=='Intermediate' else 'badge-err') }}">{{ item.difficulty }}</span>
+        {% if item.done %}<span class="badge badge-ok">Solved</span>{% else %}<span class="badge badge-warn">Pending</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Analyst Investigation Steps</div>
+    <p style="margin-top:0;margin-bottom:12px;color:#CBD5E1;line-height:1.6">{{ item.walkthrough }}</p>
+
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <a class="btn btn-orange btn-sm" href="{{ url_for('siem_lab_detail', lab_slug=item.slug) }}">Open SOC Case &rarr;</a>
+    </div>
+  </article>
+  {% else %}
+  <div class="panel muted">No SOC walkthroughs match your search criteria.</div>
+  {% endfor %}
+{% endif %}
 {% endblock %}

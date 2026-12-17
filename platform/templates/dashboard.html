@@ -4,16 +4,16 @@
 <div class="hero-row">
   <section class="welcome-banner">
     <div>
-      <div class="welcome-eyebrow">ROCK BANK LAB &bull; CYBER RANGE DASHBOARD</div>
+      <div class="welcome-eyebrow">BE A MASTERMIND &bull; CYBERSECURITY ACADEMY</div>
       <h1>Welcome {{ u.full_name }}</h1>
-      <p>Continue investigating the 20 intentional retail-banking vulnerabilities, build career-path mastery, and verify evidence flags in real time.</p>
+      <p>Choose your Academy Book below to launch isolated Red Team ranges (Banking, E-Commerce, Corporate Office) or Blue Team Phishing &amp; SOC Defense labs.</p>
       <div class="welcome-ctas">
-        <a class="btn btn-orange" href="{{ url_for('attack_box') }}">Launch Attack Box</a>
-        <a class="btn btn-ghost" href="{{ url_for('labs') }}">Browse All 20 Labs</a>
+        <a class="btn btn-orange" href="{{ url_for('books_hub') }}">Choose Academy Book</a>
+        <a class="btn btn-ghost" href="{{ url_for('attack_box') }}">Launch Attack Box</a>
       </div>
     </div>
     <div class="welcome-art bam-hero-emblem" aria-hidden="true">
-      <img src="{{ url_for('static', filename='badges/master.png') }}" alt="BE A MASTERMIND VAPT Master" width="174" height="174">
+      <img src="{{ url_for('static', filename='badges/master.png') }}" alt="BE A MASTERMIND Academy" width="174" height="174">
     </div>
   </section>
 
@@ -58,6 +58,37 @@
     </div>
   </aside>
 </div>
+
+<div class="section-head">
+  <div>
+    <h2>Academy Books Hub</h2>
+    <div class="muted" style="font-size:12.5px">Choose your specialization book first &mdash; each track opens its own labs, score, and Completion Certificate, plus optional Proctored Exams below.</div>
+  </div>
+  <a href="{{ url_for('books_hub') }}">Open All Books &rarr;</a>
+</div>
+<section class="paths-grid" style="margin-bottom:22px">
+  {% for bk in books %}
+  <article class="path-card" style="border-top:2px solid {{ bk.accent }}">
+    <div class="path-top">
+      <span class="badge" style="color:{{ bk.accent }};border-color:{{ bk.accent }}55">{{ bk.badge }}</span>
+      <span class="badge {{ 'badge-ok' if bk.status == 'active' else 'badge-blue' }}">{{ 'Active Track' if bk.status == 'active' else 'Roadmap' }}</span>
+    </div>
+    <h3>{{ bk.title }}</h3>
+    <p>{{ bk.description }}</p>
+    {% if bk.status == 'active' %}
+      <div class="muted">{{ bk.done }} / {{ bk.total }} labs completed ({{ bk.percent }}%)</div>
+      <div class="bar"><div class="bar-fill" style="width:{{ bk.percent }}%;background:linear-gradient(90deg,{{ bk.accent }},{{ bk.accent2 }})"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-orange btn-sm" href="{{ url_for('book_detail', book_slug=bk.slug) }}">Open Book &rarr;</a>
+        {% if bk.siem_total_count %}<a class="btn btn-ghost btn-sm" href="{{ url_for('siem_index') }}">SOC Defense Labs</a>{% endif %}
+      </div>
+    {% else %}
+      <div class="muted">{{ bk.level }} &middot; Target Role: <strong>{{ bk.exam_title }}</strong></div>
+      <button class="btn btn-ghost btn-sm" type="button" disabled>Coming Soon</button>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
 
 {% set circ = 201.06 %}
 <section class="ring-grid">
@@ -173,39 +204,8 @@
 
 <div class="section-head">
   <div>
-    <h2>Academy Books Hub</h2>
-    <div class="muted" style="font-size:12.5px">Pick your specialization book &mdash; finish labs for a Book Completion Certificate, or challenge the optional Proctored Exam below.</div>
-  </div>
-  <a href="{{ url_for('books_hub') }}">Open All Books &rarr;</a>
-</div>
-<section class="paths-grid" style="margin-bottom:22px">
-  {% for bk in books %}
-  <article class="path-card" style="border-top:2px solid {{ bk.accent }}">
-    <div class="path-top">
-      <span class="badge" style="color:{{ bk.accent }};border-color:{{ bk.accent }}55">{{ bk.badge }}</span>
-      <span class="badge {{ 'badge-ok' if bk.status == 'active' else 'badge-blue' }}">{{ 'Active Track' if bk.status == 'active' else 'Roadmap' }}</span>
-    </div>
-    <h3>{{ bk.title }}</h3>
-    <p>{{ bk.description }}</p>
-    {% if bk.status == 'active' %}
-      <div class="muted">{{ bk.done }} / {{ bk.total }} labs completed ({{ bk.percent }}%){% if bk.siem_total_count %} &middot; Includes {{ bk.siem_total_count }} Splunk SIEM labs{% endif %}</div>
-      <div class="bar"><div class="bar-fill" style="width:{{ bk.percent }}%;background:linear-gradient(90deg,{{ bk.accent }},{{ bk.accent2 }})"></div></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn btn-orange btn-sm" href="{{ url_for('book_detail', book_slug=bk.slug) }}">Open Book &rarr;</a>
-        {% if bk.siem_total_count %}<a class="btn btn-ghost btn-sm" href="{{ url_for('siem_index') }}">Splunk SIEM</a>{% endif %}
-      </div>
-    {% else %}
-      <div class="muted">{{ bk.level }} &middot; Target Credential: <strong>{{ bk.exam_title }}</strong></div>
-      <button class="btn btn-ghost btn-sm" type="button" disabled>Upcoming Release</button>
-    {% endif %}
-  </article>
-  {% endfor %}
-</section>
-
-<div class="section-head">
-  <div>
     <h2>Official Role Certification Exams</h2>
-    <div class="muted" style="font-size:12.5px">Optional Highest-Prestige Tier &mdash; 60-min live practical exam under Plan-B Proctoring (2 lifetime chances, 7-day retry cooldown). Lab Completion Certificates require no exam.</div>
+    <div class="muted" style="font-size:12.5px">Optional Highest-Prestige Tier &mdash; 60-min live practical assessment with Live Integrity Proctoring (2 lifetime chances, 7-day cooldown). Book &amp; Course Completion Certificates need no exam.</div>
   </div>
   <a href="{{ url_for('exams_hub') }}">Exam Rules &amp; History &rarr;</a>
 </div>
@@ -262,8 +262,8 @@
 <div class="grid-2">
   <div class="panel">
     <div class="section-head">
-      <h2>20 Vulnerability Objectives</h2>
-      <a href="{{ url_for('labs') }}">Filter all labs &rarr;</a>
+      <h2>ROCK Bank Domain Breakdown</h2>
+      <a href="{{ url_for('labs') }}">All Range Labs &rarr;</a>
     </div>
     <table>
       <thead><tr><th>Domain</th><th>Completed</th><th>Progress</th></tr></thead>

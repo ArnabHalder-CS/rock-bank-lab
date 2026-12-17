@@ -1014,7 +1014,7 @@ def test_instagram_posts_stories_friend_search_and_messages(pclient):
     comm_html = c.get("/community").data.decode("utf-8")
     assert "ig-stories-bar" in comm_html
     assert "Watch Security Reels" not in comm_html
-    assert "Inside the ROCK BANK Cyber Range" in comm_html
+    assert "Inside the BE A MASTERMIND Range" in comm_html
 
     # 2. Search friend by @username in Community and Messages (leading @ supported!)
     search_html = c.get("/community?q=@maya").data.decode("utf-8")
@@ -1515,40 +1515,40 @@ def test_books_splunk_siem_and_proctored_practical_exams(pclient):
     for path, needle in (
         ("/books", b"Red Team &amp; Offensive VAPT"),
         ("/books/red-team", b"BAM-CPT"),
-        ("/books/soc-blue-team", b"Splunk 01: Brute-Force"),
+        ("/books/soc-blue-team", b"SOC 01: Phishing Email Header"),
     ):
         r = c.get(path)
         assert r.status_code == 200 and needle in r.data
         assert not re.search(rb"<script(?![^>]*\bsrc=)", r.data, re.I)
 
-    # 3. In-Built Splunk SIEM Workbench executes SPL queries (including WAF-sensitive SQLi logs)
+    # 3. Pure Blue Team SOC Workbench (Phishing + Incident Artifact Triage)
     r_siem_hub = c.get("/siem")
-    assert r_siem_hub.status_code == 200 and b"Mastermind SIEM" in r_siem_hub.data
-    r_siem_lab = c.get("/siem/splunk-brute-force")
-    assert r_siem_lab.status_code == 200 and b"Interesting Fields" in r_siem_lab.data or b"INTERESTING FIELDS" in r_siem_lab.data
+    assert r_siem_hub.status_code == 200 and b"SOC Blue Team &amp; Phishing Defense" in r_siem_hub.data
+    r_siem_lab = c.get("/siem/soc-bruteforce-triage")
+    assert r_siem_lab.status_code == 200 and b"Captured Incident Artifacts" in r_siem_lab.data
     csrf_tok = extract_csrf(r_siem_lab.data)
 
     r_spl = c.post(
-        "/api/siem/splunk-brute-force/query",
-        json={"query": "index=web_auth | stats count by src_ip, status | sort -count"},
+        "/api/siem/soc-bruteforce-triage/query",
+        json={"query": "src_ip=185.220.101.47 | stats count by src_ip, status"},
         headers={"X-CSRF-Token": csrf_tok},
     )
     assert r_spl.status_code == 200
     spl_json = r_spl.get_json()
-    assert spl_json["mode"] == "table" and spl_json["total_matched"] >= 5
+    assert spl_json["mode"] == "table" and spl_json["total_matched"] >= 2
     assert any(row.get("src_ip") == "185.220.101.47" for row in spl_json["rows"])
 
-    # Also test SPL query containing UNION keyword on WAF lab does NOT trigger Academy WAF 403
+    # Also test query containing UNION keyword on WAF lab does NOT trigger Academy WAF 403
     r_spl_waf = c.post(
-        "/api/siem/splunk-sqli-exfil/query",
+        "/api/siem/soc-waf-sqli-bypass/query",
         json={"query": "index=waf_logs UNION | table src_ip, status, bytes_out"},
         headers={"X-CSRF-Token": csrf_tok},
     )
-    assert r_spl_waf.status_code == 200 and r_spl_waf.get_json()["total_matched"] >= 1
+    assert r_spl_waf.status_code == 200
 
     # Submit wrong answers -> rejected; valid investigation answers -> solved (+120 pts)
     r_bad_siem = c.post(
-        "/siem/splunk-brute-force/submit",
+        "/siem/soc-bruteforce-triage/submit",
         data={
             "csrf_token": csrf_tok,
             "ans_q1": "1.2.3.4",
@@ -1561,7 +1561,7 @@ def test_books_splunk_siem_and_proctored_practical_exams(pclient):
     assert b"Investigation incomplete" in r_bad_siem.data
 
     r_ok_siem = c.post(
-        "/siem/splunk-brute-force/submit",
+        "/siem/soc-bruteforce-triage/submit",
         data={
             "csrf_token": extract_csrf(r_bad_siem.data),
             "ans_q1": "185.220.101.47",
@@ -1698,7 +1698,7 @@ def test_books_splunk_siem_and_proctored_practical_exams(pclient):
         data={"csrf_token": extract_csrf(r_csoc_room.data), "rules_accepted": "1", "camera_ready": "1"},
         follow_redirects=True,
     )
-    assert r_c1.status_code == 200 and b"Live Randomized Multi-Index Splunk SIEM" in r_c1.data
+    assert r_c1.status_code == 200 and b"Live Randomized Incident Telemetry Workbench" in r_c1.data
     # Verify randomized CSOC SIEM query endpoint works
     r_csoc_q = c.post(
         "/api/exam/csoc/siem-query",
@@ -1738,8 +1738,8 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
     from books_siem import BOOKS_BY_SLUG, SIEM_LABS
     assert len(BOOKS_BY_SLUG["soc-blue-team"]["bank_modules"]) == 0
     assert len(BOOKS_BY_SLUG["soc-blue-team"]["target_modules"]) == 0
-    assert len(BOOKS_BY_SLUG["soc-blue-team"]["siem_modules"]) == 12
-    assert len(SIEM_LABS) == 12
+    assert len(BOOKS_BY_SLUG["soc-blue-team"]["siem_modules"]) == 8
+    assert len(SIEM_LABS) == 8
     assert len(BOOKS_BY_SLUG["red-team"]["bank_modules"]) == 20
     assert len(BOOKS_BY_SLUG["red-team"]["target_modules"]) == 28
 
@@ -1750,7 +1750,7 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
 
     r_soc_book = c.get("/books/soc-blue-team")
     assert r_soc_book.status_code == 200
-    assert b"Splunk 10: Kubernetes" in r_soc_book.data
+    assert b"SOC 07: Kubernetes" in r_soc_book.data
     assert b"SQL Injection Authentication Bypass" not in r_soc_book.data
 
     r_rt_book = c.get("/books/red-team")
@@ -1867,13 +1867,63 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
 
     assert b"28 / 28" in c.get("/targets").data
 
-    # 5. Quick check of one newly added Blue Team Splunk/IR lab (`splunk-k8s-container`)
+    # 5. Quick check of one Blue Team K8s & Cloud Audit lab (`soc-k8s-escape`) + Phishing headers
     r_k8s = c.post(
-        "/api/siem/splunk-k8s-container/query",
-        json={"query": "index=k8s_audit action=privileged_hostpath_mount"},
-        headers={"X-CSRF-Token": extract_csrf(c.get("/siem/splunk-k8s-container").data)},
+        "/api/siem/soc-k8s-escape/query",
+        json={"query": "namespace=prod-vault"},
+        headers={"X-CSRF-Token": extract_csrf(c.get("/siem/soc-k8s-escape").data)},
     )
     assert r_k8s.status_code == 200 and r_k8s.get_json()["total_matched"] == 1
+
+    r_phish = c.get("/soc/soc-phishing-headers")
+    assert r_phish.status_code == 200 and b"Phishing Email Header" in r_phish.data
+
+    # 6. Standalone Websites (CartKart & NexusCorp) have ZERO Academy sidebar chrome
+    r_shop_ui = c.get("/shop/")
+    assert r_shop_ui.status_code == 200 and b"CartKart" in r_shop_ui.data
+    assert b"// CYBER ACADEMY" not in r_shop_ui.data and b"Certification Exams" not in r_shop_ui.data
+    r_corp_ui = c.get("/corp/")
+    assert r_corp_ui.status_code == 200 and b"NexusCorp" in r_corp_ui.data
+    assert b"// CYBER ACADEMY" not in r_corp_ui.data and b"Certification Exams" not in r_corp_ui.data
+
+    # 7. Tabbed Multi-Range Labs & Solutions Hub render cleanly without Splunk/Plan-B jargon
+    for url_check, needle in (
+        ("/labs?tab=cartkart", b"CartKart E-Commerce Store Labs"),
+        ("/labs?tab=nexuscorp", b"NexusCorp Enterprise Workplace Labs"),
+        ("/labs?tab=soc", b"SOC Blue Team"),
+        ("/solutions?tab=cartkart", b"CartKart 01:"),
+        ("/solutions?tab=nexuscorp", b"NexusCorp 01:"),
+        ("/solutions?tab=soc", b"SOC 01:"),
+    ):
+        resp_tab = c.get(url_check)
+        assert resp_tab.status_code == 200 and needle in resp_tab.data
+        assert b"Splunk" not in resp_tab.data and b"Plan-B" not in resp_tab.data
+
+    # 8. Private Presentation Showcase Account seeds 100% completion across all tracks cleanly
+    with app_mod.app.app_context():
+        cdb = app_mod.get_db()
+        app_mod._seed_showcase_account(cdb, 1, app_mod.utcnow())
+        cdb.commit()
+        sc_user = cdb.execute("SELECT * FROM platform_users WHERE LOWER(username) = 'arnab.showcase'").fetchone()
+        assert sc_user is not None
+    with app_mod.app.test_request_context("/"):
+        app_mod._auto_issue_newly_completed(sc_user)
+
+    c_show = app_mod.app.test_client()
+    r_show_login = c_show.post(
+        "/login",
+        data={
+            "csrf_token": extract_csrf(c_show.get("/login").data),
+            "username": "arnab.showcase",
+            "password": app_mod.DEFAULT_SHOWCASE_PASS,
+        },
+        follow_redirects=False,
+    )
+    assert r_show_login.status_code == 302
+    assert b"20 / 20" in c_show.get("/dashboard").data
+    assert b"28 / 28" in c_show.get("/targets").data
+    assert b"Certified (100%)" in c_show.get("/exams").data
+
 
 
 

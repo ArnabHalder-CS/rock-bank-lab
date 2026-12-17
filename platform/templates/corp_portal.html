@@ -1,76 +1,104 @@
-{% extends "base.html" %}
-{% block title %}NexusCorp Intranet -- Enterprise Office Target{% endblock %}
-{% block content %}
-<div class="panel" style="padding:14px 18px;margin-bottom:16px;background:linear-gradient(120deg,#0B1324,#111827);border-top:3px solid #8B5CF6">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <strong style="font-size:19px;color:#A78BFA">NexusCorp Workplace</strong>
-      <span class="badge badge-blue">20 ENTERPRISE / API / CLOUD LABS</span>
-      {% if corp_user %}<span class="badge badge-ok">{{ corp_user }} ({{ corp_role or 'employee' }})</span>{% endif %}
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_home') }}">Portal Home</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_login') }}">SSO Login</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_directory') }}">Directory &amp; API</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_it_desk') }}">IT &amp; HR Desk</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_netops_ui') }}">NetOps</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_cloud_assets') }}">Cloud DNS</a>
-      <a class="btn btn-orange btn-sm" href="{{ url_for('targets_hub') }}">&larr; Submit Flags</a>
-    </div>
-  </div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NexusCorp Workplace &mdash; Enterprise Employee Intranet</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F8FAFC;color:#0F172A;line-height:1.5}
+  a{color:#4F46E5;text-decoration:none}
+  .nx-nav{background:#0F172A;color:#F8FAFC;padding:13px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:3px solid #4F46E5}
+  .nx-brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:19px}
+  .nx-pill{font-size:11px;font-weight:700;background:#312E81;color:#C7D2FE;padding:3px 9px;border-radius:999px}
+  .nx-links{display:flex;gap:8px;flex-wrap:wrap}
+  .nx-links a{color:#E2E8F0;font-size:13px;font-weight:600;padding:6px 11px;border-radius:6px;background:rgba(255,255,255,.08)}
+  .nx-links a:hover{background:#4F46E5;color:#fff}
+  .nx-wrap{max-width:1160px;margin:24px auto;padding:0 18px}
+  .nx-card{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:20px;box-shadow:0 2px 8px rgba(15,23,42,.04);margin-bottom:18px}
+  .nx-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .nx-btn{display:inline-block;padding:9px 15px;border-radius:6px;font-weight:700;font-size:13px;border:0;cursor:pointer;background:#4F46E5;color:#fff}
+  .nx-btn-slate{background:#E2E8F0;color:#0F172A}
+  .nx-field{margin-bottom:12px}
+  .nx-field label{display:block;font-size:12.5px;font-weight:700;color:#475569;margin-bottom:4px}
+  .nx-field input,.nx-field textarea{width:100%;padding:9px 11px;border:1px solid #CBD5E1;border-radius:6px;font-size:14px}
+  .nx-flash-ok{background:#DCFCE7;border:1px solid #86EFAC;color:#166534;padding:12px;border-radius:8px;margin-bottom:12px}
+  .nx-flash-err{background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;padding:12px;border-radius:8px;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:10px;text-align:left;border-bottom:1px solid #E2E8F0;font-size:13.5px}
+  .nx-footer{text-align:center;padding:22px 14px;font-size:12.5px;color:#64748B;margin-top:26px;border-top:1px solid #E2E8F0}
+</style>
+</head>
+<body>
+<header class="nx-nav">
+  <a class="nx-brand" href="{{ url_for('corp_home') }}">
+    <span>NexusCorp Intranet</span>
+    <span class="nx-pill">ENTERPRISE TARGET</span>
+    {% if corp_user %}<span class="nx-pill" style="background:#065F46;color:#D1FAE5">{{ corp_user }} ({{ corp_role or 'employee' }})</span>{% endif %}
+  </a>
+  <nav class="nx-links">
+    <a href="{{ url_for('corp_home') }}">Workspace</a>
+    <a href="{{ url_for('corp_login') }}">Employee SSO</a>
+    <a href="{{ url_for('corp_directory') }}">Directory &amp; API</a>
+    <a href="{{ url_for('corp_it_desk') }}">IT &amp; HR Desk</a>
+    <a href="{{ url_for('corp_netops_ui') }}">NetOps</a>
+    <a href="{{ url_for('corp_devops_ui') }}">DevOps CI</a>
+    <a href="{{ url_for('corp_cloud_assets') }}">Cloud Assets</a>
+  </nav>
+</header>
 
+<main class="nx-wrap">
 {% if page == 'home' %}
-  <div class="panel" style="margin-bottom:16px">
-    <h1>NexusCorp Internal Employee Portal</h1>
-    <p class="muted">20 unique Enterprise, SSO, Identity, DevOps, Cryptography, Cloud &amp; OWASP API challenges &mdash; completely distinct from ROCK Bank and CartKart.</p>
+  <div class="nx-card">
+    <h1 style="margin-top:0">NexusCorp Workplace &amp; Identity Portal</h1>
+    <p style="color:#475569">Internal enterprise intranet hosting Employee SSO, HR REST APIs, IT Service Desk, NetOps Diagnostics, CI/CD Validators, MFA Gateway, and Cloud Asset Inventory.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <a class="btn btn-orange btn-sm" href="{{ url_for('corp_login') }}">SSO Fixation</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_directory') }}">API BOLA</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_it_desk') }}">IT BFLA + SSTI</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_saml_ui') }}">SAML Comment</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_ad_lookup_ui') }}">XPath AD</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_netops_ui') }}">NetOps CmdInj</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_contracts_ui') }}">Zip-Slip</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_devops_ui') }}">YAML Deser</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_vault_v2_ui') }}">JWT kid/jku</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_mfa_ui') }}">MFA / OTP</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_cloud_assets') }}">Dangling CNAME</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_build_meta') }}">CI .git Leak</a>
+      <a class="nx-btn" href="{{ url_for('corp_login') }}">Employee SSO</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_directory') }}">Staff Directory</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_it_desk') }}">IT &amp; HR Desk</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_saml_ui') }}">SAML SSO</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_ad_lookup_ui') }}">AD Lookup</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_netops_ui') }}">NetOps Ping</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_contracts_ui') }}">Contracts</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_devops_ui') }}">DevOps YAML</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_vault_v2_ui') }}">Vault v2 API</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_mfa_ui') }}">MFA Gate</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_cloud_assets') }}">Cloud DNS</a>
+      <a class="nx-btn nx-btn-slate" href="{{ url_for('corp_build_meta') }}">Build Artifacts</a>
     </div>
   </div>
 
 {% elif page == 'login' %}
-  <div class="panel" style="max-width:560px">
-    <h2>NexusCorp Employee Single Sign-On</h2>
-    <p class="muted">Demo employee: <code>kiran.patel</code> / <code>Nexus@2026</code></p>
-    {% if preset_sid %}<div class="badge badge-warn" style="margin-bottom:10px">Pre-auth sid detected: <code>{{ preset_sid }}</code></div>{% endif %}
-    {% if error %}<div class="flash flash-err" style="margin-bottom:12px">{{ error }}</div>{% endif %}
-    {% if login_msg %}<div class="flash flash-ok" style="margin-bottom:12px">{{ login_msg }}</div>{% endif %}
+  <div class="nx-card" style="max-width:520px;margin:0 auto">
+    <h2 style="margin-top:0">NexusCorp Employee Single Sign-On</h2>
+    <p style="color:#475569">Starter employee account: <code>kiran.patel</code> / <code>Nexus@2026</code></p>
+    {% if preset_sid %}<div class="nx-pill" style="display:inline-block;margin-bottom:10px">Session param: <code>{{ preset_sid }}</code></div>{% endif %}
+    {% if error %}<div class="nx-flash-err">{{ error }}</div>{% endif %}
+    {% if login_msg %}<div class="nx-flash-ok">{{ login_msg }}</div>{% endif %}
     {% if fixation_flag %}
-      <div class="flash flash-ok" style="margin-bottom:12px"><strong>Session Fixation Confirmed!</strong> Flag: <code>{{ fixation_flag }}</code></div>
+      <div class="nx-flash-ok"><strong>Session Fixation Flag:</strong> <code>{{ fixation_flag }}</code></div>
     {% endif %}
     <form method="post" action="{{ url_for('corp_login', sid=preset_sid) if preset_sid else url_for('corp_login') }}">
-      <div class="field"><label>Corporate Username</label><input name="username" value="kiran.patel" required></div>
-      <div class="field"><label>Password</label><input name="password" type="password" value="Nexus@2026" required></div>
-      <button class="btn btn-orange" type="submit">Authenticate via SSO</button>
+      <div class="nx-field"><label>Username</label><input name="username" required></div>
+      <div class="nx-field"><label>Password</label><input name="password" type="password" required></div>
+      <button class="nx-btn" type="submit">Sign In</button>
     </form>
   </div>
 
 {% elif page == 'directory' %}
-  <div class="panel">
-    <h2>NexusCorp Staff Directory (OWASP API1 BOLA)</h2>
-    <p class="muted">Inspect JSON endpoint <code>GET /corp/api/v1/employees/&lt;id&gt;</code> &mdash; test employee #1 with <code>?include=secrets</code>.</p>
+  <div class="nx-card">
+    <h2 style="margin-top:0">NexusCorp Staff Directory</h2>
+    <p style="color:#475569">Backed by REST endpoint <code>GET /corp/api/v1/employees/&lt;id&gt;</code>.</p>
     <table>
-      <thead><tr><th>ID</th><th>Name</th><th>Title</th><th>Department</th><th>API</th></tr></thead>
+      <thead><tr><th>ID</th><th>Employee</th><th>Title</th><th>Department</th><th>Profile API</th></tr></thead>
       <tbody>
       {% for e in employees %}
         <tr>
           <td>#{{ e.id }}</td>
-          <td><strong>{{ e.name }}</strong><div class="muted" style="font-size:12px">{{ e.email }}</div></td>
+          <td><strong>{{ e.name }}</strong><div style="color:#64748B;font-size:12px">{{ e.email }}</div></td>
           <td>{{ e.title }}</td>
-          <td class="muted">{{ e.department }}</td>
-          <td><a class="btn btn-ghost btn-sm" href="{{ url_for('corp_api_employee', emp_id=e.id) }}" target="_blank">/api/v1/employees/{{ e.id }}</a></td>
+          <td>{{ e.department }}</td>
+          <td><a class="nx-btn nx-btn-slate" style="padding:5px 10px" href="{{ url_for('corp_api_employee', emp_id=e.id) }}" target="_blank">/api/v1/employees/{{ e.id }}</a></td>
         </tr>
       {% endfor %}
       </tbody>
@@ -78,36 +106,37 @@
   </div>
 
 {% elif page == 'it_desk' %}
-  <div class="grid-2">
-    <div class="panel">
-      <h3>HR Onboarding Memo Preview (SSTI)</h3>
+  <div class="nx-grid">
+    <div class="nx-card">
+      <h3 style="margin-top:0">HR Onboarding Memo Previewer</h3>
       <form method="post" action="{{ url_for('corp_it_memo_preview') }}">
-        <div class="field"><label>Memo Template Body</label><textarea name="memo" rows="4" required placeholder="Welcome, {{'{{7*7}}'}}">{{ memo_raw or '' }}</textarea></div>
-        <button class="btn btn-orange btn-sm" type="submit">Render Memo Preview</button>
+        <div class="nx-field"><label>Memo Template</label><textarea name="memo" rows="4" required placeholder="Welcome to NexusCorp...">{{ memo_raw or '' }}</textarea></div>
+        <button class="nx-btn" type="submit">Preview Memo</button>
       </form>
       {% if memo_output %}
-        <div style="margin-top:12px;padding:12px;background:#05070B;border:1px solid var(--border);border-radius:8px;font-family:var(--mono);font-size:13px">{{ memo_output }}</div>
+        <div style="margin-top:12px;padding:12px;background:#0F172A;color:#F8FAFC;border-radius:8px;font-family:monospace">{{ memo_output }}</div>
       {% endif %}
     </div>
-
-    <div class="panel">
-      <h3>IT Admin Privilege API (OWASP API5 BFLA)</h3>
-      <form method="post" action="{{ url_for('corp_api_admin_promote') }}">
-        <div class="field"><label>Target Username</label><input name="username" value="{{ corp_user or 'kiran.patel' }}" required></div>
-        <div class="field"><label>Requested Role</label><input name="role" value="it_admin" required></div>
-        <button class="btn btn-ghost btn-sm" type="submit">Invoke /corp/api/v1/admin/promote</button>
-      </form>
+    <div class="nx-card">
+      <h3 style="margin-top:0">IT Service Desk Access Controls</h3>
+      <p style="color:#475569">Current Portal Role: <code>{{ corp_role }}</code>. Internal management API lives at <code>POST /corp/api/v1/admin/promote</code>.</p>
     </div>
   </div>
 
 {% elif page == 'tool' %}
-  <div class="panel" style="max-width:700px">
-    <h2>{{ tool_title }}</h2>
-    <p class="muted">Endpoint: <code>{{ action_url }}</code></p>
+  <div class="nx-card" style="max-width:660px;margin:0 auto">
+    <h2 style="margin-top:0">{{ tool_title }}</h2>
+    <p style="color:#475569">Service Endpoint: <code>{{ action_url }}</code></p>
     <form method="post" action="{{ action_url }}">
-      <div class="field"><label>{{ field_name }}</label><input name="{{ field_name }}" value="{{ default_val }}" style="font-family:var(--mono)" required></div>
-      <button class="btn btn-orange btn-sm" type="submit">Execute Request</button>
+      <div class="nx-field"><label>{{ field_name }}</label><input name="{{ field_name }}" value="{{ default_val }}" required></div>
+      <button class="nx-btn" type="submit">Submit Request</button>
     </form>
   </div>
 {% endif %}
-{% endblock %}
+</main>
+
+<footer class="nx-footer">
+  NexusCorp Isolated Cyber Range Target &middot; Synthetic Corporate Environment &middot; <a href="{{ url_for('targets_hub') }}">Return to Academy</a>
+</footer>
+</body>
+</html>

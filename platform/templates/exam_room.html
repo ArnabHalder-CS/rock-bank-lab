@@ -29,13 +29,13 @@
 
   <div id="proctor-warning-banner" class="flash flash-err" hidden style="margin-bottom:12px;font-weight:700"></div>
 
-  <!-- Split-Screen Exam Workspace: Left (Briefing + Stages + Live Cam), Right (Target / Splunk SIEM) -->
+  <!-- Split-Screen Exam Workspace: Left (Briefing + Stages + Live Cam), Right (Target / SOC Telemetry) -->
   <div style="display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);gap:14px;align-items:start">
     <aside style="display:flex;flex-direction:column;gap:12px">
       <div class="panel" style="padding:12px;display:flex;gap:12px;align-items:center">
         <video id="proctor-cam-video" autoplay muted playsinline width="110" height="82" style="border-radius:8px;background:#05070B;object-fit:cover;border:1px solid var(--border)"></video>
         <div style="font-size:12px">
-          <strong>Plan-B Proctor Active</strong>
+          <strong>Live Exam Proctor Active</strong>
           <div class="muted">Zero server video upload &middot; local continuity &amp; fullscreen check. Score solved: <strong>{{ ev.score_pct }}%</strong> ({{ ev.solved_count }}/{{ ev.total_stages }})</div>
         </div>
       </div>
@@ -90,7 +90,7 @@
 
       {% else %}
         <div id="siem-workbench" data-query-url="{{ url_for('api_exam_siem_query', exam_slug='csoc') }}" data-csrf="{{ csrf_token() }}">
-          <h2 style="margin:0 0 8px;font-size:16px">Live Randomized Multi-Index Splunk SIEM</h2>
+          <h2 style="margin:0 0 8px;font-size:16px">Live Randomized Incident Telemetry Workbench</h2>
           <form id="spl-query-form" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
             <input id="spl-query-input" name="query" value="index=web_auth | stats count by src_ip, status | sort -count" style="flex:1;min-width:240px;font-family:var(--mono);font-size:12.5px">
             <button class="btn btn-orange btn-sm" type="submit">Run SPL</button>
@@ -149,7 +149,7 @@
   <div class="panel" style="border-left:3px solid #EF4444;margin-bottom:18px">
     <h2 style="color:#EF4444">Certification Permanently Locked (2 / 2 Attempts Used)</h2>
     <p>{{ exam.fail_reason }}</p>
-    <p class="muted">You may continue practicing all Books, 20 Bank Labs, and Splunk SIEM modules, and still earn Lab Completion Certificates.</p>
+    <p class="muted">You may continue practicing all Books, Multi-Range Labs, and SOC Blue Team modules, and still earn Lab Completion Certificates.</p>
   </div>
 {% elif exam.state == 'COOLDOWN' %}
   <div class="panel" style="border-left:3px solid #F59E0B;margin-bottom:18px">

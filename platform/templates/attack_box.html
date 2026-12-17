@@ -1,25 +1,67 @@
 {% extends "base.html" %}
-{% block title %}Attack Box -- ROCK BANK LAB{% endblock %}
+{% block title %}Multi-Target Attack Box -- BE A MASTERMIND ACADEMY{% endblock %}
 {% block content %}
 <div class="panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
   <div>
-    <div class="welcome-eyebrow">ISOLATED PRACTICAL ENVIRONMENT</div>
-    <h1 style="margin-bottom:4px">ROCK Bank Attack Box</h1>
-    <div class="muted">Target URL: <code>{{ status.bank_url }}</code> &middot;
-      {% if status.reachable %}<span style="color:var(--green)">Target Online ({{ status.latency_ms }} ms)</span>
-      {% else %}<span style="color:var(--red)">Target Offline — start with python run_lab.py</span>{% endif %}
-    </div>
+    <div class="welcome-eyebrow">ISOLATED PRACTICAL LAB ENVIRONMENTS</div>
+    <h1 style="margin-bottom:4px">Multi-Target Attack Box</h1>
+    <div class="muted">Launch any standalone vulnerable application in its own dedicated browser tab &mdash; completely independent from the Academy interface.</div>
   </div>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
-    <a class="btn btn-orange" href="{{ status.bank_url }}" target="_blank" rel="noopener">Launch ROCK Bank</a>
-    <a class="btn btn-ghost" href="{{ status.bank_gateway_url }}" target="_blank" rel="noopener">Via Gateway ({{ status.bank_gateway_url | replace('http://', '') }})</a>
-    <a class="btn btn-ghost" href="{{ url_for('labs') }}">Submit Flags ({{ stats.completed_count }}/20)</a>
+    <a class="btn btn-orange btn-sm" href="{{ status.bank_url }}" target="_blank" rel="noopener">Launch ROCK Bank &rarr;</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_home') }}" target="_blank" rel="noopener">Launch CartKart Store &rarr;</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('corp_home') }}" target="_blank" rel="noopener">Launch NexusCorp Portal &rarr;</a>
   </div>
 </div>
 
+<section class="paths-grid" style="margin-bottom:20px">
+  <article class="path-card" style="border-top:2px solid #F97316">
+    <div class="path-top">
+      <span class="badge badge-warn">TARGET #1 &middot; BANKING</span>
+      {% if status.reachable %}<span class="badge badge-ok">Online ({{ status.latency_ms }} ms)</span>
+      {% else %}<span class="badge badge-err">Offline</span>{% endif %}
+    </div>
+    <h3>ROCK Bank Retail Sandbox</h3>
+    <p>20 retail-banking web vulnerabilities across login, transfers, card vault, admin exports, JWT, SSRF &amp; XML workflows.</p>
+    <div class="muted" style="font-size:12px">Origin: <code>{{ status.bank_url }}</code> &middot; {{ stats.completed_count }}/20 Solved</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-orange btn-sm" href="{{ status.bank_url }}" target="_blank" rel="noopener">Open Bank App &rarr;</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('labs', tab='bank') }}">Submit Flags</a>
+    </div>
+  </article>
+
+  <article class="path-card" style="border-top:2px solid #38BDF8">
+    <div class="path-top">
+      <span class="badge badge-blue">TARGET #2 &middot; E-COMMERCE</span>
+      <span class="badge badge-ok">Online · Standalone</span>
+    </div>
+    <h3>CartKart Online Shopping Store</h3>
+    <p>Independent storefront testing price/quantity integrity, stacked promo coupons, GraphQL schema, NoSQL operators &amp; CORS.</p>
+    <div class="muted" style="font-size:12px">Separate Storefront UI &middot; 8 Commerce Labs</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}" target="_blank" rel="noopener">Open Storefront &rarr;</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('labs', tab='cartkart') }}">View 8 Labs</a>
+    </div>
+  </article>
+
+  <article class="path-card" style="border-top:2px solid #A78BFA">
+    <div class="path-top">
+      <span class="badge" style="color:#A78BFA;border-color:#A78BFA55">TARGET #3 &middot; ENTERPRISE</span>
+      <span class="badge badge-ok">Online · Standalone</span>
+    </div>
+    <h3>NexusCorp Workplace Portal</h3>
+    <p>Independent corporate SSO, HR directory, OAuth2 consent, SAML parser, YAML config, Docker &amp; CI pipeline playground.</p>
+    <div class="muted" style="font-size:12px">Separate Intranet UI &middot; 20 Enterprise Labs</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-orange btn-sm" href="{{ url_for('corp_home') }}" target="_blank" rel="noopener">Open Workplace &rarr;</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('labs', tab='nexuscorp') }}">View 20 Labs</a>
+    </div>
+  </article>
+</section>
+
 <div class="grid-2">
   <div class="panel">
-    <h3>Quick Target Scope</h3>
+    <h3>Quick Target Scope (ROCK Bank Core)</h3>
     <table>
       <thead><tr><th>#</th><th>Objective</th><th>Target Endpoint</th><th>Status</th></tr></thead>
       <tbody>
@@ -36,14 +78,16 @@
   </div>
 
   <div class="panel">
-    <h3>Workspace Notes &amp; Origin Isolation</h3>
-    <p class="muted">For your security, the ROCK Bank target runs on an isolated origin (<code>{{ status.bank_url }}</code>) separate from the Academy (<code>:5001</code> / <code>:8080</code>). Launch it in a dedicated tab alongside your browser DevTools or HTTP intercepting proxy.</p>
-    <h4>Starter Target Accounts</h4>
+    <h3>Workspace Notes &amp; Starter Credentials</h3>
+    <p class="muted">Keep the target site open in one browser tab and return to your Academy lab briefing tab whenever you capture a <code>FLAG{...}</code> token.</p>
+    <h4>ROCK Bank Starter Accounts</h4>
     <ul style="padding-left:18px;color:var(--muted)">
       <li><code>arjun.mehta</code> / <code>Password@123</code> (Account <code>XXXX-XXXX-4521</code>)</li>
       <li><code>neha.kapoor</code> / <code>Password@456</code> (Account <code>XXXX-XXXX-7788</code>)</li>
-      <li>Staff Invite Token: <code>/onboard/a91f7e2c</code></li>
+      <li>Gateway Route: <a href="{{ status.bank_gateway_url }}" target="_blank" rel="noopener"><code>{{ status.bank_gateway_url }}</code></a></li>
     </ul>
+    <h4 style="margin-top:16px">Defensive Track (No Target Attack Needed)</h4>
+    <p class="muted">Looking for Email Phishing &amp; Blue Team Alert Triage? Open the <a href="{{ url_for('siem_index') }}">SOC Blue Team Workbench</a> directly.</p>
   </div>
 </div>
 {% endblock %}

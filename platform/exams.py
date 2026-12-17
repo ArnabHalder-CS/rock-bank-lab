@@ -57,8 +57,8 @@ EXAM_SPECS = [
         "slug": "csoc",
         "code_prefix": "BAM-CSOC",
         "track_badge": "BAM-CSOC",
-        "title": "Certified SOC Analyst & SIEM Responder",
-        "role_declared": "Certified SOC Analyst & SIEM Responder",
+        "title": "Certified SOC Analyst & Incident Responder",
+        "role_declared": "Certified SOC Analyst & Incident Responder",
         "book_slug": "soc-blue-team",
         "crest": "soc",
         "crest_top": "CSOC",
@@ -69,11 +69,11 @@ EXAM_SPECS = [
         "duration_minutes": 60,
         "pass_percent": PASS_PERCENT,
         "summary": (
-            "60-minute live incident response exam inside a fresh per-attempt multi-index Splunk SIEM instance. "
-            "Correlate intrusion, WAF evasion, C2 beaconing, and data exfiltration telemetry under live proctoring."
+            "60-minute live Blue Team incident response practical exam inside an isolated per-attempt telemetry workbench. "
+            "Investigate authentication compromise, WAF evasion, C2 beaconing, and data exfiltration under live proctoring."
         ),
         "skills": [
-            "Splunk SPL Correlation",
+            "SOC Log Correlation",
             "Intrusion & C2 Hunting",
             "WAF Evasion Forensics",
             "Exfiltration Attribution",

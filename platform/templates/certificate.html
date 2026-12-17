@@ -288,7 +288,7 @@
   <div class="bar" style="margin-bottom:16px"><div class="bar-fill" style="width:{{ active_track.percent }}%"></div></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap">
     {% if active_track.slug == 'master' %}
-      <a class="btn btn-orange" href="{{ url_for('labs') }}">Continue All 20 Labs</a>
+      <a class="btn btn-orange" href="{{ url_for('labs', tab='bank') }}">Continue ROCK Bank Labs</a>
     {% else %}
       <a class="btn btn-orange" href="{{ url_for('career_path_detail', slug=active_track.slug) }}">Continue {{ active_track.title }}</a>
     {% endif %}

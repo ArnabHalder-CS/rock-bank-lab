@@ -33,8 +33,8 @@
 
 {% if siem_items %}
 <div class="section-head">
-  <h2>In-Built Splunk SIEM &amp; SOC Investigation Labs ({{ book.siem_done_count }} / {{ book.siem_total_count }})</h2>
-  <a href="{{ url_for('siem_index') }}">Open SIEM Workbench &rarr;</a>
+  <h2>SOC Blue Team &amp; Phishing Defense Labs ({{ book.siem_done_count }} / {{ book.siem_total_count }})</h2>
+  <a href="{{ url_for('siem_index') }}">Open SOC Defense Hub &rarr;</a>
 </div>
 <section class="paths-grid" style="margin-bottom:24px">
   {% for slab in siem_items %}
@@ -46,7 +46,7 @@
     <h3>{{ slab.title }}</h3>
     <p>{{ slab.scenario }}</p>
     <a class="btn {{ 'btn-ghost' if slab.solved else 'btn-orange' }} btn-sm" href="{{ url_for('siem_lab_detail', lab_slug=slab.slug) }}">
-      {{ 'Review in Splunk SIEM' if slab.solved else 'Investigate in Splunk SIEM →' }}
+      {{ 'Review Investigation' if slab.solved else 'Investigate Incident →' }}
     </a>
   </article>
   {% endfor %}

@@ -1,131 +1,177 @@
-{% extends "base.html" %}
-{% block title %}CartKart -- Cyber Range Online Shopping Target{% endblock %}
-{% block content %}
-<div class="panel" style="padding:14px 18px;margin-bottom:16px;background:linear-gradient(120deg,#111827,#0F172A);border-top:3px solid #F59E0B">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-      <strong style="font-size:20px;color:#FBBF24;letter-spacing:.03em">CartKart</strong>
-      <span class="badge badge-warn">SANDBOX E-COMMERCE TARGET (8 UNIQUE LABS)</span>
-      <form method="get" action="{{ url_for('shop_home') }}" style="display:flex;gap:6px;margin:0">
-        <input name="q" value="{{ query or '' }}" placeholder="Search workstations, FIDO keys..." style="width:220px">
-        <button class="btn btn-orange btn-sm" type="submit">Search</button>
-      </form>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_home') }}">Catalog</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_checkout') }}">Checkout</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_coupon_page') }}">Promo Coupons</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_graphql_console') }}">GraphQL</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_flash_vault') }}">Flash Vault</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_prefs') }}">JSON Prefs</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_voucher_ui') }}">Vouchers</a>
-      <a class="btn btn-orange btn-sm" href="{{ url_for('targets_hub') }}">&larr; Submit Flags</a>
-    </div>
-  </div>
-</div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CartKart &mdash; India's Online Tech Store</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F1F3F6;color:#1E293B;line-height:1.5}
+  a{color:#2874F0;text-decoration:none}
+  .ck-nav{background:#2874F0;color:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+  .ck-brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:800;font-size:22px;letter-spacing:-.02em}
+  .ck-tag{font-size:11px;font-weight:700;background:#FF9F00;color:#111827;padding:2px 8px;border-radius:999px}
+  .ck-search{display:flex;flex:1;max-width:440px;background:#fff;border-radius:6px;overflow:hidden}
+  .ck-search input{flex:1;border:0;padding:9px 12px;font-size:14px;outline:none}
+  .ck-search button{border:0;background:#FF9F00;color:#111827;font-weight:700;padding:9px 16px;cursor:pointer}
+  .ck-links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:600}
+  .ck-links a{color:#fff;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.12)}
+  .ck-links a:hover{background:rgba(255,255,255,.22)}
+  .ck-wrap{max-width:1180px;margin:22px auto;padding:0 18px}
+  .ck-hero{background:linear-gradient(120deg,#1E3A8A,#2874F0);color:#fff;border-radius:12px;padding:24px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+  .ck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px}
+  .ck-card{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:18px;box-shadow:0 2px 6px rgba(15,23,42,.04);display:flex;flex-direction:column;justify-content:space-between}
+  .ck-card h3{margin:8px 0 6px;font-size:16px;color:#0F172A}
+  .ck-btn{display:inline-block;padding:9px 16px;border-radius:6px;font-weight:700;font-size:13px;border:0;cursor:pointer;text-align:center}
+  .ck-btn-amber{background:#FF9F00;color:#111827}
+  .ck-btn-blue{background:#2874F0;color:#fff}
+  .ck-btn-ghost{background:#E2E8F0;color:#1E293B}
+  .ck-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#DBEAFE;color:#1D4ED8}
+  .ck-flash-ok{background:#DCFCE7;border:1px solid #86EFAC;color:#166534;padding:12px 14px;border-radius:8px;margin-top:12px}
+  .ck-field{margin-bottom:12px}
+  .ck-field label{display:block;font-size:12.5px;font-weight:700;color:#475569;margin-bottom:4px}
+  .ck-field input,.ck-field textarea{width:100%;padding:9px 11px;border:1px solid #CBD5E1;border-radius:6px;font-size:14px}
+  .ck-footer{text-align:center;padding:24px 14px;font-size:12.5px;color:#64748B;margin-top:30px;border-top:1px solid #E2E8F0}
+  pre{background:#0F172A;color:#F8FAFC;padding:12px;border-radius:8px;overflow:auto;font-size:12.5px}
+</style>
+</head>
+<body>
+<header class="ck-nav">
+  <a class="ck-brand" href="{{ url_for('shop_home') }}">
+    <span>CartKart</span>
+    <span class="ck-tag">DEMO STOREFRONT</span>
+  </a>
+  <form class="ck-search" method="get" action="{{ url_for('shop_home') }}">
+    <input name="q" value="{{ query or '' }}" placeholder="Search hardware, security keys, laptops...">
+    <button type="submit">Search</button>
+  </form>
+  <nav class="ck-links">
+    <a href="{{ url_for('shop_home') }}">Catalog</a>
+    <a href="{{ url_for('shop_checkout') }}">Checkout</a>
+    <a href="{{ url_for('shop_coupon_page') }}">Promo Coupons</a>
+    <a href="{{ url_for('shop_graphql_console') }}">GraphQL</a>
+    <a href="{{ url_for('shop_flash_vault') }}">VIP Vault</a>
+    <a href="{{ url_for('shop_prefs') }}">Preferences</a>
+    <a href="{{ url_for('shop_voucher_ui') }}">Vouchers &amp; API</a>
+  </nav>
+</header>
 
+<main class="ck-wrap">
 {% if page == 'home' %}
-  <div class="panel" style="margin-bottom:18px;border-left:3px solid #F59E0B;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
+  <section class="ck-hero">
     <div>
-      <span class="badge badge-warn">FLAGSHIP DEAL</span>
-      <h1 style="margin:6px 0 4px">{{ featured.name }}</h1>
-      <div class="muted">{{ featured.desc }}</div>
-      <div style="margin-top:8px"><strong style="font-size:20px;color:#FBBF24">Rs. {{ featured.price }}</strong> <span class="muted" style="text-decoration:line-through">Rs. {{ featured.mrp }}</span></div>
+      <span class="ck-tag">TODAY'S FLAGSHIP OFFER</span>
+      <h1 style="margin:8px 0 6px;font-size:26px">{{ featured.name }}</h1>
+      <div style="opacity:.92">{{ featured.desc }}</div>
+      <div style="margin-top:10px;font-size:22px;font-weight:800">Rs. {{ featured.price }} <span style="font-size:14px;text-decoration:line-through;opacity:.75">Rs. {{ featured.mrp }}</span></div>
     </div>
-    <a class="btn btn-orange" href="{{ url_for('shop_checkout', product_id=featured.slug) }}">Buy Now / Audit Checkout &rarr;</a>
-  </div>
+    <a class="ck-btn ck-btn-amber" href="{{ url_for('shop_checkout', product_id=featured.slug) }}">Proceed to Checkout &rarr;</a>
+  </section>
 
-  <section class="paths-grid">
+  <section class="ck-grid">
     {% for p in products %}
-    <article class="path-card">
-      <div class="path-top">
-        <span class="badge badge-blue">{{ p.category }}</span>
-        <span class="badge badge-ok">{{ p.rating }} ★</span>
+    <article class="ck-card">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span class="ck-badge">{{ p.category }}</span>
+          <strong style="color:#15803D;font-size:13px">{{ p.rating }} ★</strong>
+        </div>
+        <h3>{{ p.name }}</h3>
+        <p style="font-size:13.5px;color:#475569;margin:0 0 10px">{{ p.desc }}</p>
       </div>
-      <h3>{{ p.name }}</h3>
-      <p>{{ p.desc }}</p>
-      <div style="font-size:17px;font-weight:800;color:#F8FAFC;margin:6px 0">Rs. {{ p.price }} <span class="muted" style="font-size:12px;text-decoration:line-through">Rs. {{ p.mrp }}</span></div>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('shop_checkout', product_id=p.slug) }}">Quick Checkout</a>
+      <div>
+        <div style="font-size:18px;font-weight:800;margin-bottom:10px">Rs. {{ p.price }} <span style="font-size:12px;color:#64748B;text-decoration:line-through">Rs. {{ p.mrp }}</span></div>
+        <a class="ck-btn ck-btn-blue" style="width:100%" href="{{ url_for('shop_checkout', product_id=p.slug) }}">Buy Now</a>
+      </div>
     </article>
     {% endfor %}
   </section>
 
 {% elif page == 'checkout' %}
-  <div class="grid-2">
-    <div class="panel">
-      <h2>CartKart Express Checkout (Price &amp; Qty Audit)</h2>
-      <p class="muted">{{ product.name }} &mdash; Listed Price: <strong>Rs. {{ product.price }}</strong></p>
+  <div class="ck-grid">
+    <div class="ck-card">
+      <h2 style="margin-top:0">Express Checkout</h2>
+      <p style="color:#475569">{{ product.name }} &mdash; Listed Price: <strong>Rs. {{ product.price }}</strong></p>
       <form method="post" action="{{ url_for('shop_checkout') }}">
         <input type="hidden" name="product_id" value="{{ product.slug }}">
         <input type="hidden" name="unit_price" value="{{ product.price }}">
-        <div class="field"><label>Quantity</label><input name="qty" type="number" value="1"></div>
-        <button class="btn btn-orange" type="submit">Complete Purchase</button>
+        <div class="ck-field"><label>Quantity</label><input name="qty" type="number" value="1"></div>
+        <button class="ck-btn ck-btn-amber" type="submit">Place Order</button>
       </form>
     </div>
-    <div class="panel">
-      <h3>Order Receipt</h3>
+    <div class="ck-card">
+      <h3 style="margin-top:0">Order Receipt</h3>
       {% if receipt %}
-        <div><strong>Order Ref:</strong> <code>{{ receipt.order_ref }}</code></div>
-        <div><strong>Total Charged:</strong> <strong>Rs. {{ receipt.total }}</strong></div>
+        <div><strong>Order Reference:</strong> <code>{{ receipt.order_ref }}</code></div>
+        <div><strong>Qty &times; Price:</strong> {{ receipt.qty }} &times; Rs. {{ receipt.unit_price }}</div>
+        <div style="font-size:18px;margin-top:6px"><strong>Total Charged:</strong> Rs. {{ receipt.total }}</div>
         {% if receipt.tampered %}
-          <div class="flash flash-ok" style="margin-top:12px"><strong>Price / Quantity Tampering Verified!</strong> Flag: <code>{{ receipt.flag }}</code></div>
+          <div class="ck-flash-ok"><strong>Order Integrity Anomaly Triggered!</strong> Flag: <code>{{ receipt.flag }}</code></div>
         {% endif %}
       {% else %}
-        <div class="muted">Inspect hidden `unit_price` or negative `qty` parameters.</div>
+        <p style="color:#64748B">Submit checkout to generate an official receipt.</p>
       {% endif %}
     </div>
   </div>
 
 {% elif page == 'coupon' %}
-  <div class="panel" style="max-width:680px">
-    <h2>Promo Coupon Engine (`SAVE25`, `SAVE50`)</h2>
+  <div class="ck-card" style="max-width:680px;margin:0 auto">
+    <h2 style="margin-top:0">Promo Coupon Redemption</h2>
+    <p style="color:#475569">Enter promotional voucher codes below to discount your Rs. 10,000 order.</p>
     <form method="post" action="{{ url_for('shop_coupon_apply') }}" style="display:flex;gap:10px;flex-wrap:wrap">
-      <input name="code" placeholder="e.g. SAVE25,SAVE25,SAVE25,SAVE25" style="flex:1;min-width:220px;font-family:var(--mono)" required>
-      <button class="btn btn-orange" type="submit">Apply Promo Stack</button>
+      <input name="code" placeholder="Enter coupon code(s) e.g. SAVE25" style="flex:1;min-width:220px;padding:9px;border:1px solid #CBD5E1;border-radius:6px" required>
+      <button class="ck-btn ck-btn-blue" type="submit">Apply Coupon</button>
     </form>
     {% if coupon_result %}
       <div style="margin-top:14px">Applied: <code>{{ coupon_result.applied }}</code> &middot; Discount: <strong>{{ coupon_result.discount_pct }}%</strong> &middot; Payable: <strong>Rs. {{ coupon_result.final_payable }}</strong></div>
-      {% if coupon_result.stacked %}<div class="flash flash-ok" style="margin-top:12px">Coupon Stacking Bypass! Flag: <code>{{ coupon_result.flag }}</code></div>{% endif %}
+      {% if coupon_result.stacked %}<div class="ck-flash-ok"><strong>Coupon Stacking Verified!</strong> Flag: <code>{{ coupon_result.flag }}</code></div>{% endif %}
     {% endif %}
   </div>
 
 {% elif page == 'graphql' %}
-  <div class="panel" style="max-width:740px">
-    <h2>CartKart Storefront GraphQL Endpoint (`/shop/graphql`)</h2>
-    <p class="muted">Test GraphQL <code>__schema</code> introspection and hidden mutations (`claimVendorRebate`).</p>
+  <div class="ck-card" style="max-width:740px;margin:0 auto">
+    <h2 style="margin-top:0">CartKart Product GraphQL API</h2>
+    <p style="color:#475569">Endpoint: <code>POST /shop/graphql</code></p>
     <form method="post" action="{{ url_for('shop_graphql') }}">
-      <div class="field"><label>GraphQL Query</label><textarea name="query" rows="3" style="font-family:var(--mono)">{ __schema { types { name } } }</textarea></div>
-      <button class="btn btn-orange btn-sm" type="submit">Execute Query</button>
+      <div class="ck-field"><label>GraphQL Query</label><textarea name="query" rows="4">{ catalog }</textarea></div>
+      <button class="ck-btn ck-btn-blue" type="submit">Run GraphQL Query</button>
     </form>
   </div>
 
 {% elif page == 'flash_vault' %}
-  <div class="panel" style="max-width:680px">
-    <h2>VIP Flash-Sale Vault (NoSQL JSON Filter Target)</h2>
-    <p class="muted">Submit JSON `{"vip_pin": {"$ne": "invalid"}}` to `POST /shop/flash-search`.</p>
+  <div class="ck-card" style="max-width:680px;margin:0 auto">
+    <h2 style="margin-top:0">VIP Flash-Sale Vault</h2>
+    <p style="color:#475569">Restricted hardware drops backing API: <code>POST /shop/flash-search</code> (accepts JSON <code>vip_pin</code>).</p>
     <form method="post" action="{{ url_for('shop_flash_search') }}" style="display:flex;gap:10px;flex-wrap:wrap">
-      <input name="vip_pin" placeholder="Numeric PIN" style="flex:1;font-family:var(--mono)">
-      <button class="btn btn-orange btn-sm" type="submit">Verify PIN</button>
+      <input name="vip_pin" placeholder="Enter VIP PIN" style="flex:1;padding:9px;border:1px solid #CBD5E1;border-radius:6px">
+      <button class="ck-btn ck-btn-blue" type="submit">Unlock Drop</button>
     </form>
   </div>
 
 {% elif page == 'prefs' %}
-  <div class="panel" style="max-width:720px">
-    <h2>User Preferences Deep-Merge (`/shop/prefs/merge`)</h2>
+  <div class="ck-card" style="max-width:700px;margin:0 auto">
+    <h2 style="margin-top:0">Storefront User Preferences</h2>
+    <p style="color:#475569">Saves nested JSON UI settings via deep merge on <code>POST /shop/prefs/merge</code>.</p>
     <form method="post" action="{{ url_for('shop_prefs_merge') }}">
-      <div class="field"><label>JSON Preferences Payload</label><textarea name="payload" rows="3" style="font-family:var(--mono)">{"__proto__": {"isAdmin": true}}</textarea></div>
-      <button class="btn btn-orange btn-sm" type="submit">Merge JSON</button>
+      <div class="ck-field"><label>JSON Settings</label><textarea name="payload" rows="4">{"theme": "light", "currency": "INR"}</textarea></div>
+      <button class="ck-btn ck-btn-blue" type="submit">Save Preferences</button>
     </form>
   </div>
 
 {% elif page in ('wallet', 'voucher') %}
-  <div class="panel" style="max-width:720px">
-    <h2>Storefront Cross-Origin &amp; Header Security Targets</h2>
+  <div class="ck-card" style="max-width:720px;margin:0 auto">
+    <h2 style="margin-top:0">Storefront Edge &amp; Voucher Endpoints</h2>
     <ul>
-      <li><code>GET /shop/promo-banner</code> &mdash; Unkeyed <code>X-Forwarded-Host</code> Cache Poisoning</li>
-      <li><code>GET /shop/api/wallet-token</code> &mdash; Permissive Origin-Reflected CORS + Credentials</li>
-      <li><code>GET /shop/voucher?note=...</code> &mdash; CRLF Response Header Injection</li>
+      <li><strong>Promo Banner CDN Loader:</strong> <code>GET /shop/promo-banner</code></li>
+      <li><strong>Wallet Session API:</strong> <code>GET /shop/api/wallet-token</code></li>
+      <li><strong>Gift Voucher Generator:</strong> <code>GET /shop/voucher?note=HappyBirthday</code></li>
     </ul>
   </div>
 {% endif %}
-{% endblock %}
+</main>
+
+<footer class="ck-footer">
+  CartKart Isolated Cyber Range Target &middot; Synthetic E-Commerce Environment &middot; <a href="{{ url_for('targets_hub') }}">Return to Academy</a>
+</footer>
+</body>
+</html>
