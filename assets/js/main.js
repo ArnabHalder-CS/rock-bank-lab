@@ -44,23 +44,23 @@
     const details = {
       "01": {
         tag: "MODULE 01",
-        title: "Realistic Banking Workflows",
-        sub: "Transfers, statements, card disputes, cashback, support & onboarding."
+        title: "Multi-Range Lab Workflows",
+        sub: "ROCK Bank, CartKart E-Commerce, NexusCorp SSO/APIs & SOC Blue Team."
       },
       "02": {
         tag: "MODULE 02",
-        title: "Live Attack Investigation",
-        sub: "Inspect HTTP traffic, cookies, tokens & authorization in an isolated target."
+        title: "Live Attack & Defense Investigation",
+        sub: "Inspect HTTP traffic, GraphQL, SSTI, DMARC headers & authorization in isolated ranges."
       },
       "03": {
         tag: "MODULE 03",
-        title: "20 Progressive Challenges",
-        sub: "Advance from Foundation through Expert tiers with flag verification."
+        title: "62 Progressive Academy Modules",
+        sub: "Advance across Red Team & SOC Blue Team tracks with live verification."
       },
       "04": {
         tag: "MODULE 04",
-        title: "Engineering Remediation",
-        sub: "Unlock root-cause analysis and defensive code guidance per objective."
+        title: "Credentials & Proctored Exams",
+        sub: "Earn Book Completion Certs and proctored BAM-CPT / BAM-CSOC role credentials."
       }
     };
 
@@ -144,8 +144,9 @@
       container.appendChild(group);
     });
 
+    const totalCatalogCount = data.tiers.reduce((acc, t) => acc + t.items.length, 0);
     if (countEl) {
-      countEl.textContent = `${visibleTotal} / 20 shown`;
+      countEl.textContent = `${visibleTotal} / ${totalCatalogCount} shown`;
     }
 
     if (visibleTotal === 0) {
