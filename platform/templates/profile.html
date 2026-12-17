@@ -302,8 +302,8 @@
 <section class="panel">
   <div class="thm-card-head">
     <div>
-      <h2 style="margin-bottom:2px">Solved Vulnerabilities ({{ stats.completed_count }} / 20)</h2>
-      <div class="muted">Completed ROCK BANK LAB objectives appear here as you capture flags.</div>
+      <h2 style="margin-bottom:2px">Solved ROCK Bank Objectives ({{ stats.bank_completed_count }} / {{ stats.bank_total_active }})</h2>
+      <div class="muted">Academy Total Progress: {{ stats.completed_count }} / {{ stats.total_active }} ({{ stats.percent }}%) &middot; {{ stats.total_score }} pts</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="btn btn-ghost btn-sm" href="{{ url_for('labs') }}">Browse All Range Labs</a>

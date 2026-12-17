@@ -7,17 +7,17 @@
     <div class="muted">Step-by-step official writeups separated cleanly from lab briefings &mdash; pick your range tab below just like TryHackMe / HackTheBox writeups.</div>
   </div>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-    <span class="badge badge-ok">ROCK Bank: {{ stats.completed_count }} / {{ stats.total_active }}</span>
+    <span class="badge badge-ok">Academy: {{ stats.completed_count }} / {{ stats.total_active }} Solved</span>
     <a class="btn btn-ghost btn-sm" href="{{ url_for('labs', tab=tab) }}">Open Range Labs</a>
   </div>
 </div>
 
 <!-- Domain Switcher Tabs -->
 <div class="panel" style="padding:12px 14px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-  <a class="btn btn-sm {{ 'btn-orange' if tab == 'bank' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='bank') }}">ROCK Bank (20)</a>
-  <a class="btn btn-sm {{ 'btn-orange' if tab == 'cartkart' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='cartkart') }}">CartKart Store (8)</a>
-  <a class="btn btn-sm {{ 'btn-orange' if tab == 'nexuscorp' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='nexuscorp') }}">NexusCorp Office (20)</a>
-  <a class="btn btn-sm {{ 'btn-orange' if tab == 'soc' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='soc') }}">SOC Blue Team (8)</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'bank' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='bank') }}">ROCK Bank ({{ stats.bank_total_active }})</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'cartkart' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='cartkart') }}">CartKart Store ({{ stats.shop_count }})</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'nexuscorp' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='nexuscorp') }}">NexusCorp Office ({{ stats.corp_count }})</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'soc' else 'btn-ghost' }}" href="{{ url_for('solutions', tab='soc') }}">SOC Blue Team ({{ stats.soc_count }})</a>
 </div>
 
 {% if tab == 'bank' %}

@@ -29,7 +29,7 @@ ACADEMY_BOOKS = [
         "accent2": "#FB923C",
         "description": (
             "Hands-on offensive security across 3 isolated target applications: ROCK Bank (20 classic web labs), "
-            "CartKart Store (8 e-commerce flaws), and NexusCorp Workplace (20 SSO, OWASP API, DevOps & cloud labs)."
+            "CartKart Store (14 e-commerce SSRF, CSRF, Race, IDOR & API flaws), and NexusCorp Workplace (20 SSO, OWASP API, DevOps & cloud labs)."
         ),
         "completion_cert_slug": "book-red-team",
         "exam_slug": "cpt",
@@ -66,6 +66,12 @@ ACADEMY_BOOKS = [
             "shop_cache_poison",
             "shop_cors_wallet",
             "shop_crlf_voucher",
+            "shop_invoice_ssrf",
+            "shop_csrf_address",
+            "shop_flash_race",
+            "shop_order_idor",
+            "shop_xml_xxe",
+            "shop_review_xss",
             "corp_session_fixation",
             "corp_api_bola",
             "corp_api_bfla",

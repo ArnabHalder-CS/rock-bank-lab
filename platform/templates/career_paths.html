@@ -7,7 +7,7 @@
     <p class="muted">Structured Academy tracks across Red Team Exploitation, Blue Team SOC Phishing Defense, Web/API Security, and Enterprise Architecture.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-    <span class="badge badge-blue">Core Track: {{ stats.completed_count }} / {{ stats.total_active }} Solved</span>
+    <span class="badge badge-blue">Academy: {{ stats.completed_count }} / {{ stats.total_active }} Solved</span>
     <a class="btn btn-ghost btn-sm" href="{{ url_for('books_hub') }}">All Specialization Books &rarr;</a>
   </div>
 </div>
@@ -16,7 +16,7 @@
   {% for cp in stats.career_paths %}
   <article class="path-card">
     <div class="path-top">
-      <span class="badge badge-orange">{{ cp.modules|length }} Modules &middot; ~{{ cp.estimated_hours }}h</span>
+      <span class="badge badge-blue">{{ cp.range_badge }}</span>
       <span class="badge {{ 'badge-ok' if cp.difficulty=='Beginner' else ('badge-warn' if cp.difficulty=='Intermediate' else 'badge-err') }}">{{ cp.difficulty }}</span>
     </div>
     <h3>{{ cp.title }}</h3>
@@ -27,8 +27,8 @@
       {% endfor %}
       {% if cp.modules|length > 4 %}<span class="badge">+{{ cp.modules|length - 4 }} more</span>{% endif %}
     </div>
-    <div class="muted">{{ cp.done }} / {{ cp.total }} modules completed ({{ cp.percent }}%)</div>
-    <div class="bar"><div class="bar-fill" style="width:{{ cp.percent }}%"></div></div>
+    <div class="muted">{{ cp.done }} / {{ cp.total }} cert modules &middot; {{ cp.multi_done }} / {{ cp.multi_total }} total domain modules</div>
+    <div class="bar"><div class="bar-fill" style="width:{{ cp.multi_percent }}%"></div></div>
     <a class="btn btn-orange btn-sm" href="{{ url_for('career_path_detail', slug=cp.slug) }}">Open Track</a>
   </article>
   {% endfor %}

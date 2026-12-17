@@ -5,21 +5,21 @@
 </p>
 
 <p align="center">
-  <strong>BE A MASTERMIND — Offensive Security Academy, VAPT Cyber Range &amp; Simulated Banking Target</strong><br />
-  <em>Built by <a href="https://github.com/ArnabHalder-CS">Arnab Halder</a> · 20 Practical Vulnerabilities · 5 Verifiable Credentials · Live Cloud &amp; Local Range</em>
+  <strong>BE A MASTERMIND — Multi-Range Cybersecurity Academy, VAPT Sandbox &amp; SOC Blue Team Platform</strong><br />
+  <em>Built by <a href="https://github.com/ArnabHalder-CS">Arnab Halder</a> · 62 Hands-On Labs Across 4 Environments · Role &amp; Track Credentials · Live Cloud &amp; Local Range</em>
 </p>
 
 <p align="center">
   <a href="https://rockbank-academy.onrender.com/"><img src="https://img.shields.io/badge/Live%20Academy-rockbank--academy.onrender.com-F43F5E?style=for-the-badge" alt="Live Academy" /></a>
   <a href="https://be-a-mastermind.onrender.com/"><img src="https://img.shields.io/badge/Official%20Site-be--a--mastermind.onrender.com-38BDF8?style=for-the-badge" alt="Official Website" /></a>
-  <a href="#20-security-learning-objectives"><img src="https://img.shields.io/badge/Objectives-20%20OWASP%20Labs-8B5CF6?style=for-the-badge" alt="20 Labs" /></a>
-  <a href="#certification-center--public-verification"><img src="https://img.shields.io/badge/Credentials-5%20Verified%20Tracks-22C55E?style=for-the-badge" alt="5 Credentials" /></a>
+  <a href="#20-security-learning-objectives"><img src="https://img.shields.io/badge/Labs-62%20Multi--Range%20Modules-8B5CF6?style=for-the-badge" alt="62 Multi-Range Labs" /></a>
+  <a href="#certification-center--public-verification"><img src="https://img.shields.io/badge/Credentials-Book%20%2B%20Role%20Exams-22C55E?style=for-the-badge" alt="Verified Credentials" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-slate?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
 ---
 
-> **SECURITY & LAB SAFETY BOUNDARY:** The `bank/` application intentionally simulates **20 web & API vulnerabilities** (SQLi, IDOR/BOLA, Stored/Reflected XSS, CSRF, SSRF, XXE, Pickle RCE, Path Traversal, Race Conditions, JWT flaws) strictly for authorized education inside `bank/` (local `127.0.0.1` or sandboxed `/bank`). Meanwhile, the Academy (`platform/`) is strictly hardened against session hijacking, CSRF, XSS, scanner probes, and credential stuffing.
+> **SECURITY & LAB SAFETY BOUNDARY:** All vulnerable applications run strictly isolated for authorized security training: **ROCK Bank** (`bank/`, 20 Web/Auth labs), **CartKart Store** (`/shop/`, 14 E-Commerce labs including SSRF, CSRF, Race Condition, IDOR, XXE, Stored XSS, GraphQL & NoSQL), **NexusCorp Office** (`/corp/`, 20 SSO, SSTI, SAML, OAuth2, OWASP API & CI/DevOps labs), and **SOC Blue Team** (`/soc`, 8 Email Phishing, DMARC, Macro, WAF, DNS C2, K8s & IR modules). Meanwhile, the Academy core (`platform/`) enforces session-only auth, 15-min idle logout, UA hijack detection, CSRF/CSP, and active scanner blocking.
 
 ---
 
@@ -34,11 +34,11 @@
 ## What's Inside BE A MASTERMIND 2.0
 
 ### 1. Obsidian Cyber Academy (`platform/`)
-- **Student-First Hands-On Workspace:** Personalized dashboard, daily activity & login streak matrix, 4 structured **Career Paths**, CTF events, milestones, and real-time leaderboards.
-- **Profile & Progress Boost (`/profile`, `/u/<username>`):** 5-step `+1%` / `+20 pts` Profile Boost setup (Bio, Avatar, LinkedIn, GitHub, Instagram/Language), solved-only Vulnerability Log, and public Hacker profiles.
-- **Anti-Cheat Solution Book (`/solutions`):** Concise walkthrough guides covering live endpoints and penetration-testing techniques for all 20 vulnerabilities while **hiding flags for unsolved challenges** until genuinely captured.
-- **Social Community & Direct Messaging (`/community`, `/messages`):** Stories/Notes bar, achievement posts with likes/saves/comments, username search, mutual follow friend badges, and real-time direct messages.
-- **Auth & Accounts:** Bcrypt password hashing, `student.demo` starter account, self-registration (`student` role enforced), and optional Google OAuth 2.0 safe account linking.
+- **Book-First Unified Workspace:** Dynamic Academy-wide score, unified Milestone Ladder (`Initiate` -> `Mastermind`), daily green activity streak matrix, multi-range **Career Paths**, CTF events, and combined leaderboards across Red + Blue tracks.
+- **4 Standalone Training Domains (`/targets`, `/labs`, `/books`):** **ROCK Bank** (20 Retail Banking labs), **CartKart Store** (14 standalone E-Commerce labs with SSRF, CSRF, Race Condition, IDOR, XXE, Stored XSS, GraphQL & NoSQL), **NexusCorp Workplace** (20 Enterprise SSO/SSTI/SAML/OAuth2/API/DevOps labs), and **SOC Blue Team** (8 Email Phishing, DMARC, Macro & Incident Triage modules).
+- **TryHackMe-Style Solution Hub (`/solutions`):** Domain-tabbed walkthroughs (`ROCK Bank`, `CartKart Store`, `NexusCorp Office`, `SOC Blue Team`) kept cleanly separate from lab briefings so hints never spoil exploits.
+- **60-Min Practical Proctored Exams (`/exams`):** Randomized per-attempt practical certification exams (`BAM-CPT` & `BAM-CSOC`) with 2 lifetime attempts, 7-day cooldown, Fullscreen + Webcam presence continuity monitoring.
+- **Auth & Accounts:** Session-only auth cookies (cleared on browser exit), 15-min inactivity auto-logout, rolling SID rotation, Bcrypt password hashing, self-registration (`student` role enforced), and optional Google OAuth 2.0 safe account linking.
 
 ### 2. Simulated Banking Target (`bank/`)
 - Realistic synthetic Indian retail banking platform featuring accounts, NEFT/UPI transfers, beneficiary management, virtual cards, loans, downloadable statements, audit APIs, and staff onboarding.
@@ -79,8 +79,8 @@
 | :--- | :--- | :--- | :--- |
 | **Cloud Dispatcher** | `wsgi_cloud.py` | Mounts Academy at `/` and sandboxed Bank Target at `/bank` for single-service cloud hosting | PostgreSQL (Neon) or SQLite (`db_compat.py`) |
 | **Local Unified Gateway** | `gateway.py` | Local reverse proxy unifying Academy (`127.0.0.1:8080`) and Bank (`bank.localhost:8080`) | Proxies `:5001` & `:5000` |
-| **Cyber Academy** | `platform/app.py` | Auth, 20 labs tracker, Solution Book, Community, DMs, Certification Center, `/verify` | `platform/platform.db` / `DATABASE_URL` |
-| **ROCK Bank Target** | `bank/app.py` | Intentionally vulnerable retail banking app (20 objectives) | `bank/rockbank.db` |
+| **Cyber Academy** | `platform/app.py` | Multi-range tracker (62 labs), Books Hub, SOC Phishing, Tabbed Solution Book, Role Exams, `/verify` | `platform/platform.db` / `DATABASE_URL` |
+| **ROCK Bank + Multi-Targets** | `bank/app.py`, `targets_apps.py` | Standalone Banking (20), CartKart Store (14), NexusCorp Workplace (20), SOC Blue Team (8) | `bank/rockbank.db` / isolated state |
 | **Docker Stack** | `docker-compose.yml` | Multi-container local isolated range | Named volumes |
 
 ---

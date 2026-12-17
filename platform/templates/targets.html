@@ -4,14 +4,14 @@
 <div class="section-head" style="margin-bottom:16px">
   <div>
     <h1>Multi-Target Cyber Range</h1>
-    <div class="muted">Four isolated environments with zero duplicate vulnerabilities: ROCK Bank (20 classic OWASP), CartKart Store (8 E-Commerce flaws), NexusCorp Portal (20 Enterprise/API/Cloud labs), and SOC Blue Team Defense (8 Phishing &amp; Incident modules).</div>
+    <div class="muted">Four isolated environments with zero duplicate vulnerabilities: ROCK Bank (20 classic OWASP), CartKart Store ({{ shop_labs|length }} E-Commerce flaws), NexusCorp Portal ({{ corp_labs|length }} Enterprise/API/Cloud labs), and SOC Blue Team Defense (8 Phishing &amp; Incident modules).</div>
   </div>
   <span class="badge badge-blue">CartKart + NexusCorp Solved: {{ t_done_count }} / {{ t_total_count }}</span>
 </div>
 
 <section class="paths-grid" style="margin-bottom:24px">
   <article class="path-card" style="border-top:3px solid #F43F5E">
-    <div class="path-top"><span class="badge badge-err">TARGET #1 · BANKING</span><span class="badge badge-ok">{{ stats.completed_count }}/20 Solved</span></div>
+    <div class="path-top"><span class="badge badge-err">TARGET #1 · BANKING</span><span class="badge badge-ok">{{ stats.bank_completed_count }}/20 Solved</span></div>
     <h3>ROCK Bank Retail Sandbox</h3>
     <p>20 classic Web/Auth vulnerabilities (SQLi, IDOR, XSS, CSRF, SSRF, Path Traversal, JWT, XXE, Deserialization, Race Condition).</p>
     <a class="btn btn-orange btn-sm" href="{{ url_for('labs', tab='bank') }}">Open 20 Bank Labs &rarr;</a>
@@ -47,7 +47,7 @@
 
 <div class="grid-2">
   <div class="panel">
-    <div class="section-head"><h2>CartKart E-Commerce (8 Labs)</h2><a href="{{ url_for('shop_home') }}">Open Store &rarr;</a></div>
+    <div class="section-head"><h2>CartKart E-Commerce ({{ shop_labs|length }} Labs)</h2><a href="{{ url_for('shop_home') }}">Open Store &rarr;</a></div>
     <table>
       <thead><tr><th>Challenge</th><th>Difficulty</th><th>Pts</th><th>Status</th><th></th></tr></thead>
       <tbody>

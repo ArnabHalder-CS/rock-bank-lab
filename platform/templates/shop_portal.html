@@ -52,6 +52,12 @@
     <a href="{{ url_for('shop_graphql_console') }}">GraphQL</a>
     <a href="{{ url_for('shop_flash_vault') }}">VIP Vault</a>
     <a href="{{ url_for('shop_prefs') }}">Preferences</a>
+    <a href="{{ url_for('shop_invoice_ssrf_page') }}">Invoices</a>
+    <a href="{{ url_for('shop_shipping_page') }}">Shipping</a>
+    <a href="{{ url_for('shop_flash_redeem') }}">Cashback</a>
+    <a href="{{ url_for('shop_order_detail', order_id=1002) }}">Orders</a>
+    <a href="{{ url_for('shop_seller_import_page') }}">Seller Import</a>
+    <a href="{{ url_for('shop_reviews_page') }}">Reviews</a>
     <a href="{{ url_for('shop_voucher_ui') }}">Vouchers &amp; API</a>
   </nav>
 </header>
@@ -166,6 +172,92 @@
       <li><strong>Wallet Session API:</strong> <code>GET /shop/api/wallet-token</code></li>
       <li><strong>Gift Voucher Generator:</strong> <code>GET /shop/voucher?note=HappyBirthday</code></li>
     </ul>
+  </div>
+
+{% elif page == 'invoice_ssrf' %}
+  <div class="ck-card" style="max-width:720px;margin:0 auto">
+    <h2 style="margin-top:0">Seller Invoice &amp; Webhook Previewer</h2>
+    <p style="color:#475569">Fetch remote GST vendor PDF/JSON links via <code>POST /shop/api/invoice-fetch</code>.</p>
+    <form method="post" action="{{ url_for('shop_api_invoice_fetch') }}" style="display:flex;gap:10px;flex-wrap:wrap">
+      <input name="invoice_url" placeholder="https://vendor.cartkart.local/invoice/981.pdf" style="flex:1;min-width:240px;padding:9px;border:1px solid #CBD5E1;border-radius:6px" required>
+      <button class="ck-btn ck-btn-blue" type="submit">Fetch Invoice</button>
+    </form>
+    {% if ssrf_result %}
+      <pre style="margin-top:14px">{{ ssrf_result.preview_body }}</pre>
+      {% if ssrf_result.flag %}<div class="ck-flash-ok"><strong>Internal Network Response Captured!</strong> Flag: <code>{{ ssrf_result.flag }}</code></div>{% endif %}
+    {% endif %}
+  </div>
+
+{% elif page == 'shipping' %}
+  <div class="ck-card" style="max-width:680px;margin:0 auto">
+    <h2 style="margin-top:0">Account Delivery &amp; Seller Payout Settings</h2>
+    <p style="color:#475569">Update your shipping warehouse and default seller UPI payout handle (<code>POST /shop/account/shipping-update</code>).</p>
+    <form method="post" action="{{ url_for('shop_account_shipping_update') }}">
+      <div class="ck-field"><label>Shipping Address</label><input name="address" value="42 MG Road, Bengaluru"></div>
+      <div class="ck-field"><label>Payout UPI ID</label><input name="payout_upi" value="shopper@okaxis"></div>
+      <button class="ck-btn ck-btn-amber" type="submit">Save Delivery Settings</button>
+    </form>
+    {% if csrf_res %}
+      <div style="margin-top:14px">Updated address: <code>{{ csrf_res.address }}</code> &middot; Payout: <code>{{ csrf_res.payout_upi }}</code></div>
+      {% if csrf_res.flag %}<div class="ck-flash-ok"><strong>Cross-Origin State Change Accepted!</strong> Flag: <code>{{ csrf_res.flag }}</code></div>{% endif %}
+    {% endif %}
+  </div>
+
+{% elif page == 'flash_redeem' %}
+  <div class="ck-card" style="max-width:680px;margin:0 auto">
+    <h2 style="margin-top:0">Flash-Sale Cashback Wallet</h2>
+    <p style="color:#475569">Claim your Rs. 500 festive wallet drop via <code>POST /shop/flash-redeem</code>.</p>
+    <form method="post" action="{{ url_for('shop_flash_redeem') }}">
+      <div class="ck-field"><label>Promo Drop Code</label><input name="promo_drop" value="DIWALI500"></div>
+      <div class="ck-field"><label>Redemption Request Count</label><input name="burst" type="number" value="1"></div>
+      <button class="ck-btn ck-btn-blue" type="submit">Redeem Cashback</button>
+    </form>
+    {% if race_res %}
+      <div style="margin-top:14px">Wallet credited: <strong>Rs. {{ race_res.wallet_credited_inr }}</strong> ({{ race_res.burst_count }} request(s))</div>
+      {% if race_res.flag %}<div class="ck-flash-ok"><strong>Double-Spend Cashback Anomaly Triggered!</strong> Flag: <code>{{ race_res.flag }}</code></div>{% endif %}
+    {% endif %}
+  </div>
+
+{% elif page == 'orders' %}
+  <div class="ck-card" style="max-width:680px;margin:0 auto">
+    <h2 style="margin-top:0">Order Receipt #{{ order_id }}</h2>
+    {% if order %}
+      <div><strong>Buyer:</strong> {{ order.customer }}</div>
+      <div><strong>Item:</strong> {{ order.item }}</div>
+      <div><strong>Amount:</strong> Rs. {{ order.total }}</div>
+      <div style="margin-top:10px;padding:10px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:6px"><strong>Order Note:</strong> <code>{{ order.vip_note }}</code></div>
+    {% else %}
+      <p style="color:#64748B">Order ID #{{ order_id }} not found (try #1000, #1001, #1002).</p>
+    {% endif %}
+  </div>
+
+{% elif page == 'seller_import' %}
+  <div class="ck-card" style="max-width:720px;margin:0 auto">
+    <h2 style="margin-top:0">Seller Bulk Inventory XML Importer</h2>
+    <p style="color:#475569">Upload structured XML catalog feeds to <code>POST /shop/seller/xml-import</code>.</p>
+    <form method="post" action="{{ url_for('shop_seller_xml_import') }}">
+      <div class="ck-field"><label>Catalog XML Payload</label><textarea name="xml_payload" rows="5">&lt;catalog&gt;&lt;item&gt;&lt;sku&gt;SKU-TECH-4091&lt;/sku&gt;&lt;/item&gt;&lt;/catalog&gt;</textarea></div>
+      <button class="ck-btn ck-btn-blue" type="submit">Import Inventory Feed</button>
+    </form>
+    {% if xml_res %}
+      <pre style="margin-top:14px">{{ xml_res.parsed_sku }}</pre>
+      {% if xml_res.flag %}<div class="ck-flash-ok"><strong>External XML Entity Expanded!</strong> Flag: <code>{{ xml_res.flag }}</code></div>{% endif %}
+    {% endif %}
+  </div>
+
+{% elif page == 'reviews' %}
+  <div class="ck-card" style="max-width:680px;margin:0 auto">
+    <h2 style="margin-top:0">Verified Product Reviews</h2>
+    <p style="color:#475569">Post feedback for Store Moderator approval (<code>POST /shop/review</code>).</p>
+    <form method="post" action="{{ url_for('shop_review_post') }}">
+      <div class="ck-field"><label>Product</label><input name="product" value="quantum-workstation"></div>
+      <div class="ck-field"><label>Review Comment</label><textarea name="comment" rows="3" placeholder="Share product review..."></textarea></div>
+      <button class="ck-btn ck-btn-blue" type="submit">Submit Review</button>
+    </form>
+    {% if review_res %}
+      <div style="margin-top:14px">{{ review_res.moderator_alert }}</div>
+      {% if review_res.flag %}<div class="ck-flash-ok"><strong>Moderator Script Execution!</strong> Flag: <code>{{ review_res.flag }}</code></div>{% endif %}
+    {% endif %}
   </div>
 {% endif %}
 </main>

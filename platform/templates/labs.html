@@ -11,7 +11,7 @@
 
 <div class="panel" style="padding:12px 14px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
   <a class="btn btn-sm {{ 'btn-orange' if tab == 'all' else 'btn-ghost' }}" href="{{ url_for('labs', tab='all') }}">All Ranges ({{ total_all }})</a>
-  <a class="btn btn-sm {{ 'btn-orange' if tab == 'bank' else 'btn-ghost' }}" href="{{ url_for('labs', tab='bank') }}">ROCK Bank ({{ stats.total_active }})</a>
+  <a class="btn btn-sm {{ 'btn-orange' if tab == 'bank' else 'btn-ghost' }}" href="{{ url_for('labs', tab='bank') }}">ROCK Bank ({{ stats.bank_total_active }})</a>
   <a class="btn btn-sm {{ 'btn-orange' if tab == 'cartkart' else 'btn-ghost' }}" href="{{ url_for('labs', tab='cartkart') }}">CartKart Store ({{ cartkart_items|length }})</a>
   <a class="btn btn-sm {{ 'btn-orange' if tab == 'nexuscorp' else 'btn-ghost' }}" href="{{ url_for('labs', tab='nexuscorp') }}">NexusCorp Office ({{ nexus_items|length }})</a>
   <a class="btn btn-sm {{ 'btn-orange' if tab == 'soc' else 'btn-ghost' }}" href="{{ url_for('labs', tab='soc') }}">SOC Blue Team ({{ soc_items|length }})</a>
@@ -21,7 +21,7 @@
 <div class="panel">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
     <h2 style="margin:0;font-size:17px">ROCK Bank Retail Banking Labs ({{ items|length }})</h2>
-    <span class="badge">{{ stats.completed_count }} / {{ stats.total_active }} Completed</span>
+    <span class="badge">{{ stats.bank_completed_count }} / {{ stats.bank_total_active }} Completed</span>
   </div>
   <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:14px">
     <input type="hidden" name="tab" value="{{ tab }}">

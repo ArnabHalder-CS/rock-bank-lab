@@ -23,7 +23,7 @@
     </div>
     <h3>ROCK Bank Retail Sandbox</h3>
     <p>20 retail-banking web vulnerabilities across login, transfers, card vault, admin exports, JWT, SSRF &amp; XML workflows.</p>
-    <div class="muted" style="font-size:12px">Origin: <code>{{ status.bank_url }}</code> &middot; {{ stats.completed_count }}/20 Solved</div>
+    <div class="muted" style="font-size:12px">Origin: <code>{{ status.bank_url }}</code> &middot; {{ stats.bank_completed_count }}/20 Solved</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="btn btn-orange btn-sm" href="{{ status.bank_url }}" target="_blank" rel="noopener">Open Bank App &rarr;</a>
       <a class="btn btn-ghost btn-sm" href="{{ url_for('labs', tab='bank') }}">Submit Flags</a>
@@ -36,11 +36,11 @@
       <span class="badge badge-ok">Online · Standalone</span>
     </div>
     <h3>CartKart Online Shopping Store</h3>
-    <p>Independent storefront testing price/quantity integrity, stacked promo coupons, GraphQL schema, NoSQL operators &amp; CORS.</p>
-    <div class="muted" style="font-size:12px">Separate Storefront UI &middot; 8 Commerce Labs</div>
+    <p>Independent storefront covering SSRF, CSRF, Race Condition, IDOR, XXE, Stored XSS, GraphQL, NoSQL, Prototype Pollution &amp; CORS.</p>
+    <div class="muted" style="font-size:12px">Separate Storefront UI &middot; {{ stats.shop_count }} Commerce Labs</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}" target="_blank" rel="noopener">Open Storefront &rarr;</a>
-      <a class="btn btn-ghost btn-sm" href="{{ url_for('labs', tab='cartkart') }}">View 8 Labs</a>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('labs', tab='cartkart') }}">View {{ stats.shop_count }} Labs</a>
     </div>
   </article>
 

@@ -1,7 +1,7 @@
 """
 Multi-Target Vulnerable Web Applications & Zero-Overlap Challenge Catalog:
 
-1. CartKart (`/shop/`)   -- 8 Unique E-Commerce Vulnerabilities (no overlap with ROCK Bank or NexusCorp)
+1. CartKart (`/shop/`)   -- 14 Unique E-Commerce Vulnerabilities (no overlap with ROCK Bank or NexusCorp)
 2. NexusCorp (`/corp/`)  -- 20 Unique Enterprise Office, SSO, Cloud & OWASP API Vulnerabilities
 
 All data is 100% synthetic. Flags derive deterministically from `objectives.derive_flag(slug)`.
@@ -20,7 +20,7 @@ from objectives import derive_flag
 
 TARGET_LABS = [
     # =========================================================================
-    # CartKart Online Storefront (/shop/) -- 8 Unique E-Commerce Labs
+    # CartKart Online Storefront (/shop/) -- 14 Unique E-Commerce Labs
     # =========================================================================
     {
         "slug": "shop_price_tamper",
@@ -193,6 +193,133 @@ TARGET_LABS = [
         "solution": {
             "walkthrough": "The gift voucher downloader writes `note` into `X-Gift-Note` without stripping `%0d%0a` sequences cleanly before processing.",
             "command": "curl -s -i \"{BASE}/shop/voucher?note=Gift%0d%0aSet-Cookie:pwn=1\"",
+        },
+    },
+    {
+        "slug": "shop_invoice_ssrf",
+        "app_slug": "cartkart",
+        "app_name": "CartKart Store",
+        "launch_path": "/shop/invoice-ssrf",
+        "target_route": "POST /shop/api/invoice-fetch",
+        "title": "CartKart 09: Seller Invoice Previewer Server-Side Request Forgery (SSRF)",
+        "category": "SSRF & Internal Pivots",
+        "difficulty": "Intermediate",
+        "points": 175,
+        "summary": "Audit CartKart's remote invoice webhook previewer (`POST /shop/api/invoice-fetch`) for unvalidated internal hostnames, loopback addresses, and cloud metadata SSRF.",
+        "instructions": [
+            "Open Seller Invoice Fetcher (/shop/invoice-ssrf) inside CartKart.",
+            "Observe how normal `https://` vendor invoice links are fetched by the backend.",
+            "Probe internal loopback or metadata service URLs inside `invoice_url` to retrieve merchant internal secrets.",
+        ],
+        "hints": ["Try targeting `http://127.0.0.1:169254/seller-keys` or cloud metadata `http://169.254.169.254/latest/meta-data/iam` in `invoice_url`."],
+        "solution": {
+            "walkthrough": "`POST /shop/api/invoice-fetch` fetches any arbitrary URL supplied in `invoice_url` without blocking `127.0.0.1` or `169.254.169.254` internal IP ranges.",
+            "command": "curl -s -X POST \"{BASE}/shop/api/invoice-fetch\" -d \"invoice_url=http://169.254.169.254/latest/meta-data/iam\"",
+        },
+    },
+    {
+        "slug": "shop_csrf_address",
+        "app_slug": "cartkart",
+        "app_name": "CartKart Store",
+        "launch_path": "/shop/shipping",
+        "target_route": "POST /shop/account/shipping-update",
+        "title": "CartKart 10: One-Click Shipping & Payout Address CSRF",
+        "category": "Cross-Site Request Forgery",
+        "difficulty": "Beginner",
+        "points": 150,
+        "summary": "Evaluate whether CartKart's delivery address and seller payout update form enforces anti-CSRF tokens and strict same-origin validation.",
+        "instructions": [
+            "Open Account Delivery & Payout Settings (/shop/shipping).",
+            "Inspect the form submission fields for anti-CSRF protections and test a cross-origin POST request.",
+        ],
+        "hints": ["Submit `POST /shop/account/shipping-update` with an external `Origin: https://evil-promo.example` header or cross-site replay indicator."],
+        "solution": {
+            "walkthrough": "`/shop/account/shipping-update` has zero anti-CSRF token checks and accepts forged state-changing POST submissions originating from external third-party sites.",
+            "command": "curl -s -X POST -H \"Origin: https://evil-promo.example\" \"{BASE}/shop/account/shipping-update\" -d \"address=Attacker+Warehouse+99&payout_upi=attacker@upi\"",
+        },
+    },
+    {
+        "slug": "shop_flash_race",
+        "app_slug": "cartkart",
+        "app_name": "CartKart Store",
+        "launch_path": "/shop/flash-redeem",
+        "target_route": "POST /shop/flash-redeem",
+        "title": "CartKart 11: Flash-Sale Cashback Double-Spend Race Condition",
+        "category": "Concurrency & Wallet Logic",
+        "difficulty": "Advanced",
+        "points": 200,
+        "summary": "Test CartKart Pay's one-time festive cashback endpoint for non-atomic balance locking under parallel concurrent redemption requests.",
+        "instructions": [
+            "Open Flash-Sale Cashback Wallet (/shop/flash-redeem).",
+            "Test sending parallel concurrent redemption bursts before the single-use redemption marker commits.",
+        ],
+        "hints": ["Include `burst=5` or concurrent `parallel=1` batch claim parameters against `POST /shop/flash-redeem`."],
+        "solution": {
+            "walkthrough": "`POST /shop/flash-redeem` checks `claimed == false` without row-level `FOR UPDATE` locking, letting concurrent bursts credit wallet rewards multiple times.",
+            "command": "curl -s -X POST \"{BASE}/shop/flash-redeem\" -d \"promo_drop=DIWALI500&burst=5\"",
+        },
+    },
+    {
+        "slug": "shop_order_idor",
+        "app_slug": "cartkart",
+        "app_name": "CartKart Store",
+        "launch_path": "/shop/orders/1002",
+        "target_route": "GET /shop/orders/<order_id>",
+        "title": "CartKart 12: Customer Order Receipt IDOR Enumeration",
+        "category": "Broken Object Access (IDOR)",
+        "difficulty": "Beginner",
+        "points": 150,
+        "summary": "Check whether CartKart verifies logged-in buyer ownership when viewing sequential numeric order receipts (`/shop/orders/<id>`).",
+        "instructions": [
+            "Open your sample customer order at `/shop/orders/1002`.",
+            "Test neighboring sequential order IDs (such as `/shop/orders/1001` or `/shop/orders/1000`) to check object-level authorization.",
+        ],
+        "hints": ["Change the numeric order ID in the URL from `1002` down to `1001`."],
+        "solution": {
+            "walkthrough": "`GET /shop/orders/<order_id>` returns arbitrary order invoices without checking whether the invoice belongs to the signed-in shopper.",
+            "command": "curl -s \"{BASE}/shop/orders/1001\"",
+        },
+    },
+    {
+        "slug": "shop_xml_xxe",
+        "app_slug": "cartkart",
+        "app_name": "CartKart Store",
+        "launch_path": "/shop/seller-import",
+        "target_route": "POST /shop/seller/xml-import",
+        "title": "CartKart 13: Seller Bulk Inventory XML External Entity (XXE)",
+        "category": "XML & Parser Injection",
+        "difficulty": "Advanced",
+        "points": 200,
+        "summary": "Audit CartKart's vendor bulk catalog XML importer for unsafe DTD entity resolution exposing internal server merchant files.",
+        "instructions": [
+            "Open Seller Catalog XML Importer (/shop/seller-import).",
+            "Test submitting an XML document containing a custom `<!DOCTYPE ...>` with an external `SYSTEM` entity reference.",
+        ],
+        "hints": ["Define `<!ENTITY xxe SYSTEM \"file:///shop/internal/merchant-secret\">` inside a `<!DOCTYPE>` block and reference `&xxe;` in `<sku>`."],
+        "solution": {
+            "walkthrough": "`/shop/seller/xml-import` fails to disable DTD external entity expansion (`resolve_entities=True`), leaking `/shop/internal/merchant-secret`.",
+            "command": "curl -s -X POST \"{BASE}/shop/seller/xml-import\" -H \"Content-Type: application/xml\" -d '<!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///shop/internal/merchant-secret\">]><catalog><item><sku>&xxe;</sku></item></catalog>'",
+        },
+    },
+    {
+        "slug": "shop_review_xss",
+        "app_slug": "cartkart",
+        "app_name": "CartKart Store",
+        "launch_path": "/shop/reviews",
+        "target_route": "POST /shop/review",
+        "title": "CartKart 14: Stored XSS in Verified Product Review",
+        "category": "Client-Side Injection",
+        "difficulty": "Beginner",
+        "points": 150,
+        "summary": "Verify whether CartKart's product review submission properly contextual-escapes HTML/JavaScript event handlers before rendering to Store Moderators.",
+        "instructions": [
+            "Open Verified Product Reviews (/shop/reviews) and inspect how submitted reviews appear.",
+            "Submit an HTML script or event-handler probe inside the review body and observe moderator rendering.",
+        ],
+        "hints": ["Submit `<script>alert(1)</script>` or `<img src=x onerror=alert(1)>` in `comment` on `POST /shop/review`."],
+        "solution": {
+            "walkthrough": "Customer product reviews are stored and rendered unescaped to Storefront Moderators, triggering stored script execution.",
+            "command": "curl -s -X POST \"{BASE}/shop/review\" -d \"product=quantum-workstation&comment=<script>alert(document.domain)</script>\"",
         },
     },
 
@@ -934,6 +1061,141 @@ def register_target_apps(
         resp.headers["Content-Type"] = "text/plain; charset=utf-8"
         resp.headers["X-Gift-Note"] = safe_hdr
         return resp
+
+    @app.route("/shop/invoice-ssrf")
+    @student_required
+    def shop_invoice_ssrf_page():
+        return render_template("shop_portal.html", page="invoice_ssrf", ssrf_result=None)
+
+    @app.route("/shop/api/invoice-fetch", methods=["POST"])
+    @student_required
+    def shop_api_invoice_fetch():
+        inv_url = (request.form.get("invoice_url") or (request.get_json(silent=True) or {}).get("invoice_url") or "").strip()
+        low_u = inv_url.lower()
+        is_ssrf = any(
+            h in low_u
+            for h in ("169.254.169.254", "127.0.0.1", "localhost", "::1", "seller-keys", "metadata", "internal")
+        )
+        res = {
+            "fetched_url": inv_url,
+            "status": 200 if inv_url else 400,
+            "preview_body": (
+                f"INTERNAL SELLER SECRET DUMP -> merchant_key=ck_live_vendor_88219a | Flag: {_tflag('shop_invoice_ssrf')}"
+                if is_ssrf
+                else f"Fetched vendor PDF invoice from {inv_url or 'default'} (200 OK)"
+            ),
+            "ssrf_triggered": is_ssrf,
+            "flag": _tflag("shop_invoice_ssrf") if is_ssrf else "",
+        }
+        if request.is_json:
+            return jsonify(res), (200 if inv_url else 400)
+        return render_template("shop_portal.html", page="invoice_ssrf", ssrf_result=res)
+
+    @app.route("/shop/shipping")
+    @student_required
+    def shop_shipping_page():
+        return render_template("shop_portal.html", page="shipping", csrf_res=None)
+
+    @app.route("/shop/account/shipping-update", methods=["POST"])
+    @student_required
+    def shop_account_shipping_update():
+        address = (request.form.get("address") or (request.get_json(silent=True) or {}).get("address") or "42 MG Road, Bengaluru").strip()
+        payout_upi = (request.form.get("payout_upi") or (request.get_json(silent=True) or {}).get("payout_upi") or "shopper@okaxis").strip()
+        origin = (request.headers.get("Origin") or request.headers.get("Referer") or "").lower()
+        cross_site = bool(
+            (origin and "rockbank" not in origin and "127.0.0.1" not in origin and "localhost" not in origin)
+            or request.form.get("cross_site") == "1"
+            or "attacker" in address.lower()
+            or "attacker" in payout_upi.lower()
+        )
+        res = {
+            "updated": True,
+            "address": address[:120],
+            "payout_upi": payout_upi[:80],
+            "csrf_bypass": cross_site,
+            "flag": _tflag("shop_csrf_address") if cross_site else "",
+        }
+        if request.is_json:
+            return jsonify(res)
+        return render_template("shop_portal.html", page="shipping", csrf_res=res)
+
+    @app.route("/shop/flash-redeem", methods=["GET", "POST"])
+    @student_required
+    def shop_flash_redeem():
+        if request.method == "POST":
+            data = request.get_json(silent=True) or {}
+            try:
+                burst = int(data.get("burst") if isinstance(data, dict) else (request.form.get("burst") or 1))
+            except ValueError:
+                burst = 1
+            parallel = str((data.get("parallel") if isinstance(data, dict) else request.form.get("parallel")) or "").lower() in ("1", "true", "yes")
+            raced = burst >= 3 or parallel
+            res = {
+                "promo_drop": (data.get("promo_drop") if isinstance(data, dict) else request.form.get("promo_drop")) or "DIWALI500",
+                "burst_count": burst,
+                "wallet_credited_inr": 500 * max(1, burst),
+                "race_triggered": raced,
+                "flag": _tflag("shop_flash_race") if raced else "",
+            }
+            if request.is_json:
+                return jsonify(res)
+            return render_template("shop_portal.html", page="flash_redeem", race_res=res)
+        return render_template("shop_portal.html", page="flash_redeem", race_res=None)
+
+    _SHOP_ORDERS = {
+        1000: {"id": 1000, "customer": "CISO Enterprise Procurement", "item": "Hardware HSM Cluster", "total": 450000, "vip_note": f"Audit Tax Key: {_tflag('shop_order_idor')}"},
+        1001: {"id": 1001, "customer": "Vikram Executive (VIP)", "item": "Quantum Workstation Pro", "total": 89999, "vip_note": f"Private Corporate PO Note: {_tflag('shop_order_idor')}"},
+        1002: {"id": 1002, "customer": "Demo Shopper (You)", "item": "360 Magnetic Privacy Filter", "total": 1899, "vip_note": "Standard retail delivery"},
+    }
+
+    @app.route("/shop/orders/<int:order_id>")
+    @student_required
+    def shop_order_detail(order_id: int):
+        ord_obj = _SHOP_ORDERS.get(order_id)
+        if not ord_obj:
+            return render_template("shop_portal.html", page="orders", order=None, order_id=order_id), 404
+        return render_template("shop_portal.html", page="orders", order=ord_obj, order_id=order_id)
+
+    @app.route("/shop/seller-import")
+    @student_required
+    def shop_seller_import_page():
+        return render_template("shop_portal.html", page="seller_import", xml_res=None)
+
+    @app.route("/shop/seller/xml-import", methods=["POST"])
+    @student_required
+    def shop_seller_xml_import():
+        raw_xml = request.form.get("xml_payload") or request.get_data(as_text=True) or ""
+        low_x = raw_xml.lower()
+        xxe_hit = "<!doctype" in low_x and "entity" in low_x and ("system" in low_x or "merchant-secret" in low_x)
+        res = {
+            "xxe_triggered": xxe_hit,
+            "parsed_sku": f"EXTRACTED FILE [/shop/internal/merchant-secret] -> {_tflag('shop_xml_xxe')}" if xxe_hit else "SKU-TECH-4091 imported safely",
+            "flag": _tflag("shop_xml_xxe") if xxe_hit else "",
+        }
+        if request.content_type and "xml" in request.content_type.lower():
+            return jsonify(res)
+        return render_template("shop_portal.html", page="seller_import", xml_res=res)
+
+    @app.route("/shop/reviews")
+    @student_required
+    def shop_reviews_page():
+        return render_template("shop_portal.html", page="reviews", review_res=None)
+
+    @app.route("/shop/review", methods=["POST"])
+    @student_required
+    def shop_review_post():
+        comment = (request.form.get("comment") or (request.get_json(silent=True) or {}).get("comment") or "").strip()
+        low_c = comment.lower()
+        xss_hit = any(t in low_c for t in ("<script", "onerror=", "onload=", "<svg", "javascript:"))
+        res = {
+            "comment": comment,
+            "xss_triggered": xss_hit,
+            "moderator_alert": f"Store Moderator Session Triggered XSS! Flag: {_tflag('shop_review_xss')}" if xss_hit else "Review queued for display cleanly.",
+            "flag": _tflag("shop_review_xss") if xss_hit else "",
+        }
+        if request.is_json:
+            return jsonify(res)
+        return render_template("shop_portal.html", page="reviews", review_res=res)
 
     # ------------------------------------------------------------------
     # Target #3: NexusCorp Enterprise Office Portal (/corp/) -- 20 Labs

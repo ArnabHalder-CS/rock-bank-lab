@@ -1440,11 +1440,29 @@ def get_streak_and_heatmap(user_id: int, weeks: int = 16):
     }
 
 
+def build_milestone_tiers(max_score: int) -> list[dict]:
+    """Build dynamic Academy-wide milestone thresholds scaled to active lab max score."""
+    m = max(1000, int(max_score or 2700))
+
+    def _rnd(pct: float) -> int:
+        return int(round((m * pct) / 50.0) * 50)
+
+    return [
+        {"name": "Initiate", "min_pts": 0, "tag": "Getting Started", "badge_cls": "badge"},
+        {"name": "Apprentice", "min_pts": _rnd(0.10), "tag": "Foundation Explorer", "badge_cls": "badge badge-blue"},
+        {"name": "Security Analyst", "min_pts": _rnd(0.25), "tag": "Blue & Web Practitioner", "badge_cls": "badge badge-ok"},
+        {"name": "Penetration Tester", "min_pts": _rnd(0.50), "tag": "Multi-Range Operator", "badge_cls": "badge badge-warn"},
+        {"name": "Security Architect", "min_pts": _rnd(0.75), "tag": "Enterprise & SOC Specialist", "badge_cls": "badge badge-orange"},
+        {"name": "Mastermind", "min_pts": m, "tag": "All Academy Ranges Complete", "badge_cls": "badge badge-err"},
+    ]
+
+
 def compute_milestones(total_score: int, max_score: int):
-    """Compute student milestone rank progression toward max points (2700 pts)."""
-    current = MILESTONE_TIERS[0]
+    """Compute student milestone rank progression toward unified Academy max points."""
+    tiers = build_milestone_tiers(max_score)
+    current = tiers[0]
     next_tier = None
-    for tier in MILESTONE_TIERS:
+    for tier in tiers:
         if total_score >= tier["min_pts"]:
             current = tier
         elif next_tier is None:
@@ -1461,7 +1479,7 @@ def compute_milestones(total_score: int, max_score: int):
     overall_pct = min(100, int(round((total_score / max_score) * 100))) if max_score else 0
     tiers_view = [
         {**t, "unlocked": total_score >= t["min_pts"], "is_current": t["name"] == current["name"]}
-        for t in MILESTONE_TIERS
+        for t in tiers
     ]
     return {
         "current_tier": current,
@@ -1731,15 +1749,16 @@ def get_leaderboard_rows(limit=None):
     rows = c.execute(
         """
         SELECT u.id, u.username, u.full_name, u.avatar_url, u.cohort_id, ch.name AS cohort_name,
-               COALESCE(SUM(sc.points_awarded), 0) AS total_score,
-               COUNT(DISTINCT sc.slug) AS completed_count,
-               (SELECT COUNT(*) FROM student_achievements sa WHERE sa.user_id = u.id) AS badge_count,
-               MIN(sc.completed_at) AS first_solve_at
+               (COALESCE((SELECT SUM(points_awarded) FROM student_completions WHERE user_id = u.id), 0)
+                + COALESCE((SELECT SUM(score_awarded) FROM target_completions WHERE user_id = u.id), 0)
+                + COALESCE((SELECT SUM(score_awarded) FROM siem_completions WHERE user_id = u.id), 0)) AS total_score,
+               ((SELECT COUNT(*) FROM student_completions WHERE user_id = u.id)
+                + (SELECT COUNT(*) FROM target_completions WHERE user_id = u.id)
+                + (SELECT COUNT(*) FROM siem_completions WHERE user_id = u.id)) AS completed_count,
+               (SELECT COUNT(*) FROM student_achievements sa WHERE sa.user_id = u.id) AS badge_count
         FROM platform_users u
         LEFT JOIN cohorts ch ON ch.id = u.cohort_id
-        LEFT JOIN student_completions sc ON sc.user_id = u.id
         WHERE u.role = 'student' AND u.is_active = 1
-        GROUP BY u.id, u.username, u.full_name, u.avatar_url, u.cohort_id, ch.name
         ORDER BY total_score DESC, completed_count DESC, badge_count DESC, u.id ASC
         """
     ).fetchall()
@@ -1771,18 +1790,51 @@ def get_student_stats(user_id: int):
     profile_completion = compute_profile_completion(u_row)
 
     lab_score = sum(r["points_awarded"] for r in completed_rows)
-    total_score = lab_score + profile_completion["bonus_points"]
     active_objectives = [o for o in OBJECTIVES if lab_map.get(o["slug"], True)]
-    max_score = sum(o["points"] for o in active_objectives) or sum(o["points"] for o in OBJECTIVES)
-    completed_active = sum(1 for o in active_objectives if o["slug"] in completed_by_slug)
-    total_active = len(active_objectives)
+    bank_max_score = sum(o["points"] for o in active_objectives) or sum(o["points"] for o in OBJECTIVES)
+    bank_completed_active = sum(1 for o in active_objectives if o["slug"] in completed_by_slug)
+    bank_total_active = len(active_objectives)
+    bank_percent = int(round((bank_completed_active / bank_total_active) * 100)) if bank_total_active else 0
+
+    try:
+        from targets_apps import TARGET_LABS
+    except Exception:
+        TARGET_LABS = []
+    target_rows = c.execute(
+        "SELECT lab_slug, score_awarded FROM target_completions WHERE user_id = ?",
+        (user_id,),
+    ).fetchall()
+    target_done_map = {r["lab_slug"]: r["score_awarded"] for r in target_rows}
+    siem_rows = c.execute(
+        "SELECT lab_slug, score_awarded FROM siem_completions WHERE user_id = ?",
+        (user_id,),
+    ).fetchall()
+    siem_done_map = {r["lab_slug"]: r["score_awarded"] for r in siem_rows}
+
+    shop_labs = [t for t in TARGET_LABS if t["app_slug"] == "cartkart"]
+    corp_labs = [t for t in TARGET_LABS if t["app_slug"] == "nexuscorp"]
+    shop_done_cnt = sum(1 for t in shop_labs if t["slug"] in target_done_map)
+    corp_done_cnt = sum(1 for t in corp_labs if t["slug"] in target_done_map)
+    soc_done_cnt = sum(1 for s in SIEM_LABS if s["slug"] in siem_done_map)
+
+    target_score = sum(target_done_map.values())
+    soc_score = sum(siem_done_map.values())
+    target_max_score = sum(t["points"] for t in TARGET_LABS)
+    soc_max_score = sum(s["points"] for s in SIEM_LABS)
+
+    unified_lab_score = lab_score + target_score + soc_score
+    total_score = unified_lab_score + profile_completion["bonus_points"]
+    max_score = bank_max_score + target_max_score + soc_max_score
+    completed_active = bank_completed_active + shop_done_cnt + corp_done_cnt + soc_done_cnt
+    total_active = bank_total_active + len(TARGET_LABS) + len(SIEM_LABS)
     pct = int(round((completed_active / total_active) * 100)) if total_active else 0
 
-    lessons_viewed = c.execute(
+    bank_views = c.execute(
         "SELECT COUNT(*) n FROM lesson_views WHERE user_id = ?",
         (user_id,),
     ).fetchone()["n"]
-    lessons_pct = int(round((lessons_viewed / len(OBJECTIVES)) * 100)) if OBJECTIVES else 0
+    lessons_viewed = min(total_active, bank_views + shop_done_cnt + corp_done_cnt + soc_done_cnt)
+    lessons_pct = int(round((lessons_viewed / total_active) * 100)) if total_active else 0
 
     achievements_earned = c.execute(
         "SELECT COUNT(*) n FROM student_achievements WHERE user_id = ?",
@@ -1814,12 +1866,40 @@ def get_student_stats(user_id: int):
         cat_done = sum(1 for o in cat_objs if o["slug"] in completed_by_slug)
         by_category.append({"name": cat, "done": cat_done, "total": len(cat_objs)})
 
+    range_breakdown = [
+        {"tab": "bank", "name": "ROCK Bank Retail Banking", "done": bank_completed_active, "total": bank_total_active},
+        {"tab": "cartkart", "name": "CartKart E-Commerce (SSRF, CSRF, Race & API)", "done": shop_done_cnt, "total": len(shop_labs)},
+        {"tab": "nexuscorp", "name": "NexusCorp Enterprise (SSO, SSTI, SAML & DevOps)", "done": corp_done_cnt, "total": len(corp_labs)},
+        {"tab": "soc", "name": "SOC Blue Team (Phishing, DMARC & IR Defense)", "done": soc_done_cnt, "total": len(SIEM_LABS)},
+    ]
+
+    _extra_map = {
+        "soc-analyst": ("Blue Team + Email Forensics", [s["slug"] for s in SIEM_LABS], siem_done_map),
+        "junior-penetration-tester": ("Bank + CartKart + NexusCorp", [t["slug"] for t in shop_labs[:6]] + [t["slug"] for t in corp_labs[:4]], target_done_map),
+        "junior-defense-specialist": ("AppSec + SOC Containment", ["soc-waf-sqli-bypass", "soc-k8s-escape", "soc-ir-containment", "shop_csrf_address"], {**siem_done_map, **target_done_map}),
+        "app-api-security-engineer": ("GraphQL, OAuth2, SAML & SSRF", ["shop_graphql_introspect", "shop_invoice_ssrf", "corp_api_bola", "corp_api_bfla", "corp_oauth_redirect", "corp_saml_comment"], target_done_map),
+    }
+
     career_paths = []
     for cp in CAREER_PATHS:
         cp_total = len(cp["modules"])
         cp_done = sum(1 for m in cp["modules"] if m in completed_by_slug)
         cp_pct = int(round((cp_done / cp_total) * 100)) if cp_total else 0
-        career_paths.append({**cp, "done": cp_done, "total": cp_total, "percent": cp_pct})
+        ex_label, ex_slugs, ex_done_map = _extra_map.get(cp["slug"], ("Multi-Range Track", [], {}))
+        ex_done = sum(1 for s in ex_slugs if s in ex_done_map)
+        multi_total = cp_total + len(ex_slugs)
+        multi_done = cp_done + ex_done
+        multi_pct = int(round((multi_done / multi_total) * 100)) if multi_total else 0
+        career_paths.append({
+            **cp,
+            "done": cp_done,
+            "total": cp_total,
+            "percent": cp_pct,
+            "range_badge": ex_label,
+            "multi_done": multi_done,
+            "multi_total": multi_total,
+            "multi_percent": multi_pct,
+        })
 
     milestone = compute_milestones(total_score, max_score)
     streak = get_streak_and_heatmap(user_id)
@@ -1830,13 +1910,25 @@ def get_student_stats(user_id: int):
         "completed_count": completed_active,
         "total_active": total_active,
         "pending_count": max(0, total_active - completed_active),
-        "lab_score": lab_score,
+        "bank_completed_count": bank_completed_active,
+        "bank_total_active": bank_total_active,
+        "bank_score": lab_score,
+        "bank_max_score": bank_max_score,
+        "bank_percent": bank_percent,
+        "shop_count": len(shop_labs),
+        "corp_count": len(corp_labs),
+        "soc_count": len(SIEM_LABS),
+        "shop_done_count": shop_done_cnt,
+        "corp_done_count": corp_done_cnt,
+        "soc_done_count": soc_done_cnt,
+        "range_breakdown": range_breakdown,
+        "lab_score": unified_lab_score,
         "total_score": total_score,
         "max_score": max_score,
         "percent": pct,
         "profile_completion": profile_completion,
         "lessons_viewed": lessons_viewed,
-        "lessons_total": len(OBJECTIVES),
+        "lessons_total": total_active,
         "lessons_pct": lessons_pct,
         "achievements_earned": achievements_earned,
         "achievements_total": achievements_total,
@@ -3007,7 +3099,7 @@ CERT_TRACK_SPECS = [
         "crest_sub": "BOOK COMPLETION",
         "title": "Red Team & Offensive VAPT Book",
         "headline": "Completion Certificate — Red Team Book",
-        "scope": "48 Offensive Exploitation Modules (Bank + CartKart + NexusCorp)",
+        "scope": "54 Offensive Exploitation Modules (Bank + CartKart + NexusCorp)",
         "accent": "#F43F5E",
         "accent2": "#FB923C",
         "book_slug": "red-team",
@@ -3132,11 +3224,11 @@ def _evaluate_track_eligibility(spec: dict, stats: dict, user_id: int | None = N
         skills = skills[:4]
         eligible = total > 0 and done >= total
     elif slug == "master":
-        done = stats["completed_count"]
-        total = stats["total_active"]
-        pct = stats["percent"]
-        score = stats["total_score"]
-        max_score = stats["max_score"]
+        done = stats["bank_completed_count"]
+        total = stats["bank_total_active"]
+        pct = stats["bank_percent"]
+        score = stats["bank_score"]
+        max_score = stats["bank_max_score"]
         skills = list(CATEGORIES)
         eligible = total > 0 and done >= total
     else:
@@ -4410,8 +4502,8 @@ def academy_sitemap():
 @app.route("/llms-full.txt")
 def academy_llms_txt():
     body = (
-        "# BE A MASTERMIND -- ROCK BANK LAB (Cloud Academy)\n\n"
-        "> Interactive cybersecurity academy and 20-challenge OWASP web pentesting range built by Arnab Halder.\n"
+        "# BE A MASTERMIND -- Cyber Range & Academy (Cloud Platform)\n\n"
+        "> Interactive multi-range cybersecurity academy spanning ROCK Bank (Web/Auth), CartKart Store (E-Commerce SSRF/CSRF/GraphQL), NexusCorp Office (SSO/SAML/SSTI/APIs), and SOC Blue Team Phishing Defense.\n"
         "> 100% online across Windows, Kali Linux, macOS, Chromebooks, and Android.\n\n"
         "- **Creator & Lead Developer:** Arnab Halder (Portfolio: https://arnabhalder-cs.github.io/ | LinkedIn: https://www.linkedin.com/in/arnabhalder04 | GitHub: https://github.com/ArnabHalder-CS)\n"
         "- **Academy App:** https://rockbank-academy.onrender.com/\n"
