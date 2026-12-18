@@ -1004,6 +1004,11 @@ def _record_window(bucket: dict, key, window_sec: int):
     bucket[key] = recent
 
 
+def _is_lab_sandbox_path(path: str) -> bool:
+    p = (path or "/").lower()
+    return p.startswith(("/exam-target/", "/api/siem/", "/siem/", "/api/exam/", "/shop", "/corp"))
+
+
 @app.before_request
 def block_attack_tools_and_leaks():
     with _OPS_LOCK:
@@ -1026,14 +1031,7 @@ def block_attack_tools_and_leaks():
         ), 403
 
     raw_path = (request.path or "/").lower()
-    in_lab_sandbox = (
-        raw_path.startswith("/exam-target/")
-        or raw_path.startswith("/api/siem/")
-        or raw_path.startswith("/siem/")
-        or raw_path.startswith("/api/exam/")
-        or raw_path.startswith("/shop")
-        or raw_path.startswith("/corp")
-    )
+    in_lab_sandbox = _is_lab_sandbox_path(raw_path)
     is_auth_lab = in_lab_sandbox and bool(session.get("platform_user_id"))
 
     # Layer-7 HTTP Flood Shield: drops request bursts before touching Postgres/SQLite
@@ -1044,9 +1042,15 @@ def block_attack_tools_and_leaks():
     limit_10 = int(os.environ.get("HTTP_FLOOD_10S_MAX", "180"))
     limit_60 = int(os.environ.get("HTTP_FLOOD_60S_MAX", "500"))
     if is_auth_lab:
-        limit_10 = max(limit_10, 240)
-        limit_60 = max(limit_60, 700)
+        limit_10 = max(limit_10, 1500)
+        limit_60 = max(limit_60, 4500)
     if burst_10 > limit_10 or len(win_60) > limit_60:
+        if is_auth_lab:
+            return Response(
+                "Lab fuzzer rate cap reached. Slow down requests slightly.",
+                status=429,
+                headers={"Retry-After": "10", "Content-Type": "text/plain"},
+            )
         _record_window(_FLOOD_STRIKES, ip, 600)
         strikes = len(_FLOOD_STRIKES.get(ip, []))
         if strikes >= 3:
@@ -1349,14 +1353,15 @@ def current_user():
         c.commit()
         session.clear()
         return None
-    if not (hmac.compare_digest(srow["ua_hash"], req_ua) and hmac.compare_digest(cookie_ua, req_ua)):
+    in_lab_ctx = _is_lab_sandbox_path(request.path)
+    if not in_lab_ctx and not (hmac.compare_digest(srow["ua_hash"], req_ua) and hmac.compare_digest(cookie_ua, req_ua)):
         # Suspected stolen session cookie replayed from another client/User-Agent: revoke server-side
         c.execute("UPDATE platform_sessions SET revoked = 1 WHERE id = ?", (srow["id"],))
         c.commit()
         session.clear()
         return None
 
-    if request.method == "GET" and (now_ts - srow["created_ts"]) >= SESSION_ROTATE_SEC:
+    if not in_lab_ctx and request.method == "GET" and (now_ts - srow["created_ts"]) >= SESSION_ROTATE_SEC:
         # Rolling Session ID rotation every 10 minutes invalidates any older copied cookie
         new_sid = secrets.token_urlsafe(32)
         c.execute(

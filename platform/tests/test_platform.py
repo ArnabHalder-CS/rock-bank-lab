@@ -2010,6 +2010,11 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
     assert r_burp_login.status_code == 302
     assert c_burp.get("/shop/", headers={"User-Agent": burp_ua}).status_code == 200
     assert c_burp.get("/corp/", headers={"User-Agent": burp_ua}).status_code == 200
+    # Signed-in student copying session cookie from browser into ANY pentest CLI/proxy tool works inside /shop & /corp without killing the browser session!
+    for cli_ua in ("sqlmap/1.8", "ffuf/v2.1", "Nikto/2.5", "nuclei/3.2", "python-requests/2.34.2", "curl/8.7.1", "OWASP ZAP/2.15"):
+        assert c_burp.get("/shop/", headers={"User-Agent": cli_ua}).status_code == 200
+        assert c_burp.get("/corp/", headers={"User-Agent": cli_ua}).status_code == 200
+    assert c_burp.get("/dashboard", headers={"User-Agent": burp_ua}).status_code == 200
     assert c_anon.get("/shop/", headers={"User-Agent": "python-requests/2.34.2"}).status_code == 403
     app_mod._BANNED_IPS.clear()
 
