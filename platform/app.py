@@ -992,13 +992,27 @@ def block_attack_tools_and_leaks():
             message="Access temporarily blocked due to automated attack or scan activity.",
         ), 403
 
+    raw_path = (request.path or "/").lower()
+    in_lab_sandbox = (
+        raw_path.startswith("/exam-target/")
+        or raw_path.startswith("/api/siem/")
+        or raw_path.startswith("/siem/")
+        or raw_path.startswith("/api/exam/")
+        or raw_path.startswith("/shop")
+        or raw_path.startswith("/corp")
+    )
+    is_auth_lab = in_lab_sandbox and bool(session.get("platform_user_id"))
+
     # Layer-7 HTTP Flood Shield: drops request bursts before touching Postgres/SQLite
     _record_window(_HTTP_FLOOD_WINDOW, ip, 60)
     win_60 = _HTTP_FLOOD_WINDOW.get(ip, [])
     now_ts = time.time()
     burst_10 = sum(1 for ts in win_60 if now_ts - ts < 10)
-    limit_10 = int(os.environ.get("HTTP_FLOOD_10S_MAX", "90"))
-    limit_60 = int(os.environ.get("HTTP_FLOOD_60S_MAX", "240"))
+    limit_10 = int(os.environ.get("HTTP_FLOOD_10S_MAX", "180"))
+    limit_60 = int(os.environ.get("HTTP_FLOOD_60S_MAX", "500"))
+    if is_auth_lab:
+        limit_10 = max(limit_10, 240)
+        limit_60 = max(limit_60, 700)
     if burst_10 > limit_10 or len(win_60) > limit_60:
         _record_window(_FLOOD_STRIKES, ip, 600)
         strikes = len(_FLOOD_STRIKES.get(ip, []))
@@ -1024,7 +1038,7 @@ def block_attack_tools_and_leaks():
         )
 
     ua_low = (request.headers.get("User-Agent") or "").lower()
-    if ua_low and any(tok in ua_low for tok in _ATTACK_TOOL_UA_TOKENS):
+    if not is_auth_lab and ua_low and any(tok in ua_low for tok in _ATTACK_TOOL_UA_TOKENS):
         _ban_ip(ip)
         _record_security_event("waf_tool_ua", ip, request.path, f"Blocked scanner UA: {ua_low[:60]}")
         return render_template(
@@ -1032,16 +1046,6 @@ def block_attack_tools_and_leaks():
             code=403,
             message="Automated security scanning or brute-force tools are blocked on this platform.",
         ), 403
-
-    raw_path = (request.path or "/").lower()
-    in_lab_sandbox = (
-        raw_path.startswith("/exam-target/")
-        or raw_path.startswith("/api/siem/")
-        or raw_path.startswith("/siem/")
-        or raw_path.startswith("/api/exam/")
-        or raw_path.startswith("/shop")
-        or raw_path.startswith("/corp")
-    )
     is_dot_probe = raw_path.startswith("/.")
     is_static_dir = raw_path in ("/static", "/static/")
     is_traversal = "/../" in raw_path or raw_path.endswith("/..")

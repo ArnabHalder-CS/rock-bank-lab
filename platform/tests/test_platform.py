@@ -1992,6 +1992,27 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
         assert rc.status_code == 404 and b"Workplace Resource Not Found" in rc.data
     assert c_show.get("/dashboard").status_code == 200
 
+    # Signed-in students can use Burp Suite Proxy/Repeater (consistent UA across login & labs) and rapid Intruder requests on /shop and /corp,
+    # while unauthenticated scanners hitting / or /shop stay blocked 403.
+    app_mod._BANNED_IPS.clear()
+    c_burp = app_mod.app.test_client()
+    burp_ua = "Mozilla/5.0 BurpSuite/2026"
+    r_burp_login = c_burp.post(
+        "/login",
+        data={
+            "csrf_token": extract_csrf(c_burp.get("/login", headers={"User-Agent": burp_ua}).data),
+            "username": "arnab.showcase",
+            "password": app_mod.DEFAULT_SHOWCASE_PASS,
+        },
+        headers={"User-Agent": burp_ua},
+        follow_redirects=False,
+    )
+    assert r_burp_login.status_code == 302
+    assert c_burp.get("/shop/", headers={"User-Agent": burp_ua}).status_code == 200
+    assert c_burp.get("/corp/", headers={"User-Agent": burp_ua}).status_code == 200
+    assert c_anon.get("/shop/", headers={"User-Agent": "python-requests/2.34.2"}).status_code == 403
+    app_mod._BANNED_IPS.clear()
+
     for sol_tab in ("cartkart", "nexuscorp"):
         r_sol_tab = c_show.get(f"/solutions?tab={sol_tab}")
         assert r_sol_tab.status_code == 200
