@@ -399,6 +399,15 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     used_at TEXT DEFAULT '',
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS public_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    author_name TEXT NOT NULL,
+    role_label TEXT NOT NULL DEFAULT 'Student Learner',
+    rating INTEGER NOT NULL,
+    review_text TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -672,7 +681,16 @@ _OPS_STATS = {
 }
 SCAN_BAN_SECONDS = int(os.environ.get("SCAN_BAN_SECONDS", "900"))
 MAX_TRACKED_IPS = 5000
-OPS_ALERT_COOLDOWN_SEC = 900
+OPS_ALERT_COOLDOWN_SEC = int(os.environ.get("OPS_ALERT_COOLDOWN_SEC", "3600"))
+_CRITICAL_SCANNER_UAS = (
+    "hydra", "thc-hydra", "medusa", "ncrack", "patator",
+    "sqlmap", "sqlninja", "nikto", "gobuster", "feroxbuster", "dirbuster",
+    "dirb/", "wfuzz", "ffuf", "nuclei", "wpscan", "acunetix",
+    "nessus", "openvas", "appscan", "qualys", "nexpose", "rapid7",
+    "arachni", "w3af", "skipfish", "vega/", "netsparker", "havij",
+    "metasploit", "msfconsole", "meterpreter", "commix", "xsstrike",
+    "dalfox", "xsser", "katana", "subfinder", "zgrab", "masscan", "nmap",
+)
 
 _CLOUDFLARE_NETS = tuple(
     ipaddress.ip_network(cidr)
@@ -857,8 +875,23 @@ def _send_alert_email(subject: str, body: str) -> bool:
         return False
 
 
+def _is_critical_security_alert(kind: str, ip: str, detail: str) -> bool:
+    """Only email the founder on genuine/critical attacks; skip local tests and harmless bot pings."""
+    ip_obj = _parse_ip_obj(ip)
+    if ip_obj is not None and ip_obj.is_loopback:
+        return False
+    if kind in ("flood_throttle",):
+        return False
+    if kind == "waf_tool_ua":
+        low_det = (detail or "").lower()
+        return any(tok in low_det for tok in _CRITICAL_SCANNER_UAS)
+    return kind in ("flood_ban", "waf_payload", "waf_probe_ban")
+
+
 def _notify_ops_alert(kind: str, ip: str, path: str, detail: str):
     if app.config.get("TESTING") and os.environ.get("OPS_ALERTS_IN_TESTS") != "1":
+        return
+    if not _is_critical_security_alert(kind, ip, detail):
         return
     now_ts = time.time()
     with _OPS_LOCK:
@@ -1120,6 +1153,7 @@ def enforce_admission_queue():
         or path.startswith("/static/")
         or path.startswith("/api/queue/")
         or path.startswith("/api/support-tickets")
+        or path.startswith("/api/public-reviews")
     ):
         return
 
@@ -1184,6 +1218,7 @@ def release_admission_slot(exc=None):
 def enforce_csrf():
     if (
         request.path.startswith("/api/support-tickets")
+        or request.path.startswith("/api/public-reviews")
         or request.path.startswith("/exam-target/")
         or request.path.startswith("/shop")
         or request.path.startswith("/corp")
@@ -3815,6 +3850,90 @@ def api_lookup_support_ticket(ticket_number):
         return _apply_support_cors(Response(json.dumps({"ok": False, "error": "No matching ticket found for that token and email."}), status=404, mimetype="application/json"))
 
     return _apply_support_cors(Response(json.dumps({"ok": True, **dict(row)}), status=200, mimetype="application/json"))
+
+
+_REVIEW_RATE = {}
+
+
+@app.route("/api/public-reviews", methods=["GET", "POST", "OPTIONS"])
+def api_public_reviews():
+    if request.method == "OPTIONS":
+        return _apply_support_cors(Response("", status=204))
+
+    c = get_db()
+    if request.method == "POST":
+        ip = _client_ip()
+        now_ts = time.time()
+        recent = [ts for ts in _REVIEW_RATE.get(ip, []) if now_ts - ts < 600]
+        if len(recent) >= 2:
+            return _apply_support_cors(Response(json.dumps({"ok": False, "error": "Please wait a few minutes before submitting another review."}), status=429, mimetype="application/json"))
+
+        payload = request.get_json(silent=True) or request.form or {}
+        raw_rating = payload.get("rating", 5)
+        if isinstance(raw_rating, str) and "/" in raw_rating:
+            raw_rating = raw_rating.split("/", 1)[0].strip()
+        try:
+            rating = int(raw_rating)
+        except (TypeError, ValueError):
+            rating = 0
+        if rating < 1 or rating > 5:
+            return _apply_support_cors(Response(json.dumps({"ok": False, "error": "Please choose a star rating between 1 and 5."}), status=400, mimetype="application/json"))
+
+        author = _clean_header_val(payload.get("name") or payload.get("author_name") or "Anonymous Student", 60) or "Anonymous Student"
+        role_label = _clean_header_val(payload.get("role") or payload.get("role_label") or "Academy Learner", 50) or "Academy Learner"
+        message = re.sub(r"\s+", " ", (payload.get("message") or payload.get("review_text") or "").strip())[:600]
+        if len(message) < 5:
+            return _apply_support_cors(Response(json.dumps({"ok": False, "error": "Please write at least 5 characters in your review."}), status=400, mimetype="application/json"))
+        low_msg = f"{author} {message}".lower()
+        if any(bad in low_msg for bad in ("<script", "</", "<img", "http://", "https://", "www.")):
+            return _apply_support_cors(Response(json.dumps({"ok": False, "error": "Links and HTML tags are not permitted in public reviews."}), status=400, mimetype="application/json"))
+
+        created_at = utcnow()
+        c.execute(
+            "INSERT INTO public_reviews (author_name, role_label, rating, review_text, created_at) VALUES (?, ?, ?, ?, ?)",
+            (author, role_label, rating, message, created_at),
+        )
+        c.commit()
+        recent.append(now_ts)
+        _REVIEW_RATE[ip] = recent
+
+        summary_row = c.execute("SELECT COUNT(*) total, COALESCE(AVG(rating), 0) avg_rating FROM public_reviews").fetchone()
+        return _apply_support_cors(
+            Response(
+                json.dumps({
+                    "ok": True,
+                    "review": {
+                        "author_name": author,
+                        "role_label": role_label,
+                        "rating": rating,
+                        "review_text": message,
+                        "created_at": created_at,
+                    },
+                    "total_reviews": int(summary_row["total"] or 0),
+                    "average_rating": round(float(summary_row["avg_rating"] or 0), 2),
+                }),
+                status=201,
+                mimetype="application/json",
+            )
+        )
+
+    rows = c.execute(
+        "SELECT id, author_name, role_label, rating, review_text, created_at FROM public_reviews ORDER BY id DESC LIMIT 12"
+    ).fetchall()
+    summary_row = c.execute("SELECT COUNT(*) total, COALESCE(AVG(rating), 0) avg_rating FROM public_reviews").fetchone()
+    user_count = int((c.execute("SELECT COUNT(*) n FROM platform_users").fetchone() or {"n": 0})["n"])
+    from targets_apps import TARGET_LABS
+    body = {
+        "ok": True,
+        "total_reviews": int(summary_row["total"] or 0),
+        "average_rating": round(float(summary_row["avg_rating"] or 0), 2),
+        "reviews": [dict(r) for r in rows],
+        "platform_stats": {
+            "labs_total": len(OBJECTIVES) + len(TARGET_LABS) + len(SIEM_LABS),
+            "learners_count": user_count,
+        },
+    }
+    return _apply_support_cors(Response(json.dumps(body), status=200, mimetype="application/json"))
 
 
 def _enrich_social_posts(kind: str, viewer_id: int, filter_user_id: int = None, saved_only: bool = False, limit: int = 30):

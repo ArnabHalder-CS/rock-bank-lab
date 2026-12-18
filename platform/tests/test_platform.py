@@ -2016,11 +2016,75 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
     for sol_tab in ("cartkart", "nexuscorp"):
         r_sol_tab = c_show.get(f"/solutions?tab={sol_tab}")
         assert r_sol_tab.status_code == 200
-        assert b"Browser / DevTools Method (No Extra Software Needed)" in r_sol_tab.data
+        assert b"Browser / DevTools / Burp Method (No Extra Software Needed)" in r_sol_tab.data
+        assert b"Burp Suite Proxy" in r_sol_tab.data
         assert b"1-Paste Browser Console" in r_sol_tab.data
         assert b"Copy JS" in r_sol_tab.data
         assert b"Why This Bug Works" in r_sol_tab.data
         assert b"{BASE}" not in r_sol_tab.data
+
+    # 10. Critical-only security email alerts + Public Reviews API (with CORS + XSS filtering)
+    import types
+    noisy_posts = []
+    monkeypatch_mod = __import__("pytest")
+    orig_webhook = os.environ.get("MAIL_WEBHOOK_URL")
+    orig_alerts_tests = os.environ.get("OPS_ALERTS_IN_TESTS")
+    orig_alerts_sync = os.environ.get("OPS_ALERTS_SYNC")
+    orig_post = app_mod.http_client.post
+    try:
+        os.environ["MAIL_WEBHOOK_URL"] = "https://script.google.com/macros/s/fake/exec"
+        os.environ["OPS_ALERTS_IN_TESTS"] = "1"
+        os.environ["OPS_ALERTS_SYNC"] = "1"
+        app_mod._ALERT_COOLDOWN.clear()
+        app_mod.http_client.post = lambda url, json=None, timeout=10, allow_redirects=True: noisy_posts.append(json) or types.SimpleNamespace(status_code=200)
+
+        # Loopback and low-risk python-requests script hits get blocked 403 but do NOT spam Gmail
+        app_mod._BANNED_IPS.clear()
+        assert c_anon.get("/", headers={"User-Agent": "python-requests/2.34.2"}, environ_base={"REMOTE_ADDR": "130.211.95.68"}).status_code == 403
+        assert len(noisy_posts) == 0
+        app_mod._BANNED_IPS.clear()
+        assert c_anon.get("/login", headers={"User-Agent": "sqlmap/1.8"}, environ_base={"REMOTE_ADDR": "127.0.0.1"}).status_code == 403
+        assert len(noisy_posts) == 0
+
+        # Real external critical scanner (sqlmap) from public IP triggers critical alert email
+        app_mod._BANNED_IPS.clear()
+        assert c_anon.get("/login", headers={"User-Agent": "sqlmap/1.8"}, environ_base={"REMOTE_ADDR": "203.0.113.45"}).status_code == 403
+        assert len(noisy_posts) == 1
+        app_mod._BANNED_IPS.clear()
+    finally:
+        app_mod.http_client.post = orig_post
+        if orig_webhook is None:
+            os.environ.pop("MAIL_WEBHOOK_URL", None)
+        else:
+            os.environ["MAIL_WEBHOOK_URL"] = orig_webhook
+        if orig_alerts_tests is None:
+            os.environ.pop("OPS_ALERTS_IN_TESTS", None)
+        else:
+            os.environ["OPS_ALERTS_IN_TESTS"] = orig_alerts_tests
+        if orig_alerts_sync is None:
+            os.environ.pop("OPS_ALERTS_SYNC", None)
+        else:
+            os.environ["OPS_ALERTS_SYNC"] = orig_alerts_sync
+
+    app_mod._REVIEW_RATE.clear()
+    r_bad_rev = c_anon.post(
+        "/api/public-reviews",
+        json={"name": "Bot", "rating": 5, "message": "Check https://spam.example <script>"},
+        headers={"Origin": "https://be-a-mastermind.onrender.com"},
+    )
+    assert r_bad_rev.status_code == 400
+    r_ok_rev = c_anon.post(
+        "/api/public-reviews",
+        json={"name": "Rohan K.", "role": "B.Tech Cyber Student", "rating": 5, "message": "Best free browser lab for learning SQLi, SSRF and SOC phishing triage!"},
+        headers={"Origin": "https://be-a-mastermind.onrender.com"},
+        environ_base={"REMOTE_ADDR": "203.0.113.90"},
+    )
+    assert r_ok_rev.status_code == 201
+    assert r_ok_rev.headers.get("Access-Control-Allow-Origin") == "https://be-a-mastermind.onrender.com"
+    r_get_rev = c_anon.get("/api/public-reviews", headers={"Origin": "https://be-a-mastermind.onrender.com"})
+    rev_json = r_get_rev.get_json()
+    assert r_get_rev.status_code == 200 and rev_json["total_reviews"] >= 1 and rev_json["average_rating"] >= 4.5
+
 
 
 

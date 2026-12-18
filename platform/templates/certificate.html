@@ -215,6 +215,7 @@
     <button class="btn btn-ghost btn-sm" id="btn-print-pdf" type="button">Print / Save PDF</button>
     <a class="btn btn-ghost btn-sm" href="{{ url_for('verify_certificate', cert_code=cert_code) }}" target="_blank" rel="noopener">Verify Link</a>
     <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name={{ ('BE A MASTERMIND -- ' ~ active_track.title ~ ' (Completion)')|urlencode }}&organizationName={{ 'BE A MASTERMIND'|urlencode }}&certId={{ cert_code|urlencode }}&certUrl={{ verify_url|urlencode }}" target="_blank" rel="noopener">Add to LinkedIn</a>
+    <a class="btn btn-ghost btn-sm" href="https://twitter.com/intent/tweet?text={{ ('Just earned the BE A MASTERMIND ' ~ active_track.title ~ ' Certificate! Verify my live credential (' ~ cert_code ~ '):')|urlencode }}&url={{ verify_url|urlencode }}" target="_blank" rel="noopener">Share on X</a>
   </div>
   {% else %}
   <div class="cert-actions">

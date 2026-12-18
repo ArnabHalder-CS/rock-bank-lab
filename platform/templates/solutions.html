@@ -34,7 +34,7 @@
     </div>
   </div>
   <div class="muted" style="font-size:12px;margin-top:10px">
-    Tip: Every <strong>F12 Console</strong> snippet below runs right inside your ROCK Bank browser tab (press <code>F12</code> &rarr; <strong>Console</strong>). On Windows PowerShell, use <code>curl.exe</code> instead of <code>curl</code>.
+    Tip: Solve labs using <strong>Browser UI</strong>, <strong>F12 Console</strong> (runs inside your ROCK Bank tab), <strong>Burp Suite Proxy / Repeater / Intruder</strong>, or <strong>curl</strong> (use <code>curl.exe</code> on Windows PowerShell).
   </div>
 </div>
 {% elif tab == 'cartkart' %}
@@ -47,7 +47,7 @@
     <a class="btn btn-orange btn-sm" href="{{ url_for('shop_home') }}" target="_blank" rel="noopener">Open CartKart Store &rarr;</a>
   </div>
   <div class="muted" style="font-size:12px;margin-top:10px">
-    Tip: Every <strong>F12 Console</strong> snippet below runs right inside your CartKart browser tab (press <code>F12</code> &rarr; <strong>Console</strong>). Live Target Base: <code>{{ target_base }}</code>. On Windows PowerShell, use <code>curl.exe</code> instead of <code>curl</code>.
+    Tip: Solve with <strong>Browser UI</strong>, <strong>1-Paste F12 Console</strong> (zero cookies needed!), <strong>Burp Suite Proxy / Repeater</strong> (carries your browser session automatically), or <strong>curl</strong> with your session cookie (<code>-b "rockbank_platform_session=..."</code> + same <code>User-Agent</code>). Live Target Base: <code>{{ target_base }}</code>. On Windows PowerShell, use <code>curl.exe</code>.
   </div>
 </div>
 {% elif tab == 'nexuscorp' %}
@@ -60,7 +60,7 @@
     <a class="btn btn-orange btn-sm" href="{{ url_for('corp_home') }}" target="_blank" rel="noopener">Open NexusCorp Portal &rarr;</a>
   </div>
   <div class="muted" style="font-size:12px;margin-top:10px">
-    Tip: Every <strong>F12 Console</strong> snippet below runs right inside your NexusCorp browser tab (press <code>F12</code> &rarr; <strong>Console</strong>). Live Target Base: <code>{{ target_base }}</code>. On Windows PowerShell, use <code>curl.exe</code> instead of <code>curl</code>.
+    Tip: Solve with <strong>Browser UI</strong>, <strong>1-Paste F12 Console</strong> (zero cookies needed!), <strong>Burp Suite Proxy / Repeater</strong> (carries your browser session automatically), or <strong>curl</strong> with your session cookie (<code>-b "rockbank_platform_session=..."</code> + same <code>User-Agent</code>). Live Target Base: <code>{{ target_base }}</code>. On Windows PowerShell, use <code>curl.exe</code>.
   </div>
 </div>
 {% else %}
@@ -172,7 +172,7 @@
     </div>
 
     {% if item.browser_steps %}
-    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Browser / DevTools Method (No Extra Software Needed)</div>
+    <div class="muted" style="font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.07em;margin-bottom:4px">Browser / DevTools / Burp Method (No Extra Software Needed)</div>
     <pre class="cmd-pre" style="margin-bottom:12px;color:#E2E8F0;background:#0E1420;padding:12px 14px;white-space:pre-wrap">{{ item.browser_steps }}</pre>
     {% endif %}
 
