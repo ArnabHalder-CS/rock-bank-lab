@@ -2,13 +2,18 @@ name: Keep Cloud Academy Warm
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/8 * * * *'
   workflow_dispatch:
 
 jobs:
   ping:
-    if: ${{ vars.KOYEB_HEALTH_URL != '' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Ping /health endpoint
-        run: curl -fsS --max-time 20 "${{ vars.KOYEB_HEALTH_URL }}"
+      - name: Keep Academy & Main Website Warm
+        env:
+          ACADEMY_HEALTH_URL: ${{ vars.ACADEMY_HEALTH_URL || vars.KOYEB_HEALTH_URL || 'https://rockbank-academy.onrender.com/health' }}
+          WEBSITE_URL: ${{ vars.WEBSITE_URL || 'https://be-a-mastermind.onrender.com/' }}
+        run: |
+          curl -fsS --retry 2 --max-time 45 -A "BE-A-MASTERMIND-HealthMonitor/1.0" "$ACADEMY_HEALTH_URL"
+          echo ""
+          curl -fsS --retry 2 --max-time 45 -o /dev/null -w "Website HTTP %{http_code} (%{time_total}s)\n" -A "BE-A-MASTERMIND-HealthMonitor/1.0" "$WEBSITE_URL"
