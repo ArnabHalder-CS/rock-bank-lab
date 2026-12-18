@@ -2140,6 +2140,31 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
     dm_fresh = c_real_lb.get("/messages").data
     assert b"arnab.showcase" not in dm_fresh and b"student.demo" not in dm_fresh
 
+    # Invite Friends Referral System: friend registers via ?ref=real.friend99 -> friend gets +100 Welcome Pts & referrer gets +200 Pts
+    assert b"register?ref=real.friend99" in r_fresh_dash
+    c_invited = app_mod.app.test_client()
+    r_ref_page = c_invited.get("/register?ref=real.friend99")
+    assert b"Invited by" in r_ref_page.data and b"+100 Welcome Bonus Pts" in r_ref_page.data
+    tok_inv = extract_csrf(r_ref_page.data)
+    r_inv_reg = c_invited.post(
+        "/register",
+        data={
+            "username": "invited.friend1",
+            "full_name": "Invited Friend",
+            "email": "invitedfriend1@example.com",
+            "password": "StrongPass@123",
+            "accept_terms": "1",
+            "ref": "real.friend99",
+            "csrf_token": tok_inv,
+        },
+        follow_redirects=True,
+    )
+    assert b"+100 Welcome Pts" in r_inv_reg.data
+    assert b"+200 pts" in c_real_lb.get("/dashboard").data
+    login_student(c_invited, username="invited.friend1", password="StrongPass@123")
+    assert b"+100 pts" in c_invited.get("/dashboard").data
+
+
 
 
 

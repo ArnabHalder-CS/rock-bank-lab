@@ -234,6 +234,29 @@
   </section>
 </div>
 
+<!-- Invite Friends & Referral Rewards Card -->
+{% set invite_url = request.host_url.rstrip('/') ~ url_for('register', ref=u.username) %}
+<section class="panel" style="border-color:rgba(34,197,94,.38);background:linear-gradient(135deg,rgba(34,197,94,.08),rgba(14,20,32,.95));margin-bottom:22px">
+  <div class="section-head" style="margin-bottom:10px">
+    <div>
+      <span class="badge badge-ok">{{ stats.referral.tier_label|upper }} &middot; INVITE FRIENDS OFFER</span>
+      <h2 style="margin:6px 0 2px;font-size:18px">Invite Friends &amp; Both Earn Bonus Points</h2>
+      <div class="muted" style="font-size:13px">Your friend gets <strong>+100 Welcome Pts</strong> on signup &amp; you earn <strong>+200 Referral Pts per friend</strong> (up to +1,000 Pts across 5 friends) + Ambassador badge!</div>
+    </div>
+    <div style="text-align:right">
+      <div class="badge badge-orange">{{ stats.referral.count }} Friends Invited &middot; +{{ stats.referral.total_bonus }} pts</div>
+    </div>
+  </div>
+  <div class="cmd-wrap" style="margin-top:8px">
+    <pre class="cmd-pre" id="dash-invite-link" style="color:#86EFAC;margin:0">{{ invite_url }}</pre>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-orange btn-sm copy-cmd-btn" type="button" data-copy-target="dash-invite-link">Copy Invite Link</button>
+      <a class="btn btn-ghost btn-sm" href="https://api.whatsapp.com/send?text={{ ('Join me on BE A MASTERMIND Cyber Academy (62+ free Red Team & SOC labs in your browser) and get +100 Welcome Bonus Pts with my link: ' ~ invite_url)|urlencode }}" target="_blank" rel="noopener">Invite via WhatsApp</a>
+      <a class="btn btn-ghost btn-sm" href="https://www.linkedin.com/sharing/share-offsite/?url={{ invite_url|urlencode }}" target="_blank" rel="noopener">Share on LinkedIn</a>
+    </div>
+  </div>
+</section>
+
 <div class="section-head">
   <div>
     <h2>Official Role Certification Exams</h2>

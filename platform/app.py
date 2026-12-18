@@ -408,6 +408,15 @@ CREATE TABLE IF NOT EXISTS public_reviews (
     review_text TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS referrals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    referrer_id INTEGER NOT NULL REFERENCES platform_users(id),
+    referred_user_id INTEGER NOT NULL UNIQUE REFERENCES platform_users(id),
+    referrer_bonus INTEGER NOT NULL DEFAULT 200,
+    welcome_bonus INTEGER NOT NULL DEFAULT 100,
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -1798,11 +1807,14 @@ def get_leaderboard_rows(limit=None, include_system_accounts: bool = False):
         SELECT u.id, u.username, u.full_name, u.avatar_url, u.cohort_id, ch.name AS cohort_name,
                (COALESCE((SELECT SUM(points_awarded) FROM student_completions WHERE user_id = u.id), 0)
                 + COALESCE((SELECT SUM(score_awarded) FROM target_completions WHERE user_id = u.id), 0)
-                + COALESCE((SELECT SUM(score_awarded) FROM siem_completions WHERE user_id = u.id), 0)) AS total_score,
+                + COALESCE((SELECT SUM(score_awarded) FROM siem_completions WHERE user_id = u.id), 0)
+                + COALESCE((SELECT SUM(referrer_bonus) FROM referrals WHERE referrer_id = u.id), 0)
+                + COALESCE((SELECT SUM(welcome_bonus) FROM referrals WHERE referred_user_id = u.id), 0)) AS total_score,
                ((SELECT COUNT(*) FROM student_completions WHERE user_id = u.id)
                 + (SELECT COUNT(*) FROM target_completions WHERE user_id = u.id)
                 + (SELECT COUNT(*) FROM siem_completions WHERE user_id = u.id)) AS completed_count,
-               (SELECT COUNT(*) FROM student_achievements sa WHERE sa.user_id = u.id) AS badge_count
+               (SELECT COUNT(*) FROM student_achievements sa WHERE sa.user_id = u.id) AS badge_count,
+               (SELECT COUNT(*) FROM referrals rf WHERE rf.referrer_id = u.id) AS referral_count
         FROM platform_users u
         LEFT JOIN cohorts ch ON ch.id = u.cohort_id
         WHERE u.role = 'student' AND u.is_active = 1{demo_filter}
@@ -1869,8 +1881,31 @@ def get_student_stats(user_id: int):
     target_max_score = sum(t["points"] for t in TARGET_LABS)
     soc_max_score = sum(s["points"] for s in SIEM_LABS)
 
+    ref_row = c.execute(
+        "SELECT COUNT(*) cnt, COALESCE(SUM(referrer_bonus), 0) pts, SUM(CASE WHEN referrer_bonus > 0 THEN 1 ELSE 0 END) paid_cnt "
+        "FROM referrals WHERE referrer_id = ?",
+        (user_id,),
+    ).fetchone()
+    ref_welcome_row = c.execute(
+        "SELECT COALESCE(SUM(welcome_bonus), 0) wpts FROM referrals WHERE referred_user_id = ?",
+        (user_id,),
+    ).fetchone()
+    ref_cnt = int((ref_row["cnt"] if ref_row else 0) or 0)
+    ref_paid_cnt = int((ref_row["paid_cnt"] if ref_row else 0) or 0)
+    ref_earned_pts = int((ref_row["pts"] if ref_row else 0) or 0)
+    ref_welcome_pts = int((ref_welcome_row["wpts"] if ref_welcome_row else 0) or 0)
+    referral_bonus = ref_earned_pts + ref_welcome_pts
+    referral_info = {
+        "count": ref_cnt,
+        "earned_pts": ref_earned_pts,
+        "welcome_pts": ref_welcome_pts,
+        "total_bonus": referral_bonus,
+        "paid_slots_left": max(0, 5 - ref_paid_cnt),
+        "tier_label": "Campus Mentor" if ref_cnt >= 3 else ("Academy Ambassador" if ref_cnt >= 1 else "Invite Friends"),
+    }
+
     unified_lab_score = lab_score + target_score + soc_score
-    total_score = unified_lab_score + profile_completion["bonus_points"]
+    total_score = unified_lab_score + profile_completion["bonus_points"] + referral_bonus
     max_score = bank_max_score + target_max_score + soc_max_score
     completed_active = bank_completed_active + shop_done_cnt + corp_done_cnt + soc_done_cnt
     total_active = bank_total_active + len(TARGET_LABS) + len(SIEM_LABS)
@@ -1975,6 +2010,7 @@ def get_student_stats(user_id: int):
         "max_score": max_score,
         "percent": pct,
         "profile_completion": profile_completion,
+        "referral": referral_info,
         "lessons_viewed": lessons_viewed,
         "lessons_total": total_active,
         "lessons_pct": lessons_pct,
@@ -2221,12 +2257,24 @@ def register():
     c = get_db()
     cohorts = c.execute("SELECT id, name, code FROM cohorts ORDER BY id ASC").fetchall()
     error = ""
+    raw_ref = (request.form.get("ref") or request.args.get("ref") or "").strip().lstrip("@")[:32]
+    ref_user = (
+        c.execute(
+            "SELECT id, username, full_name FROM platform_users WHERE LOWER(username) = LOWER(?) AND role = 'student' AND is_active = 1",
+            (raw_ref,),
+        ).fetchone()
+        if raw_ref
+        else None
+    )
+    ref_code = ref_user["username"] if ref_user else ""
     if request.method == "POST":
         ip = _client_ip()
         if len(_prune_window(_REG_ATTEMPTS, ip, 600)) >= 8:
             return render_template(
                 "register.html",
                 cohorts=cohorts,
+                ref_code=ref_code,
+                ref_user=ref_user,
                 error="Too many registration attempts from this connection. Please wait a few minutes.",
             ), 429
         _record_window(_REG_ATTEMPTS, ip, 600)
@@ -2271,19 +2319,36 @@ def register():
                         "VALUES (?, ?, ?, ?, 'student', ?, 1, 'local', ?, ?)",
                         (username, hash_password(password), full_name, email, cohort["id"] if cohort else None, now, now),
                     )
+                    new_uid = cur.lastrowid
+                    welcome_msg = "Explore Academy Books or launch the Attack Box to begin investigating the 62 multi-range labs."
+                    if ref_user and ref_user["id"] != new_uid:
+                        prior_cnt = c.execute("SELECT COUNT(*) n FROM referrals WHERE referrer_id = ? AND referrer_bonus > 0", (ref_user["id"],)).fetchone()["n"]
+                        ref_pts = 200 if prior_cnt < 5 else 0
+                        welcome_pts = 100
+                        c.execute(
+                            "INSERT OR IGNORE INTO referrals (referrer_id, referred_user_id, referrer_bonus, welcome_bonus, created_at) VALUES (?, ?, ?, ?, ?)",
+                            (ref_user["id"], new_uid, ref_pts, welcome_pts, now),
+                        )
+                        welcome_msg = f"Joined via @{ref_user['username']}'s invite (+{welcome_pts} Welcome Bonus Pts unlocked)!"
+                        create_notification(
+                            ref_user["id"],
+                            "Friend Joined via Your Invite!",
+                            f"@{username} registered using your invite link (+{ref_pts} Referral Bonus Pts awarded!).",
+                            "ok",
+                        )
                     create_notification(
-                        cur.lastrowid,
-                        "Welcome to ROCK BANK LAB",
-                        "Explore Career Paths or launch the Attack Box to begin investigating the 20 banking objectives.",
+                        new_uid,
+                        "Welcome to BE A MASTERMIND Cyber Academy",
+                        welcome_msg,
                         "info",
                     )
                     c.commit()
-                    flash("Registration complete. Please sign in.", "ok")
+                    flash("Registration complete. Please sign in." + (f" (+100 Welcome Pts via @{ref_user['username']}!)" if ref_user else ""), "ok")
                     return redirect(url_for("login"))
                 except INTEGRITY_ERRORS:
                     c.rollback()
                     error = "That username is already registered."
-    return render_template("register.html", cohorts=cohorts, error=error)
+    return render_template("register.html", cohorts=cohorts, ref_code=ref_code, ref_user=ref_user, error=error)
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -4683,6 +4748,7 @@ def profile_delete_account():
     c.execute("DELETE FROM social_posts WHERE user_id = ?", (uid,))
     c.execute("DELETE FROM user_follows WHERE follower_id = ? OR followed_id = ?", (uid, uid))
     c.execute("DELETE FROM direct_messages WHERE sender_id = ? OR recipient_id = ?", (uid, uid))
+    c.execute("DELETE FROM referrals WHERE referrer_id = ? OR referred_user_id = ?", (uid, uid))
     for tbl in (
         "student_completions", "submissions", "hint_unlocks", "lesson_views",
         "activity_logs", "student_achievements", "notifications", "daily_activity",

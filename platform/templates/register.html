@@ -6,6 +6,12 @@
     <h1 style="font-size:24px">Create Student Account</h1>
     <p class="muted" style="margin-bottom:18px">Track your completions, achievements, and career paths persistently.</p>
 
+    {% if ref_user %}
+      <div class="flash flash-ok" style="margin-bottom:14px">
+        Invited by <strong>@{{ ref_user.username }}</strong> &mdash; Create your account now to claim <strong>+100 Welcome Bonus Pts</strong>!
+      </div>
+    {% endif %}
+
     {% if google_oauth_enabled %}
       <a class="google-btn" href="{{ url_for('google_login') }}">Sign up with Google</a>
       <div class="divider">or register with password</div>
@@ -13,6 +19,7 @@
 
     <form method="post">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="ref" value="{{ ref_code or '' }}">
       <div class="field"><label>Username</label><input name="username" required minlength="3" placeholder="e.g. student.alex"></div>
       <div class="field"><label>Full Display Name</label><input name="full_name" required placeholder="e.g. Alex Rivera"></div>
       <div class="field"><label>Email</label><input name="email" type="email" required placeholder="student@university.edu"></div>
