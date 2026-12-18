@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Profile -- ROCK BANK LAB{% endblock %}
+{% block title %}Profile -- BE A MASTERMIND Cyber Academy{% endblock %}
 {% block content %}
 {% set pc = stats.profile_completion %}
 
@@ -18,7 +18,7 @@
       </div>
       <div class="thm-handle">@{{ u.username }} &middot; {{ u.email }}</div>
       <p class="thm-bio">
-        {{ u.bio if u.bio else "Cybersecurity learner practicing web penetration testing and defensive engineering on ROCK BANK LAB." }}
+        {{ u.bio if u.bio else "Cybersecurity learner practicing Red Team web/API exploitation and SOC Blue Team defense on BE A MASTERMIND." }}
       </p>
 
       {% if pc.languages_list %}
@@ -333,7 +333,7 @@
   {% else %}
   <div style="padding:18px;border:1px dashed var(--border);border-radius:12px;text-align:center">
     <div style="font-weight:700;color:#fff;margin-bottom:4px">No solved vulnerabilities yet</div>
-    <p class="muted" style="margin:0 0 12px">Start exploiting objectives in ROCK BANK LAB to unlock badges, streak dots, and captured flags here.</p>
+    <p class="muted" style="margin:0 0 12px">Start solving challenges across ROCK Bank, CartKart, NexusCorp, or SOC Defense to unlock badges, streak dots, and captured flags here.</p>
     <a class="btn btn-orange btn-sm" href="{{ url_for('labs') }}">Start Solving Labs &rarr;</a>
   </div>
   {% endif %}

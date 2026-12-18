@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Dashboard -- ROCK BANK LAB{% endblock %}
+{% block title %}Dashboard -- BE A MASTERMIND Cyber Academy{% endblock %}
 {% block content %}
 <div class="hero-row">
   <section class="welcome-banner">
@@ -58,6 +58,38 @@
     </div>
   </aside>
 </div>
+
+{% if stats.completed_count == 0 %}
+<section class="panel" style="border-color:rgba(249,115,22,.45);background:linear-gradient(135deg,rgba(249,115,22,.1),rgba(14,20,32,.95));margin-bottom:22px">
+  <div class="section-head" style="margin-bottom:10px">
+    <div>
+      <span class="badge badge-orange">START HERE &middot; FIRST 2 MINUTES</span>
+      <h2 style="margin:6px 0 2px;font-size:19px">Capture Your Very First Flag Right Now</h2>
+      <div class="muted" style="font-size:13px">New to BE A MASTERMIND? Skip the overwhelm &mdash; pick any 1 beginner challenge below to earn your first +100 pts and unlock your first badge.</div>
+    </div>
+  </div>
+  <div class="grid-3" style="margin-top:8px">
+    <div class="panel" style="margin:0;background:rgba(10,14,23,.85)">
+      <div class="muted" style="font-size:11px;font-weight:700">1. OFFENSIVE WEB LAB</div>
+      <div style="font-weight:700;color:#fff;margin:4px 0 6px">SQL Injection Auth Bypass</div>
+      <div class="muted" style="font-size:12.5px;margin-bottom:10px">Log into ROCK Bank without a password in 60 seconds using a simple Chrome browser trick.</div>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('lab_detail', slug='sql_injection') }}">Start #01 Lab (+100 pts) &rarr;</a>
+    </div>
+    <div class="panel" style="margin:0;background:rgba(10,14,23,.85)">
+      <div class="muted" style="font-size:11px;font-weight:700">2. E-COMMERCE TARGET</div>
+      <div style="font-weight:700;color:#fff;margin:4px 0 6px">CartKart Price Tampering</div>
+      <div class="muted" style="font-size:12.5px;margin-bottom:10px">Buy a Rs. 89,999 workstation for Rs. 1 by inspecting a hidden checkout field with F12.</div>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('target_lab_detail', slug='shop_price_tamper') }}">Open CartKart 01 (+150 pts) &rarr;</a>
+    </div>
+    <div class="panel" style="margin:0;background:rgba(10,14,23,.85)">
+      <div class="muted" style="font-size:11px;font-weight:700">3. SOC BLUE TEAM</div>
+      <div style="font-weight:700;color:#fff;margin:4px 0 6px">Phishing Email Spoof Triage</div>
+      <div class="muted" style="font-size:12.5px;margin-bottom:10px">Investigate SPF/DKIM/DMARC headers on a real BEC attack email to spot the impersonator.</div>
+      <a class="btn btn-orange btn-sm" href="{{ url_for('siem_lab_detail', lab_slug='soc-phishing-headers') }}">Open SOC 01 (+150 pts) &rarr;</a>
+    </div>
+  </div>
+</section>
+{% endif %}
 
 <div class="section-head">
   <div>

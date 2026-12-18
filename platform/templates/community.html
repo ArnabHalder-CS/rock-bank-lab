@@ -37,6 +37,12 @@
     {% endfor %}
   </div>
   {% endif %}
+  {% if lab_filter_meta %}
+  <div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12.5px">
+    <div>Showing Q&amp;A and writeups for <strong>{{ lab_filter_meta.title }}</strong> &mdash; ask your question in the box below!</div>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('community', tab='feed') }}">Clear Lab Filter</a>
+  </div>
+  {% endif %}
 </div>
 
 {% if tab in ('discover', 'following', 'friends') or q %}
@@ -82,7 +88,7 @@
 
 <div class="ig-shell">
   <div>
-    <!-- Instagram Stories Tray -->
+    <!-- Student Streak Stories -->
     <div class="ig-stories-bar" aria-label="Student Stories">
       {% for st in stories %}
       <button
@@ -107,7 +113,7 @@
       {% endfor %}
     </div>
 
-    <!-- Instagram Post / Story Composer -->
+    <!-- Community Post / Story Composer -->
     <div class="ig-composer">
       <form method="post" action="{{ url_for('social_create_post') }}" style="display:flex;flex-direction:column;gap:10px">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -128,22 +134,22 @@
             <option value="">Tag Any Lab Across All 4 Ranges (Optional)</option>
             <optgroup label="ROCK Bank Retail Sandbox (20)">
               {% for o in objectives %}
-              <option value="{{ o.slug }}">Bank #{{ '%02d'|format(o.id) }}: {{ o.title }}</option>
+              <option value="{{ o.slug }}" {{ 'selected' if lab_filter == o.slug }}>Bank #{{ '%02d'|format(o.id) }}: {{ o.title }}</option>
               {% endfor %}
             </optgroup>
             <optgroup label="CartKart Store (14)">
               {% for t in shop_labs %}
-              <option value="{{ t.slug }}">{{ t.title }}</option>
+              <option value="{{ t.slug }}" {{ 'selected' if lab_filter == t.slug }}>{{ t.title }}</option>
               {% endfor %}
             </optgroup>
             <optgroup label="NexusCorp Office (20)">
               {% for t in corp_labs %}
-              <option value="{{ t.slug }}">{{ t.title }}</option>
+              <option value="{{ t.slug }}" {{ 'selected' if lab_filter == t.slug }}>{{ t.title }}</option>
               {% endfor %}
             </optgroup>
             <optgroup label="SOC Blue Team Phishing & Defense (8)">
               {% for s in siem_labs %}
-              <option value="{{ s.slug }}">{{ s.title }}</option>
+              <option value="{{ s.slug }}" {{ 'selected' if lab_filter == s.slug }}>{{ s.title }}</option>
               {% endfor %}
             </optgroup>
           </select>
@@ -151,7 +157,7 @@
         <input name="title" maxlength="110" placeholder="Headline (e.g. Solved CartKart SSRF or Need a hint on NexusCorp SAML?)">
         <textarea name="caption" rows="2" maxlength="1200" required placeholder="Share your writeup takeaway, bug bounty tip, or ask classmates where you are stuck..."></textarea>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <input name="category" maxlength="32" value="Writeup" list="achievement-tags" placeholder="Topic (e.g. Writeup, Q&amp;A)" style="max-width:180px">
+          <input name="category" maxlength="32" value="{{ cat_filter or 'Writeup' }}" list="achievement-tags" placeholder="Topic (e.g. Writeup, Q&amp;A)" style="max-width:180px">
           <datalist id="achievement-tags">
             <option value="Writeup">
             <option value="Lab Help / Q&amp;A">
@@ -165,7 +171,7 @@
       </form>
     </div>
 
-    <!-- Instagram Feed Posts -->
+    <!-- Community Feed Posts -->
     {% for p in posts %}
     <article class="ig-post-card" id="post-{{ p.id }}">
       <header class="ig-post-head">

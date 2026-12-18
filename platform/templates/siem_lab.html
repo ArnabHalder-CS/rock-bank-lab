@@ -12,7 +12,8 @@
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <a class="btn btn-ghost btn-sm" href="{{ url_for('siem_index') }}">&larr; All SOC Labs</a>
-    <a class="btn btn-ghost btn-sm" href="{{ url_for('solutions', tab='soc') }}">SOC Walkthroughs</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('solutions', tab='soc') }}#{{ lab.slug }}">SOC Walkthroughs</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('community', lab=lab.slug, cat='Lab Help / Q&A') }}">Ask Help / Discuss &rarr;</a>
   </div>
 </div>
 

@@ -12,6 +12,8 @@
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <a class="btn btn-orange btn-sm" href="{{ lab.launch_path }}" target="_blank" rel="noopener">Launch {{ lab.app_name }} &rarr;</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('solutions', tab=lab.app_slug) }}#{{ lab.slug }}">View Walkthrough</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('community', lab=lab.slug, cat='Lab Help / Q&A') }}">Ask Help / Discuss &rarr;</a>
     <a class="btn btn-ghost btn-sm" href="{{ url_for('targets_hub') }}">&larr; All Range Targets</a>
   </div>
 </div>

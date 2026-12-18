@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Messages -- ROCK BANK LAB{% endblock %}
+{% block title %}Messages -- BE A MASTERMIND Cyber Academy{% endblock %}
 {% block content %}
 <div class="section-head">
   <div>
     <h1>Direct Messages</h1>
-    <p class="muted">Find any student by @username, follow classmates, and chat directly across ROCK BANK LAB.</p>
+    <p class="muted">Find any student by @username, follow classmates, and chat directly across BE A MASTERMIND Academy.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <a class="btn btn-ghost btn-sm" href="{{ url_for('community') }}">Achievement Feed</a>
@@ -105,7 +105,7 @@
     <div class="dm-quick-row">
       <button class="dm-quick-chip" type="button" data-dm-quick="Hey @{{ peer.username }}! Which lab objective are you working on?">Hey! Which lab?</button>
       <button class="dm-quick-chip" type="button" data-dm-quick="GG on your latest achievement!">GG!</button>
-      <button class="dm-quick-chip" type="button" data-dm-quick="Want to compare notes on Rock Bank Lab?">Compare notes</button>
+      <button class="dm-quick-chip" type="button" data-dm-quick="Want to compare notes on this lab?">Compare notes</button>
     </div>
 
     <form class="dm-compose" method="post" action="{{ url_for('messages_chat', username=peer.username) }}">

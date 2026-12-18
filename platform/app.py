@@ -2146,9 +2146,17 @@ def get_dm_threads(user_id: int):
         SELECT id, username, full_name, avatar_url
         FROM platform_users
         WHERE role = 'student' AND is_active = 1 AND id != ?
+          AND (
+            LOWER(username) NOT IN ('arnab.showcase', 'student.demo')
+            OR EXISTS (
+              SELECT 1 FROM direct_messages dm
+              WHERE (dm.sender_id = ? AND dm.recipient_id = platform_users.id)
+                 OR (dm.sender_id = platform_users.id AND dm.recipient_id = ?)
+            )
+          )
         ORDER BY username ASC
         """,
-        (user_id,),
+        (user_id, user_id, user_id),
     ).fetchall()
     following_ids = {
         r["followed_id"]
@@ -4099,6 +4107,10 @@ def community():
     record_study_activity(u["id"], "community_view")
     q = request.args.get("q", "").strip()
     cat_filter = request.args.get("cat", "").strip()
+    lab_filter = request.args.get("lab", "").strip()
+    lab_filter_meta = _resolve_community_lab(lab_filter)
+    if not lab_filter_meta:
+        lab_filter = ""
     tab = request.args.get("tab", "feed").strip().lower()
     if tab not in ("feed", "discover", "following", "friends", "saved"):
         tab = "feed"
@@ -4148,7 +4160,9 @@ def community():
     posts = _enrich_social_posts("post", u["id"], saved_only=(tab == "saved"), limit=30)
     if tab == "following":
         posts = [p for p in posts if p["user_id"] in following_ids or p["user_id"] == u["id"]]
-    if cat_filter:
+    if lab_filter:
+        posts = [p for p in posts if p["lab_slug"] == lab_filter]
+    elif cat_filter:
         posts = [p for p in posts if p["category"].lower() == cat_filter.lower()]
     if ql:
         posts = [
@@ -4173,6 +4187,8 @@ def community():
         siem_labs=SIEM_LABS,
         total_labs_count=total_labs_count,
         cat_filter=cat_filter,
+        lab_filter=lab_filter,
+        lab_filter_meta=lab_filter_meta,
         q=q,
         tab=tab,
         active_nav="community",

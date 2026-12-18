@@ -2119,6 +2119,28 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
     assert b"CartKart Store (14)" in comm_real_html and b"Lab Help / Q&amp;A" in comm_real_html
     assert b"arnab.showcase" not in comm_real_html
 
+    # Fresh-student full walkthrough audit (0 solved onboarding + every sidebar route 200 + lab-to-community Q&A filter + clean DM list)
+    r_fresh_dash = c_real_lb.get("/dashboard").data
+    assert b"START HERE" in r_fresh_dash and b"Capture Your Very First Flag Right Now" in r_fresh_dash
+    for route in (
+        "/books", "/siem", "/targets", "/exams", "/career-paths", "/leaderboard",
+        "/community", "/messages", "/ctf-events", "/achievements", "/labs",
+        "/labs/sql_injection", "/range/shop_price_tamper", "/siem/soc-phishing-headers",
+        "/solutions", "/certificate", "/profile", "/attack-box", "/access-machine", "/search?q=ssrf",
+    ):
+        resp_r = c_real_lb.get(route)
+        assert resp_r.status_code == 200, f"Fresh student got {resp_r.status_code} on {route}"
+        assert b"Traceback" not in resp_r.data
+
+    assert b"Ask Help / Discuss Lab" in c_real_lb.get("/labs/sql_injection").data
+    assert b"Ask Help / Discuss" in c_real_lb.get("/range/shop_price_tamper").data
+    assert b"Ask Help / Discuss" in c_real_lb.get("/siem/soc-phishing-headers").data
+    r_qa_filter = c_real_lb.get("/community?lab=shop_invoice_ssrf&cat=Lab+Help+%2F+Q%26A")
+    assert r_qa_filter.status_code == 200 and b"Showing Q&amp;A and writeups for" in r_qa_filter.data
+    dm_fresh = c_real_lb.get("/messages").data
+    assert b"arnab.showcase" not in dm_fresh and b"student.demo" not in dm_fresh
+
+
 
 
 

@@ -1,7 +1,13 @@
 {% extends "base.html" %}
-{% block title %}{{ obj.title }} -- ROCK BANK ACADEMY{% endblock %}
+{% block title %}{{ obj.title }} -- BE A MASTERMIND Cyber Academy{% endblock %}
 {% block content %}
-<div style="margin-bottom:14px"><a href="{{ url_for('labs') }}">&larr; Back to all labs</a></div>
+<div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+  <a href="{{ url_for('labs') }}">&larr; Back to all labs</a>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('solutions', tab='bank') }}#{{ obj.slug }}">View Step-by-Step Solution</a>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('community', lab=obj.slug, cat='Lab Help / Q&A') }}">Ask Help / Discuss Lab &rarr;</a>
+  </div>
+</div>
 
 <div class="panel">
   <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:12px">
