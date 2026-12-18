@@ -31,7 +31,7 @@
         <span><strong>{{ user_posts|length }}</strong> posts</span>
         <span><strong>{{ stats.social.followers }}</strong> followers</span>
         <span><strong>{{ stats.social.following }}</strong> following</span>
-        <span><strong>{{ stats.completed_count }}/20</strong> labs</span>
+        <span><strong>{{ stats.completed_count }}/{{ stats.total_active }}</strong> labs</span>
         <span style="color:var(--blue-bright)"><strong>{{ stats.total_score }}</strong> pts</span>
       </div>
 
@@ -66,7 +66,7 @@
 <!-- Profile Tabs -->
 <div class="ig-tabs">
   <button class="btn btn-orange btn-sm" type="button" data-ig-tab="posts">Achievement Posts ({{ user_posts|length }})</button>
-  <button class="btn btn-ghost btn-sm" type="button" data-ig-tab="labs">Solved Labs ({{ solved_objs|length }}/20)</button>
+  <button class="btn btn-ghost btn-sm" type="button" data-ig-tab="labs">Solved Bank Labs ({{ solved_objs|length }}/{{ stats.bank_total_active }})</button>
 </div>
 
 <div data-ig-pane="posts">
@@ -107,7 +107,7 @@
     </div>
   </div>
   <div class="panel">
-    <h3 style="margin-top:0">Completed Objectives ({{ solved_objs|length }}/20)</h3>
+    <h3 style="margin-top:0">Completed Bank Objectives ({{ solved_objs|length }}/{{ stats.bank_total_active }}) &middot; Overall Range: {{ stats.completed_count }}/{{ stats.total_active }}</h3>
     <div style="display:flex;flex-wrap:wrap;gap:8px">
       {% for o in solved_objs %}
       <span class="badge badge-green">#{{ '%02d'|format(o.id) }} {{ o.title }}</span>

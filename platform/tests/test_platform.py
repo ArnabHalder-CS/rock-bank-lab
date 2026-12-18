@@ -2090,6 +2090,36 @@ def test_cartkart_ecommerce_and_nexuscorp_office_targets(pclient):
     rev_json = r_get_rev.get_json()
     assert r_get_rev.status_code == 200 and rev_json["total_reviews"] >= 1 and rev_json["average_rating"] >= 4.5
 
+    # 11. Certificate institutional board authority (no personal student name), Real-Student Leaderboard isolation, & 62-lab Community tagging
+    cert_js = c_show.get("/static/js/certificate.js").data.decode("utf-8")
+    assert "Academic Certification Board" in cert_js and "Arnab Halder" not in cert_js
+    assert b"62" in c_show.get("/leaderboard").data and b"/ 20" not in c_show.get("/leaderboard").data
+
+    c_real_lb = app_mod.app.test_client()
+    tok_real = extract_csrf(c_real_lb.get("/register").data)
+    c_real_lb.post(
+        "/register",
+        data={
+            "username": "real.friend99",
+            "full_name": "Real Friend",
+            "email": "realfriend99@example.com",
+            "password": "StrongPass@123",
+            "accept_terms": "1",
+            "csrf_token": tok_real,
+        },
+        follow_redirects=True,
+    )
+    login_student(c_real_lb, username="real.friend99", password="StrongPass@123")
+    lb_real_html = c_real_lb.get("/leaderboard").data
+    assert b"real.friend99" in lb_real_html
+    assert b"arnab.showcase" not in lb_real_html and b"student.demo" not in lb_real_html
+    assert b"/ 62" in lb_real_html
+
+    comm_real_html = c_real_lb.get("/community").data
+    assert b"CartKart Store (14)" in comm_real_html and b"Lab Help / Q&amp;A" in comm_real_html
+    assert b"arnab.showcase" not in comm_real_html
+
+
 
 
 

@@ -510,11 +510,11 @@
     ctx.fillStyle = accent;
     ctx.fillText("SIG: HMAC-SHA256-" + (certData.sigHmac || ""), 96, 890);
 
-    // Bottom-right: Signature + Genuine Scannable QR Code
+    // Bottom-right: Institutional Board Seal + Genuine Scannable QR Code
     ctx.textAlign = "right";
     ctx.fillStyle = textMain;
-    ctx.font = "italic 700 34px Georgia, 'Times New Roman', serif";
-    ctx.fillText("Arnab Halder", W - 260, 822);
+    ctx.font = "italic 700 28px Georgia, 'Times New Roman', serif";
+    ctx.fillText(isExam ? "Examining Board" : "Academy Seal", W - 260, 822);
 
     ctx.beginPath();
     ctx.moveTo(W - 490, 838);
@@ -525,7 +525,11 @@
 
     ctx.fillStyle = textMuted;
     ctx.font = "600 13.5px system-ui, sans-serif";
-    ctx.fillText("Arnab Halder \u2014 Founder, BE A MASTERMIND", W - 260, 865);
+    ctx.fillText(
+      (isExam ? "Proctored Assessment Board" : "Academic Certification Board") + " \u2014 BE A MASTERMIND",
+      W - 260,
+      865
+    );
     ctx.font = "500 12px ui-monospace, Consolas, monospace";
     ctx.fillText(certData.isPreview ? "Preview Mode (Not Yet Issued)" : ("Verify: /verify/" + certData.certCode), W - 260, 890);
 

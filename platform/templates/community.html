@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Community Feed &amp; Stories -- ROCK BANK LAB{% endblock %}
+{% block title %}Cyber Community &amp; Peer Writeups -- BE A MASTERMIND{% endblock %}
 {% block content %}
 <div class="section-head">
   <div>
-    <h1>Community Feed</h1>
-    <p class="muted">Share lab achievements &amp; streaks, post 24h stories, like &amp; comment, and search classmates by @username.</p>
+    <h1>Cyber Community &amp; Writeup Hub</h1>
+    <p class="muted">Ask for hints, share lab writeups across all {{ total_labs_count or 62 }} labs, post 24h streak stories, and message peers directly.</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
     <a class="btn btn-orange btn-sm" href="{{ url_for('messages_inbox') }}">DM Inbox</a>
@@ -17,7 +17,7 @@
 <div class="panel" style="margin-bottom:18px;padding:12px 16px">
   <form method="get" action="{{ url_for('community') }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn {{ 'btn-orange' if tab == 'feed' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='feed', q=q) }}">Home Feed</a>
+      <a class="btn {{ 'btn-orange' if tab == 'feed' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='feed', q=q, cat=cat_filter) }}">Home Feed</a>
       <a class="btn {{ 'btn-orange' if tab == 'discover' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='discover', q=q) }}">Find Friends</a>
       <a class="btn {{ 'btn-orange' if tab == 'following' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='following', q=q) }}">Following</a>
       <a class="btn {{ 'btn-orange' if tab == 'friends' else 'btn-ghost' }} btn-sm" href="{{ url_for('community', tab='friends', q=q) }}">Mutual Friends</a>
@@ -29,6 +29,14 @@
       <button class="btn btn-ghost btn-sm" type="submit">Search</button>
     </div>
   </form>
+  {% if tab == 'feed' %}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+    <a class="badge {{ 'badge-orange' if not cat_filter else 'badge-blue' }}" style="text-decoration:none;padding:4px 10px" href="{{ url_for('community', tab='feed', q=q) }}">All Topics</a>
+    {% for topic in ['Writeup', 'Lab Help / Q&A', 'Achievement', 'Lab Tip', 'Bug Bounty'] %}
+    <a class="badge {{ 'badge-orange' if cat_filter == topic else 'badge-blue' }}" style="text-decoration:none;padding:4px 10px" href="{{ url_for('community', tab='feed', cat=topic, q=q) }}">{{ topic }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
 </div>
 
 {% if tab in ('discover', 'following', 'friends') or q %}
@@ -49,7 +57,7 @@
     </div>
     <div class="member-stats">
       <div><strong>{{ m.total_score }}</strong><span>Points</span></div>
-      <div><strong>{{ m.completed_count }}/20</strong><span>Solved</span></div>
+      <div><strong>{{ m.completed_count }}/{{ total_labs_count or 62 }}</strong><span>Solved</span></div>
       <div><strong>{{ m.social.followers }}</strong><span>Followers</span></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -116,25 +124,43 @@
             <option value="green">Matrix Green</option>
             <option value="purple">Violet Neon</option>
           </select>
-          <select name="lab_slug" style="flex:1;min-width:160px">
-            <option value="">Tag Lab Milestone (Optional)</option>
-            {% for o in objectives %}
-            <option value="{{ o.slug }}">#{{ '%02d'|format(o.id) }} {{ o.title }}</option>
-            {% endfor %}
+          <select name="lab_slug" style="flex:1;min-width:180px">
+            <option value="">Tag Any Lab Across All 4 Ranges (Optional)</option>
+            <optgroup label="ROCK Bank Retail Sandbox (20)">
+              {% for o in objectives %}
+              <option value="{{ o.slug }}">Bank #{{ '%02d'|format(o.id) }}: {{ o.title }}</option>
+              {% endfor %}
+            </optgroup>
+            <optgroup label="CartKart Store (14)">
+              {% for t in shop_labs %}
+              <option value="{{ t.slug }}">{{ t.title }}</option>
+              {% endfor %}
+            </optgroup>
+            <optgroup label="NexusCorp Office (20)">
+              {% for t in corp_labs %}
+              <option value="{{ t.slug }}">{{ t.title }}</option>
+              {% endfor %}
+            </optgroup>
+            <optgroup label="SOC Blue Team Phishing & Defense (8)">
+              {% for s in siem_labs %}
+              <option value="{{ s.slug }}">{{ s.title }}</option>
+              {% endfor %}
+            </optgroup>
           </select>
         </div>
-        <input name="title" maxlength="110" placeholder="Achievement headline (e.g. Solved #08 SSRF &amp; hit 500 pts!)">
-        <textarea name="caption" rows="2" maxlength="1200" required placeholder="Share your milestone, lab streak, badge unlock, or study takeaway with friends..."></textarea>
+        <input name="title" maxlength="110" placeholder="Headline (e.g. Solved CartKart SSRF or Need a hint on NexusCorp SAML?)">
+        <textarea name="caption" rows="2" maxlength="1200" required placeholder="Share your writeup takeaway, bug bounty tip, or ask classmates where you are stuck..."></textarea>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <input name="category" maxlength="32" value="Achievement" list="achievement-tags" placeholder="Tag (e.g. Achievement)" style="max-width:160px">
+          <input name="category" maxlength="32" value="Writeup" list="achievement-tags" placeholder="Topic (e.g. Writeup, Q&amp;A)" style="max-width:180px">
           <datalist id="achievement-tags">
+            <option value="Writeup">
+            <option value="Lab Help / Q&amp;A">
             <option value="Achievement">
-            <option value="Streak">
-            <option value="Badge">
-            <option value="Milestone">
             <option value="Lab Tip">
+            <option value="Bug Bounty">
+            <option value="Streak">
           </datalist>
-          <button class="btn btn-orange btn-sm" type="submit">Share Update</button>
+          <button class="btn btn-orange btn-sm" type="submit">Post to Community</button>
         </div>
       </form>
     </div>
@@ -166,7 +192,7 @@
         <div style="margin:24px 0">
           <h2 style="margin:0 0 8px;color:#fff;font-size:21px">{{ p.title }}</h2>
           {% if p.lab_obj %}
-            <span class="badge badge-blue">#{{ '%02d'|format(p.lab_obj.id) }} {{ p.lab_obj.title }}</span>
+            <a class="badge badge-blue" style="text-decoration:none" href="{{ p.lab_obj.url }}">{{ p.lab_obj.title }} &rarr;</a>
           {% endif %}
         </div>
         <div class="muted" style="font-size:11.5px">BE A MASTERMIND · Double-click card to like</div>
@@ -238,7 +264,7 @@
           </div>
           <div style="min-width:0">
             <div style="color:#fff;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@{{ m.username }}</div>
-            <div class="muted" style="font-size:11px">{{ m.total_score }} pts · {{ m.completed_count }}/20</div>
+            <div class="muted" style="font-size:11px">{{ m.total_score }} pts · {{ m.completed_count }}/{{ total_labs_count or 62 }}</div>
           </div>
         </a>
         <form method="post" action="{{ url_for('toggle_follow', target_id=m.id) }}" style="margin:0">

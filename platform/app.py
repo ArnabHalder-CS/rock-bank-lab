@@ -1776,22 +1776,25 @@ def get_lab_status_map():
     return {r["slug"]: bool(r["is_active"]) for r in rows}
 
 
-_LEADERBOARD_CACHE = {"ts": 0.0, "rows": None}
+_LEADERBOARD_CACHE = {"ts": 0.0, "rows_real": None, "rows_all": None}
+_SYSTEM_DEMO_USERNAMES = ("arnab.showcase", "student.demo")
 
 
-def get_leaderboard_rows(limit=None):
+def get_leaderboard_rows(limit=None, include_system_accounts: bool = False):
+    cache_key = "rows_all" if include_system_accounts else "rows_real"
     now_ts = time.time()
     if (
         not app.config.get("TESTING")
-        and _LEADERBOARD_CACHE["rows"] is not None
+        and _LEADERBOARD_CACHE.get(cache_key) is not None
         and (now_ts - _LEADERBOARD_CACHE["ts"]) < 15.0
     ):
-        cached = _LEADERBOARD_CACHE["rows"]
+        cached = _LEADERBOARD_CACHE[cache_key]
         return cached[:limit] if limit else cached
 
     c = get_db()
+    demo_filter = "" if include_system_accounts else " AND LOWER(u.username) NOT IN ('arnab.showcase', 'student.demo')"
     rows = c.execute(
-        """
+        f"""
         SELECT u.id, u.username, u.full_name, u.avatar_url, u.cohort_id, ch.name AS cohort_name,
                (COALESCE((SELECT SUM(points_awarded) FROM student_completions WHERE user_id = u.id), 0)
                 + COALESCE((SELECT SUM(score_awarded) FROM target_completions WHERE user_id = u.id), 0)
@@ -1802,7 +1805,7 @@ def get_leaderboard_rows(limit=None):
                (SELECT COUNT(*) FROM student_achievements sa WHERE sa.user_id = u.id) AS badge_count
         FROM platform_users u
         LEFT JOIN cohorts ch ON ch.id = u.cohort_id
-        WHERE u.role = 'student' AND u.is_active = 1
+        WHERE u.role = 'student' AND u.is_active = 1{demo_filter}
         ORDER BY total_score DESC, completed_count DESC, badge_count DESC, u.id ASC
         """
     ).fetchall()
@@ -1812,7 +1815,7 @@ def get_leaderboard_rows(limit=None):
         d["rank"] = idx
         ranked.append(d)
     _LEADERBOARD_CACHE["ts"] = now_ts
-    _LEADERBOARD_CACHE["rows"] = ranked
+    _LEADERBOARD_CACHE[cache_key] = ranked
     if limit:
         return ranked[:limit]
     return ranked
@@ -1828,7 +1831,7 @@ def get_student_stats(user_id: int):
     completed_by_slug = {r["slug"]: dict(r) for r in completed_rows}
 
     u_row = c.execute(
-        "SELECT avatar_url, bio, languages, github_url, linkedin_url, instagram_url FROM platform_users WHERE id = ?",
+        "SELECT username, avatar_url, bio, languages, github_url, linkedin_url, instagram_url FROM platform_users WHERE id = ?",
         (user_id,),
     ).fetchone()
     profile_completion = compute_profile_completion(u_row)
@@ -1899,7 +1902,8 @@ def get_student_stats(user_id: int):
         (user_id, since),
     ).fetchone()["n"]
 
-    lb = get_leaderboard_rows()
+    is_sys_user = bool(u_row and (u_row["username"] or "").lower() in _SYSTEM_DEMO_USERNAMES)
+    lb = get_leaderboard_rows(include_system_accounts=is_sys_user)
     rank_entry = next((r for r in lb if r["id"] == user_id), None)
     student_rank = rank_entry["rank"] if rank_entry else "-"
     total_students = len(lb)
@@ -2032,30 +2036,56 @@ def get_follow_state(viewer_id: int, target_id: int) -> dict:
 
 def get_community_feed(limit: int = 20):
     c = get_db()
+    demo_sql = " AND LOWER(u.username) NOT IN ('arnab.showcase', 'student.demo')"
     solves = c.execute(
-        """
+        f"""
         SELECT sc.slug, sc.points_awarded, sc.completed_at AS ts,
                u.id AS user_id, u.username, u.full_name, u.avatar_url
         FROM student_completions sc
         JOIN platform_users u ON u.id = sc.user_id
-        WHERE u.role = 'student' AND u.is_active = 1
+        WHERE u.role = 'student' AND u.is_active = 1{demo_sql}
         ORDER BY sc.id DESC
         LIMIT ?
         """,
         (limit,),
     ).fetchall()
+    target_solves = c.execute(
+        f"""
+        SELECT tc.lab_slug AS slug, tc.score_awarded AS points_awarded, tc.completed_at AS ts,
+               u.id AS user_id, u.username, u.full_name, u.avatar_url
+        FROM target_completions tc
+        JOIN platform_users u ON u.id = tc.user_id
+        WHERE u.role = 'student' AND u.is_active = 1{demo_sql}
+        ORDER BY tc.id DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
+    siem_solves = c.execute(
+        f"""
+        SELECT sm.lab_slug AS slug, sm.score_awarded AS points_awarded, sm.completed_at AS ts,
+               u.id AS user_id, u.username, u.full_name, u.avatar_url
+        FROM siem_completions sm
+        JOIN platform_users u ON u.id = sm.user_id
+        WHERE u.role = 'student' AND u.is_active = 1{demo_sql}
+        ORDER BY sm.id DESC
+        LIMIT ?
+        """,
+        (limit,),
+    ).fetchall()
     badges = c.execute(
-        """
+        f"""
         SELECT sa.badge_slug, sa.earned_at AS ts,
                u.id AS user_id, u.username, u.full_name, u.avatar_url
         FROM student_achievements sa
         JOIN platform_users u ON u.id = sa.user_id
-        WHERE u.role = 'student' AND u.is_active = 1
+        WHERE u.role = 'student' AND u.is_active = 1{demo_sql}
         ORDER BY sa.id DESC
         LIMIT ?
         """,
         (limit,),
     ).fetchall()
+    from targets_apps import TARGET_LABS_BY_SLUG
     events = []
     for r in solves:
         obj = OBJECTIVES_BY_SLUG.get(r["slug"])
@@ -2067,6 +2097,30 @@ def get_community_feed(limit: int = 20):
                 "avatar_url": r["avatar_url"] or "",
                 "title": obj["title"],
                 "detail": f"+{r['points_awarded']} pts · {obj['difficulty']}",
+                "ts": r["ts"],
+            })
+    for r in target_solves:
+        tobj = TARGET_LABS_BY_SLUG.get(r["slug"])
+        if tobj:
+            events.append({
+                "kind": "solve",
+                "username": r["username"],
+                "full_name": r["full_name"],
+                "avatar_url": r["avatar_url"] or "",
+                "title": tobj["title"],
+                "detail": f"+{r['points_awarded']} pts · {tobj['app_name']}",
+                "ts": r["ts"],
+            })
+    for r in siem_solves:
+        sobj = SIEM_LABS_BY_SLUG.get(r["slug"])
+        if sobj:
+            events.append({
+                "kind": "solve",
+                "username": r["username"],
+                "full_name": r["full_name"],
+                "avatar_url": r["avatar_url"] or "",
+                "title": sobj["title"],
+                "detail": f"+{r['points_awarded']} pts · SOC Defense",
                 "ts": r["ts"],
             })
     for r in badges:
@@ -2673,10 +2727,14 @@ def career_path_detail(slug):
 def leaderboard():
     u = current_user()
     record_study_activity(u["id"], "leaderboard_view")
-    rows = get_leaderboard_rows()
+    is_sys = (u["username"] or "").lower() in _SYSTEM_DEMO_USERNAMES
+    rows = get_leaderboard_rows(include_system_accounts=is_sys)
+    from targets_apps import TARGET_LABS
+    total_labs_count = len(OBJECTIVES) + len(TARGET_LABS) + len(SIEM_LABS)
     return render_template(
         "leaderboard.html",
         rows=rows,
+        total_labs_count=total_labs_count,
         active_nav="leaderboard",
     )
 
@@ -3941,6 +3999,22 @@ def api_public_reviews():
     return _apply_support_cors(Response(json.dumps(body), status=200, mimetype="application/json"))
 
 
+def _resolve_community_lab(slug: str):
+    if not slug:
+        return None
+    if slug in OBJECTIVES_BY_SLUG:
+        o = OBJECTIVES_BY_SLUG[slug]
+        return {"slug": slug, "title": f"ROCK Bank #{o['id']:02d}: {o['title']}", "url": url_for("lab_detail", slug=slug)}
+    from targets_apps import TARGET_LABS_BY_SLUG
+    if slug in TARGET_LABS_BY_SLUG:
+        t = TARGET_LABS_BY_SLUG[slug]
+        return {"slug": slug, "title": t["title"], "url": url_for("target_lab_detail", slug=slug)}
+    if slug in SIEM_LABS_BY_SLUG:
+        s = SIEM_LABS_BY_SLUG[slug]
+        return {"slug": slug, "title": s["title"], "url": url_for("siem_lab_detail", lab_slug=slug)}
+    return None
+
+
 def _enrich_social_posts(kind: str, viewer_id: int, filter_user_id: int = None, saved_only: bool = False, limit: int = 30):
     c = get_db()
     if saved_only:
@@ -4013,7 +4087,7 @@ def _enrich_social_posts(kind: str, viewer_id: int, filter_user_id: int = None, 
             "i_liked": pid in liked_ids,
             "i_saved": pid in saved_ids,
             "i_follow_author": r["user_id"] in following_ids,
-            "lab_obj": OBJECTIVES_BY_SLUG.get(r["lab_slug"]),
+            "lab_obj": _resolve_community_lab(r["lab_slug"]),
         })
     return enriched
 
@@ -4024,12 +4098,15 @@ def community():
     u = current_user()
     record_study_activity(u["id"], "community_view")
     q = request.args.get("q", "").strip()
+    cat_filter = request.args.get("cat", "").strip()
     tab = request.args.get("tab", "feed").strip().lower()
     if tab not in ("feed", "discover", "following", "friends", "saved"):
         tab = "feed"
 
     c = get_db()
-    ranked = get_leaderboard_rows()
+    ql = q.lower().lstrip("@")
+    is_sys_viewer = (u["username"] or "").lower() in _SYSTEM_DEMO_USERNAMES
+    ranked = get_leaderboard_rows(include_system_accounts=(is_sys_viewer or bool(ql)))
     following_ids = {
         r["followed_id"]
         for r in c.execute("SELECT followed_id FROM user_follows WHERE follower_id = ?", (u["id"],)).fetchall()
@@ -4040,7 +4117,9 @@ def community():
     }
 
     members = []
-    ql = q.lower().lstrip("@")
+    from targets_apps import TARGET_LABS
+    total_labs_count = len(OBJECTIVES) + len(TARGET_LABS) + len(SIEM_LABS)
+    max_all_pts = sum(o["points"] for o in OBJECTIVES) + sum(t["points"] for t in TARGET_LABS) + sum(s["points"] for s in SIEM_LABS)
     for row in ranked:
         uid = row["id"]
         is_self = (uid == u["id"])
@@ -4054,7 +4133,7 @@ def community():
         if ql and ql not in row["username"].lower() and ql not in row["full_name"].lower():
             continue
         social = get_social_counts(uid)
-        tier = compute_milestones(row["total_score"], sum(o["points"] for o in OBJECTIVES))["current_tier"]
+        tier = compute_milestones(row["total_score"], max_all_pts)["current_tier"]
         members.append({
             **row,
             "is_self": is_self,
@@ -4069,6 +4148,8 @@ def community():
     posts = _enrich_social_posts("post", u["id"], saved_only=(tab == "saved"), limit=30)
     if tab == "following":
         posts = [p for p in posts if p["user_id"] in following_ids or p["user_id"] == u["id"]]
+    if cat_filter:
+        posts = [p for p in posts if p["category"].lower() == cat_filter.lower()]
     if ql:
         posts = [
             p for p in posts
@@ -4077,6 +4158,8 @@ def community():
 
     feed = get_community_feed(12)
     my_social = get_social_counts(u["id"])
+    shop_labs = [t for t in TARGET_LABS if t["app_slug"] == "cartkart"]
+    corp_labs = [t for t in TARGET_LABS if t["app_slug"] == "nexuscorp"]
     return render_template(
         "community.html",
         members=members,
@@ -4085,6 +4168,11 @@ def community():
         feed=feed,
         my_social=my_social,
         objectives=OBJECTIVES,
+        shop_labs=shop_labs,
+        corp_labs=corp_labs,
+        siem_labs=SIEM_LABS,
+        total_labs_count=total_labs_count,
+        cat_filter=cat_filter,
         q=q,
         tab=tab,
         active_nav="community",
@@ -4105,14 +4193,15 @@ def social_create_post():
     if card_theme not in ("crimson", "obsidian", "blue", "gold", "green", "purple"):
         card_theme = "crimson"
     lab_slug = request.form.get("lab_slug", "").strip()
-    if lab_slug not in OBJECTIVES_BY_SLUG:
+    resolved_lab = _resolve_community_lab(lab_slug)
+    if not resolved_lab:
         lab_slug = ""
 
     if len(caption) < 2:
         flash("Please write a short caption or achievement note before posting.", "err")
         return redirect(url_for("community"))
     if not title:
-        title = "Lab Story Update" if kind == "story" else (OBJECTIVES_BY_SLUG[lab_slug]["title"] if lab_slug else "Achievement Update")
+        title = "Lab Story Update" if kind == "story" else (resolved_lab["title"] if resolved_lab else f"{category} Update")
 
     c = get_db()
     c.execute(

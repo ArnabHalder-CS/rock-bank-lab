@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Leaderboard -- ROCK BANK LAB{% endblock %}
+{% block title %}Leaderboard -- BE A MASTERMIND Cyber Academy{% endblock %}
 {% block content %}
 <div class="section-head">
   <div>
     <h1>Student Leaderboard</h1>
-    <p class="muted">Live rankings computed strictly from verified flag completions in ROCK BANK LAB. Click any student to view their profile.</p>
+    <p class="muted">Live rankings computed strictly from real student flag captures across all {{ total_labs_count or 62 }} Academy labs (ROCK Bank, CartKart Store, NexusCorp Office &amp; SOC Blue Team).</p>
   </div>
   <div style="display:flex;gap:8px;align-items:center">
     <a class="btn btn-ghost btn-sm" href="{{ url_for('community') }}">Community Feed</a>
@@ -25,7 +25,7 @@
           <div class="muted"><a href="{{ url_for('public_profile', username=r.username) }}" style="color:var(--muted);text-decoration:none">@{{ r.username }}</a></div>
         </td>
         <td>{{ r.cohort_name or 'Independent' }}</td>
-        <td>{{ r.completed_count }} / 20</td>
+        <td>{{ r.completed_count }} / {{ total_labs_count or 62 }}</td>
         <td>{{ r.badge_count }}</td>
         <td><strong style="color:var(--blue-bright)">{{ r.total_score }} pts</strong></td>
         <td>
@@ -36,7 +36,7 @@
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="muted">No active students ranked yet.</td></tr>
+      <tr><td colspan="7" class="muted">No active students ranked yet. Solve your first lab to take #1!</td></tr>
     {% endfor %}
     </tbody>
   </table>
