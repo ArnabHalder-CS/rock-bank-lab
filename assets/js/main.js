@@ -420,8 +420,121 @@
      ------------------------------------------------------------------------ */
 
   /* ------------------------------------------------------------------------
-     Visitor Rating & Review (Play Store style -> FormSubmit)
+     Visitor Rating & Live Community Reviews (Platform DB + FormSubmit)
      ------------------------------------------------------------------------ */
+  const ACADEMY_ORIGIN =
+    window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost"
+      ? "http://127.0.0.1:5001"
+      : "https://rockbank-academy.onrender.com";
+
+  function updateAggregateSchema(avgRating, totalReviews) {
+    if (!totalReviews || totalReviews < 1) return;
+    let node = document.getElementById("dynamic-aggregate-rating-ld");
+    if (!node) {
+      node = document.createElement("script");
+      node.id = "dynamic-aggregate-rating-ld";
+      node.type = "application/ld+json";
+      document.head.appendChild(node);
+    }
+    node.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "BE A MASTERMIND — ROCK BANK LAB",
+      "url": "https://be-a-mastermind.onrender.com/",
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": String(avgRating),
+        "ratingCount": String(totalReviews),
+        "bestRating": "5",
+        "worstRating": "1"
+      }
+    });
+  }
+
+  function renderLiveReviews(payload) {
+    const avgEl = document.getElementById("reviews-avg-num");
+    const countEl = document.getElementById("reviews-count-text");
+    const listEl = document.getElementById("live-reviews-list");
+    if (!payload || !listEl) return;
+
+    const total = Number(payload.total_reviews || 0);
+    const avg = Number(payload.average_rating || 0);
+    if (avgEl) avgEl.textContent = total > 0 ? avg.toFixed(1) : "5.0";
+    if (countEl) {
+      countEl.textContent =
+        total > 0
+          ? `${total} verified review${total === 1 ? "" : "s"} · Live Student Feedback`
+          : "Be the first student to leave a verified review below!";
+    }
+
+    if (total > 0) updateAggregateSchema(avg.toFixed(1), total);
+
+    listEl.innerHTML = "";
+    const reviews = Array.isArray(payload.reviews) ? payload.reviews.slice(0, 6) : [];
+    reviews.forEach((rv) => {
+      const card = document.createElement("article");
+      card.className = "review-card";
+
+      const head = document.createElement("div");
+      head.className = "review-card__head";
+
+      const authorWrap = document.createElement("div");
+      const nameEl = document.createElement("strong");
+      nameEl.className = "review-card__name";
+      nameEl.textContent = rv.author_name || "Anonymous Student";
+      const roleEl = document.createElement("div");
+      roleEl.className = "review-card__role";
+      roleEl.textContent = rv.role_label || "Academy Learner";
+      authorWrap.appendChild(nameEl);
+      authorWrap.appendChild(roleEl);
+
+      const starsEl = document.createElement("span");
+      starsEl.className = "review-card__stars";
+      const n = Math.max(1, Math.min(5, Number(rv.rating || 5)));
+      starsEl.textContent = "★".repeat(n) + "☆".repeat(5 - n);
+
+      head.appendChild(authorWrap);
+      head.appendChild(starsEl);
+
+      const bodyEl = document.createElement("p");
+      bodyEl.className = "review-card__body";
+      bodyEl.textContent = rv.review_text || "";
+
+      card.appendChild(head);
+      card.appendChild(bodyEl);
+      listEl.appendChild(card);
+    });
+  }
+
+  async function loadPublicReviews() {
+    const listEl = document.getElementById("live-reviews-list");
+    if (!listEl) return;
+    try {
+      const r = await fetch(`${ACADEMY_ORIGIN}/api/public-reviews`, { method: "GET" });
+      if (!r.ok) throw new Error("unavailable");
+      const data = await r.json();
+      renderLiveReviews(data);
+    } catch (_) {
+      const countEl = document.getElementById("reviews-count-text");
+      if (countEl) countEl.textContent = "Submit a rating & review below to share your feedback.";
+    }
+  }
+
+  function setupShareControls() {
+    const copyBtn = document.getElementById("copy-share-link-btn");
+    if (!copyBtn) return;
+    copyBtn.addEventListener("click", () => {
+      const url = copyBtn.getAttribute("data-copy-share") || window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          const prev = copyBtn.textContent;
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => { copyBtn.textContent = prev; }, 1600);
+        });
+      }
+    });
+  }
+
   function setupFeedbackForm() {
     const form = document.getElementById("feedback-form");
     if (!form) return;
@@ -475,43 +588,50 @@
       statusBox.hidden = true;
       statusBox.className = "feedback-status";
 
-      const payload = {
+      const reviewPayload = {
+        rating: selectedRating,
+        name: (formData.get("name") || "").toString().trim() || "Anonymous Visitor",
+        message: (formData.get("message") || "").toString().trim()
+      };
+
+      const mailPayload = {
         rating: formData.get("rating"),
-        name: formData.get("name") || "Anonymous Visitor",
+        name: reviewPayload.name,
         email: formData.get("email") || "Not provided",
-        message: formData.get("message"),
+        message: reviewPayload.message,
         _subject: formData.get("_subject"),
         _template: "table"
       };
       if (formData.get("email")) {
-        payload._replyto = formData.get("email");
+        mailPayload._replyto = formData.get("email");
       }
 
       try {
-        const resp = await fetch("https://formsubmit.co/ajax/beamastermind.l4b@gmail.com", {
+        const apiResp = await fetch(`${ACADEMY_ORIGIN}/api/public-reviews`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-          },
-          body: JSON.stringify(payload)
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(reviewPayload)
         });
-        const dataResp = await resp.json().catch(() => ({}));
-        if (resp.ok && (dataResp.success === "true" || dataResp.success === true || !dataResp.message)) {
-          statusBox.hidden = false;
-          statusBox.classList.add("feedback-status--ok");
-          statusBox.textContent = "Thank you! Your rating and review have been submitted.";
-          form.reset();
-          selectedRating = 5;
-          if (ratingInput) ratingInput.value = "5 / 5 Stars";
-          paintStars(5);
-        } else {
-          const rawMsg = (dataResp && dataResp.message) || "";
-          if (rawMsg.toLowerCase().includes("activation")) {
-            throw new Error("Form setup pending confirmation by the site owner.");
-          }
-          throw new Error(rawMsg || "Submission failed.");
+        const apiData = await apiResp.json().catch(() => ({}));
+        if (!apiResp.ok || !apiData.ok) {
+          throw new Error(apiData.error || "Could not save review.");
         }
+
+        // Fire non-blocking FormSubmit notification copy to founder email
+        fetch("https://formsubmit.co/ajax/beamastermind.l4b@gmail.com", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify(mailPayload)
+        }).catch(() => {});
+
+        statusBox.hidden = false;
+        statusBox.classList.add("feedback-status--ok");
+        statusBox.textContent = "Thank you! Your rating and review are now live on the page.";
+        form.reset();
+        selectedRating = 5;
+        if (ratingInput) ratingInput.value = "5 / 5 Stars";
+        paintStars(5);
+        loadPublicReviews();
       } catch (err) {
         statusBox.hidden = false;
         statusBox.classList.add("feedback-status--err");
@@ -529,6 +649,8 @@
     setupObjectiveControls();
     renderEnvironments();
     renderDocumentation();
+    loadPublicReviews();
+    setupShareControls();
     setupFeedbackForm();
     setupModal();
     setupNavigation();

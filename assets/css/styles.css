@@ -1911,6 +1911,119 @@ code {
   color: #fca5a5;
 }
 
+.reviews-summary-bar {
+  max-width: 980px;
+  margin: 0 auto 24px;
+  padding: 18px 22px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(17, 22, 34, 0.85);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reviews-score-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.reviews-score-num {
+  font-size: 2.1rem;
+  font-weight: 800;
+  color: #ffffff;
+  line-height: 1;
+}
+
+.reviews-score-stars {
+  color: #fbbf24;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+}
+
+.reviews-score-count {
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.share-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.share-strip__label {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  margin-right: 4px;
+}
+
+.reviews-grid {
+  max-width: 980px;
+  margin: 0 auto 28px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.reviews-grid:empty {
+  display: none;
+}
+
+.review-card {
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: rgba(13, 17, 28, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.review-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.review-card__name {
+  display: block;
+  font-size: 0.94rem;
+  color: #ffffff;
+}
+
+.review-card__role {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.review-card__stars {
+  color: #fbbf24;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.review-card__body {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+@media (max-width: 860px) {
+  .reviews-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 640px) {
   .feedback-grid {
     grid-template-columns: minmax(0, 1fr);

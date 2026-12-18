@@ -666,15 +666,35 @@
     <section id="feedback" class="section section--surface">
       <div class="container">
         <div class="section-header-center reveal">
-          <span class="section-kicker">COMMUNITY FEEDBACK</span>
+          <span class="section-kicker">COMMUNITY FEEDBACK &amp; LIVE RATINGS</span>
           <h2 class="section-title">
             Rate Your Experience.<br>
             <span class="section-title__accent">Share Suggestions.</span>
           </h2>
           <p class="section-lead">
-            Practising on BE A MASTERMIND or ROCK BANK LAB online? Rate your experience and send suggestions straight to our team inbox.
+            Practising on BE A MASTERMIND or ROCK BANK LAB online? Leave a public rating below and share the free lab with classmates &amp; security peers.
           </p>
         </div>
+
+        <div class="reviews-summary-bar reveal" id="live-reviews-summary">
+          <div class="reviews-score-box">
+            <span class="reviews-score-num" id="reviews-avg-num">&mdash;</span>
+            <div>
+              <div class="reviews-score-stars" id="reviews-avg-stars" aria-hidden="true">★★★★★</div>
+              <div class="reviews-score-count" id="reviews-count-text">Loading live community ratings...</div>
+            </div>
+          </div>
+          <div class="share-strip" aria-label="Share BE A MASTERMIND">
+            <span class="share-strip__label">Spread the Free Range:</span>
+            <a class="btn btn--secondary btn--sm" href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fbe-a-mastermind.onrender.com%2F" target="_blank" rel="noopener">Share on LinkedIn</a>
+            <a class="btn btn--secondary btn--sm" href="https://api.whatsapp.com/send?text=Check%20out%20BE%20A%20MASTERMIND%20%E2%80%94%2062%2B%20free%20online%20cybersecurity%2C%20VAPT%20%26%20SOC%20defense%20labs%20in%20your%20browser%3A%20https%3A%2F%2Fbe-a-mastermind.onrender.com%2F" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="btn btn--secondary btn--sm" href="https://twitter.com/intent/tweet?text=Practising%2062%2B%20free%20Red%20Team%20%26%20SOC%20Blue%20Team%20labs%20online%20at%20BE%20A%20MASTERMIND%20by%20%40ArnabHalder&url=https%3A%2F%2Fbe-a-mastermind.onrender.com%2F" target="_blank" rel="noopener">Share on X</a>
+            <a class="btn btn--secondary btn--sm" href="https://github.com/ArnabHalder-CS/rock-bank-lab" target="_blank" rel="noopener">★ Star on GitHub</a>
+            <button class="btn btn--secondary btn--sm" type="button" id="copy-share-link-btn" data-copy-share="https://be-a-mastermind.onrender.com/">Copy Link</button>
+          </div>
+        </div>
+
+        <div class="reviews-grid reveal" id="live-reviews-list" aria-live="polite"></div>
 
         <form
           id="feedback-form"
